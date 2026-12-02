@@ -138,13 +138,13 @@ export function Notice({
 }) {
   const s = noticeStyles[tone];
   return (
-    <div className={cx("flex items-start gap-3 rounded-lg border px-3.5 py-3", s.box, className)}>
+    <div className={cx("flex flex-wrap items-start gap-3 rounded-lg border px-3.5 py-3 sm:flex-nowrap", s.box, className)}>
       <s.icon className={cx("mt-px size-4.5 shrink-0", s.icon_)} aria-hidden />
       <div className="min-w-0 flex-1 text-body-2-regular text-text-primary">
         {title && <p className="text-body-2-medium">{title}</p>}
         {children && <div className={cx(title && "mt-0.5 text-text-secondary", "whitespace-pre-wrap break-words")}>{children}</div>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="shrink-0 max-sm:w-full max-sm:ps-7.5">{action}</div>}
     </div>
   );
 }

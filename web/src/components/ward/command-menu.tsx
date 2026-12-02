@@ -3,6 +3,10 @@
 // command palette.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  RiAddLine,
+  RiGitRepositoryLine,
+  RiNotification3Line,
+  RiShieldKeyholeLine,
   RiAlertLine,
   RiApps2Line,
   RiBookOpenLine,
@@ -136,8 +140,23 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
         <CommandPaletteItem id="go:/cluster" icon={RiServerLine} shortcut="G C">
           Cluster
         </CommandPaletteItem>
+        <CommandPaletteItem id="go:/applications/new" icon={RiAddLine} shortcut="N">
+          New application
+        </CommandPaletteItem>
+        <CommandPaletteItem id="go:/settings/nomad" icon={RiServerLine} shortcut="G S" textValue="Settings Nomad cluster connection">
+          Settings: Nomad cluster
+        </CommandPaletteItem>
+        <CommandPaletteItem id="go:/settings/repositories" icon={RiGitRepositoryLine} textValue="Settings repositories credentials">
+          Settings: Repositories
+        </CommandPaletteItem>
+        <CommandPaletteItem id="go:/settings/notifications" icon={RiNotification3Line} textValue="Settings notifications slack discord webhook">
+          Settings: Notifications
+        </CommandPaletteItem>
+        <CommandPaletteItem id="go:/settings/agent" icon={RiShieldKeyholeLine} textValue="Settings agent security API token metrics webhooks">
+          Settings: Agent and security
+        </CommandPaletteItem>
         <CommandPaletteItem id="settings:appearance" icon={RiSettings4Line} shortcut=",">
-          Settings
+          Appearance and preferences
         </CommandPaletteItem>
         <CommandPaletteItem id="settings:shortcuts" icon={RiKeyboardLine} shortcut="?">
           Keyboard shortcuts

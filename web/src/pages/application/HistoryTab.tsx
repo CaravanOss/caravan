@@ -1,16 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { RiArrowRightSLine, RiHistoryLine } from "@remixicon/react";
+import { RiArrowGoBackLine, RiArrowRightSLine, RiHistoryLine } from "@remixicon/react";
 import { useState } from "react";
+import { Button } from "@/components/base/buttons/button";
 import { StatusGlyph, phaseStyles } from "@/components/ward/status";
 import { EmptyState, PageLoading, Time } from "@/components/ward/ui";
-import { api, type Operation } from "@/lib/api";
+import { api, type Application, type Commit, type Operation } from "@/lib/api";
 import { duration, initiator, shortSha } from "@/lib/format";
 import { cx } from "@/utils/cx";
 import { ErrorPanel } from "../ErrorPanel";
 import { OperationSteps } from "./OperationSteps";
+import { RollbackDialog } from "./RollbackDialog";
 
 /** The sync history as an activity feed. */
-export function HistoryTab({ name }: { name: string }) {
+export function HistoryTab({ app }: { app: Application }) {
+  const name = app.name;
+  const [rollback, setRollback] = useState<Commit | null>(null);
   const history = useQuery({ queryKey: ["history", name], queryFn: () => api.history(name), refetchInterval: 5000 });
   if (history.isLoading) return <PageLoading />;
   if (history.error) return <ErrorPanel error={history.error} />;
@@ -26,15 +30,19 @@ export function HistoryTab({ name }: { name: string }) {
     <ol className="relative">
       <span aria-hidden className="absolute bottom-3 left-[6.5px] top-3 w-px bg-separator-border" />
       {ops.map((op) => (
-        <HistoryItem key={op.id} op={op} />
+        <HistoryItem key={op.id} op={op} app={app} onRollback={setRollback} />
       ))}
+      {rollback && <RollbackDialog app={app} commit={rollback} onClose={() => setRollback(null)} />}
     </ol>
   );
 }
 
-function HistoryItem({ op }: { op: Operation }) {
+function HistoryItem({ op, app, onRollback }: { op: Operation; app: Application; onRollback: (c: Commit) => void }) {
   const [open, setOpen] = useState(false);
-  const what = op.dryRun ? "Dry run" : "Sync";
+  const what = op.dryRun ? "Dry run" : op.kind === "rollback" ? "Rollback" : "Sync";
+  // Any commit that was deployed successfully can be deployed again, except the one running now.
+  const canRollback =
+    op.phase === "Succeeded" && !op.dryRun && !!op.revision && op.revision.sha !== app.sync.deployed?.sha && app.operation?.phase !== "Running";
   const verb = op.phase === "Running" ? "in progress" : op.phase === "Failed" ? "failed" : "succeeded";
   return (
     <li className="relative pb-1">
@@ -63,6 +71,11 @@ function HistoryItem({ op }: { op: Operation }) {
           <p className={cx("text-body-2-regular", op.phase === "Failed" ? "text-error" : "text-text-secondary")}>{op.message}</p>
           {op.revision?.message && <p className="text-caption-1-regular text-text-tertiary">Commit: {op.revision.message}</p>}
           <OperationSteps steps={op.steps} />
+          {canRollback && (
+            <Button variant="secondary" size="small" leadingIcon={RiArrowGoBackLine} onClick={() => onRollback(op.revision!)}>
+              Roll back to this commit
+            </Button>
+          )}
         </div>
       )}
     </li>

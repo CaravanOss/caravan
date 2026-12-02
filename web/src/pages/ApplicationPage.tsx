@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  RiArrowGoBackLine,
   RiArrowRightSLine,
   RiExternalLinkLine,
+  RiSettings3Line,
   RiFlashlightFill,
   RiGitCommitLine,
   RiHistoryLine,
@@ -63,6 +65,9 @@ export function ApplicationPage({ name }: { name: string }) {
     }
   }, [syncParam, app.data, setSyncParam]);
 
+  const status = useQuery({ queryKey: ["status"], queryFn: api.status, staleTime: 30000 });
+  const editable = status.data?.mode === "ui";
+
   const a = app.data;
   const running = a?.operation?.phase === "Running";
   const changes = a ? a.resources.filter((r) => r.sync === "OutOfSync").length : 0;
@@ -103,6 +108,16 @@ export function ApplicationPage({ name }: { name: string }) {
       <TopBar
         actions={
           <>
+            {editable && (
+              <Link
+                to={`/applications/${encodeURIComponent(a.name)}/settings`}
+                title="Application settings"
+                aria-label="Application settings"
+                className="grid size-7 place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-secondary-default hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              >
+                <RiSettings3Line className="size-4" aria-hidden />
+              </Link>
+            )}
             <Button
               variant="secondary"
               size="small"
@@ -168,9 +183,25 @@ export function ApplicationPage({ name }: { name: string }) {
               )}
             </div>
 
-            {a.conditions.length > 0 && (
+            {a.sync.pinned && a.sync.target && (
+              <Notice
+                tone="warning"
+                className="mt-3"
+                title={`Rolled back to commit ${shortSha(a.sync.target.sha)}`}
+                action={
+                  <Button size="small" variant="secondary" leadingIcon={RiArrowGoBackLine} disabled={running} onClick={() => setSyncOpen(true)} className="h-7">
+                    Deploy the latest commit
+                  </Button>
+                }
+              >
+                Ward keeps this commit deployed and does not deploy newer ones
+                {a.sync.latest ? ` (latest: ${shortSha(a.sync.latest.sha)}, “${a.sync.latest.message}”)` : ""}.
+              </Notice>
+            )}
+
+            {a.conditions.filter((c) => !c.title.startsWith("Rolled back to commit")).length > 0 && (
               <div className="mt-3 space-y-2">
-                {a.conditions.map((c, i) => (
+                {a.conditions.filter((c) => !c.title.startsWith("Rolled back to commit")).map((c, i) => (
                   <Notice key={i} tone={c.type === "Error" ? "error" : "warning"} title={c.title}>
                     {c.message}
                   </Notice>
@@ -199,7 +230,7 @@ export function ApplicationPage({ name }: { name: string }) {
                 <JobsTab app={a} />
               </TabPanel>
               <TabPanel id="history">
-                <HistoryTab name={a.name} />
+                <HistoryTab app={a} />
               </TabPanel>
             </Tabs>
           </div>
@@ -330,8 +361,15 @@ function PropertiesPanel({ app }: { app: Application }) {
         </Group>
 
         <Group title="Revisions">
-          <CommitLine label="Latest in Git" commit={app.sync.target} />
-          <CommitLine label="Deployed" commit={app.sync.deployed} empty="Not synced yet" note={sameCommit ? "Same as Git" : undefined} />
+          {app.sync.pinned ? (
+            <>
+              <CommitLine label="Pinned (rollback)" commit={app.sync.target} />
+              <CommitLine label="Latest in Git" commit={app.sync.latest ?? app.sync.target} />
+            </>
+          ) : (
+            <CommitLine label="Latest in Git" commit={app.sync.target} />
+          )}
+          <CommitLine label="Deployed" commit={app.sync.deployed} empty="Not synced yet" note={sameCommit ? (app.sync.pinned ? "Same as the pin" : "Same as Git") : undefined} />
         </Group>
       </div>
     </aside>

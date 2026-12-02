@@ -4,6 +4,7 @@ import { PageBody, TopBar } from "@/components/ward/layout";
 import { StatusGlyph } from "@/components/ward/status";
 import { Notice, PageLoading, Panel, Property } from "@/components/ward/ui";
 import { api } from "@/lib/api";
+import { Link } from "@/lib/router";
 import { ErrorPanel } from "./ErrorPanel";
 
 export function ClusterPage() {
@@ -41,9 +42,18 @@ function Content({ s }: { s: NonNullable<Awaited<ReturnType<typeof api.status>>>
           <p className="text-body-2-medium text-text-primary">Ward is connected to Nomad.</p>
         </div>
       ) : (
-        <Notice tone="error" title="Ward cannot reach Nomad">
-          {c.error && <p>{c.error}</p>}
-          <p>Check the address and the token in the cluster block of the agent configuration.</p>
+        <Notice tone="error" title={s.setupNeeded ? "Ward is not connected to Nomad yet" : "Ward cannot reach Nomad"}>
+          {c.error && !s.setupNeeded && <p>{c.error}</p>}
+          {s.mode === "ui" ? (
+            <p>
+              <Link to="/settings/nomad" className="font-medium text-text-primary underline">
+                Set the address and the token in Settings
+              </Link>
+              .
+            </p>
+          ) : (
+            <p>Check the address and the token in the cluster block of the agent configuration file.</p>
+          )}
         </Notice>
       )}
 
@@ -73,6 +83,7 @@ function Content({ s }: { s: NonNullable<Awaited<ReturnType<typeof api.status>>>
               <span className="font-mono text-caption-1-regular">{s.commit}</span>
             </Property>
             <Property label="API access">{s.authRequired ? "Token required" : "No token required"}</Property>
+            <Property label="Configuration">{s.mode === "ui" ? "Edited in this interface" : "Configuration file"}</Property>
           </dl>
         </Panel>
       </div>

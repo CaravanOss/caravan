@@ -179,11 +179,12 @@ function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
 function ConnectionCard({ collapsed }: { collapsed: boolean }) {
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 15000 });
   const connected = status.data?.cluster.connected;
-  const dot = connected === undefined ? "bg-muted" : connected ? "bg-ok" : "bg-error";
-  const text = connected === undefined ? "Checking Nomad…" : connected ? "Connected to Nomad" : "Nomad unreachable";
+  const setup = status.data?.setupNeeded;
+  const dot = connected === undefined || setup ? "bg-muted" : connected ? "bg-ok" : "bg-error";
+  const text = connected === undefined ? "Checking Nomad…" : setup ? "Nomad not configured" : connected ? "Connected to Nomad" : "Nomad unreachable";
   return (
     <Link
-      to="/cluster"
+      to={setup ? "/settings/nomad" : "/cluster"}
       title={collapsed ? text : undefined}
       className={cx(
         "flex items-center gap-2.5 rounded-lg border border-separator-border bg-background-full px-2.5 py-2 outline-none",
@@ -199,7 +200,7 @@ function ConnectionCard({ collapsed }: { collapsed: boolean }) {
         <span className="whitespace-nowrap text-caption-1-medium text-text-primary">{text}</span>
         {status.data && (
           <span className="whitespace-nowrap text-caption-2-medium text-text-tertiary">
-            {status.data.cluster.address.replace(/^https?:\/\//, "")} · Ward {status.data.version}
+            {setup ? "Set it up in Settings" : status.data.cluster.address.replace(/^https?:\/\//, "")} · Ward {status.data.version}
           </span>
         )}
       </Collapsible>
@@ -210,7 +211,7 @@ function ConnectionCard({ collapsed }: { collapsed: boolean }) {
 export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose?: () => void }) {
   const { path, search } = useRouter();
   const { sidebarCollapsed } = usePreferences();
-  const { openPalette, openSettings } = useShell();
+  const { openPalette } = useShell();
   const collapsed = mobile ? false : sidebarCollapsed;
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.applications, refetchInterval: 5000 });
 
@@ -331,7 +332,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
       <div className="flex shrink-0 flex-col gap-2">
         <ThemeSwitch collapsed={collapsed} />
         <nav aria-label="Secondary" className="flex flex-col gap-0.5">
-          <NavItem icon={RiSettings4Line} label="Settings" collapsed={collapsed} onClick={() => openSettings()} shortcut="," />
+          <NavItem icon={RiSettings4Line} label="Settings" to="/settings/nomad" selected={path.startsWith("/settings")} collapsed={collapsed} shortcut="G S" />
           <NavItem icon={RiBookOpenLine} label="Documentation" to="https://github.com/Ward-Oss/ward#readme" external collapsed={collapsed} />
         </nav>
         <ConnectionCard collapsed={collapsed} />

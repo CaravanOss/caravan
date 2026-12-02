@@ -103,7 +103,15 @@ export interface Application {
   source: { repo: string; revision: string; path: string; varFiles?: string[] };
   destination: { cluster: string; namespace: string };
   policy: { autoSync: boolean; prune: boolean; selfHeal: boolean };
-  sync: { status: SyncStatus; target?: Commit; deployed?: Commit; changes: number };
+  sync: {
+    status: SyncStatus;
+    target?: Commit;
+    deployed?: Commit;
+    changes: number;
+    /** True after a rollback: target is the pinned commit, latest the newest one. */
+    pinned?: boolean;
+    latest?: Commit;
+  };
   health: HealthReport;
   operation?: Operation;
   conditions: Condition[];
@@ -115,6 +123,10 @@ export interface Status {
   version: string;
   commit: string;
   authRequired: boolean;
+  /** "ui": configured in this interface; "file": configured by a file, read-only here. */
+  mode: "ui" | "file";
+  externalUrl?: string;
+  setupNeeded: boolean;
   cluster: {
     address: string;
     region: string;
@@ -134,9 +146,103 @@ export interface Status {
 }
 
 export interface SyncRequest {
+  prune?: boolean;
+  dryRun?: boolean;
+  confirmPrune?: boolean;
+  /** A commit, branch or tag to deploy instead of the latest commit (rollback). */
+  revision?: string;
+}
+
+/** Sent back unchanged, it keeps the secret stored by the agent. */
+export const SECRET = "__secret__";
+
+export interface ClusterDoc {
+  name: string;
+  address: string;
+  token?: string;
+  region: string;
+  caCert: string;
+  tlsSkipVerify: boolean;
+}
+
+export interface SettingsDoc {
+  pollInterval: string;
+  webhookSecret?: string;
+  stateNamespace: string;
+  externalUrl: string;
+  metricsToken?: string;
+}
+
+export interface CommitStatusDoc {
+  provider: "" | "github" | "gitlab" | "gitea";
+  token?: string;
+  apiUrl: string;
+  repository: string;
+}
+
+export interface RepositoryDoc {
+  name: string;
+  url: string;
+  username: string;
+  password?: string;
+  sshKey?: string;
+  commitStatus?: CommitStatusDoc;
+}
+
+export interface ApplicationDoc {
+  name: string;
+  project: string;
+  repo: string;
+  revision: string;
+  path: string;
+  include: string[];
+  varFiles: string[];
+  vars: Record<string, string>;
+  namespace: string;
+  autoSync: boolean;
   prune: boolean;
-  dryRun: boolean;
-  confirmPrune: boolean;
+  selfHeal: boolean;
+  createNamespace: boolean;
+  adoptExisting: boolean;
+  prunePurge: boolean;
+  maxPrune: number;
+  healthTimeout: string;
+  retryLimit?: number;
+  ignoreDifferences: { job: string; paths: string[] }[];
+}
+
+export type NotificationType = "slack" | "discord" | "webhook";
+
+export interface NotificationDoc {
+  name: string;
+  type: NotificationType;
+  url?: string;
+  secret?: string;
+  events: string[];
+  applications: string[];
+}
+
+export interface ConfigDocument {
+  cluster: ClusterDoc;
+  settings: SettingsDoc;
+  repositories: RepositoryDoc[];
+  applications: ApplicationDoc[];
+  notifications: NotificationDoc[];
+}
+
+export interface ConfigView {
+  mode: "ui" | "file";
+  file?: string;
+  tokenFixed: boolean;
+  events: string[];
+  document: ConfigDocument;
+}
+
+export interface ClusterTest {
+  address: string;
+  region: string;
+  version: string;
+  leader: string;
 }
 
 const TOKEN_KEY = "ward.token";
@@ -192,6 +298,27 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 const app = (name: string) => `/api/v1/applications/${encodeURIComponent(name)}`;
+const cfg = (kind: string, name?: string) => `/api/v1/config/${kind}${name ? "/" + encodeURIComponent(name) : ""}`;
+
+export const configApi = {
+  get: () => request<ConfigView>("GET", "/api/v1/config"),
+  setCluster: (c: ClusterDoc) => request<ConfigView>("PUT", cfg("cluster"), c),
+  testCluster: (c: ClusterDoc, stateNamespace?: string) => request<ClusterTest>("POST", cfg("cluster") + "/test", { ...c, stateNamespace }),
+  setSettings: (s: SettingsDoc) => request<ConfigView>("PUT", cfg("settings"), s),
+  putRepository: (name: string | undefined, r: RepositoryDoc) =>
+    request<ConfigView>(name ? "PUT" : "POST", cfg("repositories", name), r),
+  deleteRepository: (name: string) => request<ConfigView>("DELETE", cfg("repositories", name)),
+  testRepository: (r: RepositoryDoc, revision?: string) => request<Commit>("POST", cfg("repositories") + "/test", { ...r, revision }),
+  putApplication: (name: string | undefined, a: ApplicationDoc) =>
+    request<ConfigView>(name ? "PUT" : "POST", cfg("applications", name), a),
+  deleteApplication: (name: string, stopJobs: boolean) =>
+    request<ConfigView>("DELETE", cfg("applications", name) + (stopJobs ? "?stopJobs=true" : "")),
+  putNotification: (name: string | undefined, n: NotificationDoc) =>
+    request<ConfigView>(name ? "PUT" : "POST", cfg("notifications", name), n),
+  deleteNotification: (name: string) => request<ConfigView>("DELETE", cfg("notifications", name)),
+  testNotification: (n: NotificationDoc) => request<{ status: string }>("POST", cfg("notifications") + "/test", n),
+  rotateToken: () => request<{ token: string }>("POST", "/api/v1/config/token"),
+};
 
 export const api = {
   status: () => request<Status>("GET", "/api/v1/status"),

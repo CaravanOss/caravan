@@ -376,7 +376,8 @@ export const shortcuts: { group: string; items: { keys: string[]; label: string 
     group: "General",
     items: [
       { keys: ["⌘", "K"], label: "Search and run commands" },
-      { keys: [","], label: "Open the settings" },
+      { keys: [","], label: "Appearance and preferences" },
+      { keys: ["N"], label: "New application" },
       { keys: ["?"], label: "Show the keyboard shortcuts" },
       { keys: ["["], label: "Collapse or expand the sidebar" },
       { keys: ["⇧", "T"], label: "Switch theme (light, dark, midnight)" },
@@ -387,6 +388,7 @@ export const shortcuts: { group: string; items: { keys: string[]; label: string 
     items: [
       { keys: ["G", "A"], label: "Go to applications" },
       { keys: ["G", "C"], label: "Go to the cluster" },
+      { keys: ["G", "S"], label: "Go to the settings" },
       { keys: ["/"], label: "Search the applications list" },
       { keys: ["J", "K"], label: "Move down and up in the applications list" },
       { keys: ["↵"], label: "Open the selected application" },

@@ -10,6 +10,11 @@ import { Link, match, useRouter } from "@/lib/router";
 import { ApplicationPage } from "@/pages/ApplicationPage";
 import { ApplicationsPage } from "@/pages/ApplicationsPage";
 import { ClusterPage } from "@/pages/ClusterPage";
+import { ApplicationForm } from "@/pages/ApplicationForm";
+import { AgentSettings } from "@/pages/settings/AgentSettings";
+import { NomadSettings } from "@/pages/settings/NomadSettings";
+import { NotificationsSettings } from "@/pages/settings/NotificationsSettings";
+import { RepositoriesSettings } from "@/pages/settings/RepositoriesSettings";
 
 export function App() {
   const qc = useQueryClient();
@@ -41,11 +46,20 @@ export function App() {
 }
 
 function Routes() {
-  const { path } = useRouter();
+  const { path, navigate } = useRouter();
   let params: Record<string, string> | null;
+  useEffect(() => {
+    if (path === "/settings" || path === "/settings/") navigate("/settings/nomad", { replace: true });
+  }, [path, navigate]);
   if (path === "/") return <ApplicationsPage />;
+  if (path === "/applications/new") return <ApplicationForm />;
+  if ((params = match("/applications/:name/settings", path))) return <ApplicationForm key={params.name} name={params.name} />;
   if ((params = match("/applications/:name", path))) return <ApplicationPage key={params.name} name={params.name} />;
   if (path === "/cluster") return <ClusterPage />;
+  if (path === "/settings/nomad") return <NomadSettings />;
+  if (path === "/settings/repositories") return <RepositoriesSettings />;
+  if (path === "/settings/notifications") return <NotificationsSettings />;
+  if (path === "/settings/agent") return <AgentSettings />;
   return (
     <>
       <TopBar>
@@ -74,7 +88,7 @@ function TokenForm({ onDone }: { onDone: () => void }) {
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-separator-border bg-background-full p-7 shadow-card">
         <Logo className="size-10" />
         <h1 className="mt-5 text-title-3-semibold text-text-primary">Sign in to Ward</h1>
-        <p className="mt-1 text-body-2-regular text-text-secondary">This agent requires an API token.</p>
+        <p className="mt-1 text-body-2-regular text-text-secondary">This agent requires its API token.</p>
         <label className="mt-6 block text-body-2-medium text-text-primary" htmlFor="token">
           API token
         </label>
@@ -91,7 +105,8 @@ function TokenForm({ onDone }: { onDone: () => void }) {
           />
         </div>
         <p className="mt-2 text-caption-1-regular text-text-tertiary">
-          It is the <Code>api_token</Code> of the agent configuration, and is stored in this browser only.
+          Ward prints it in its logs when it starts for the first time (<Code>docker logs ward</Code>). Lost it? Run <Code>ward token reset</Code> where
+          the agent runs. With a configuration file, it is its <Code>api_token</Code>. The token is kept in this browser only.
         </p>
         <Button type="submit" className="mt-6 w-full">
           Continue

@@ -52,13 +52,20 @@ export function SyncDialog({ app, open, onClose }: { app: Application; open: boo
         description={
           <>
             Ward will apply the latest commit of <strong className="text-text-primary">{app.source.revision}</strong> to the{" "}
-            <strong className="text-text-primary">{app.destination.namespace}</strong> namespace.
+            <strong className="text-text-primary">{app.destination.namespace}</strong> namespace
+            {app.sync.pinned && app.sync.target ? <>, ending the rollback to {app.sync.target.sha.slice(0, 7)}</> : null}.
           </>
         }
       />
       <ModalBody>
         <div className="space-y-2.5">
-          {nothing && <p className="rounded-lg bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-secondary">Everything already matches Git. Syncing again is harmless.</p>}
+          {app.sync.pinned && (
+            <p className="rounded-lg bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-secondary">
+              The list below compares Nomad with the pinned commit. The sync deploys the latest commit instead
+              {app.sync.latest ? ` (${app.sync.latest.sha.slice(0, 7)})` : ""}; preview it with a dry run first if unsure.
+            </p>
+          )}
+          {nothing && !app.sync.pinned && <p className="rounded-lg bg-background-secondary-default px-3 py-2 text-body-2-regular text-text-secondary">Everything already matches Git. Syncing again is harmless.</p>}
           {toCreate.length > 0 && <Line icon={RiAddCircleLine} tone="text-added" text={`Create ${plural(toCreate.length, "job")}`} names={toCreate.map((r) => r.name)} />}
           {toUpdate.length > 0 && <Line icon={RiEditCircleLine} tone="text-warn" text={`Update ${plural(toUpdate.length, "job")}`} names={toUpdate.map((r) => r.name)} />}
           {hooks.length > 0 && !nothing && <Line icon={RiAnchorLine} tone="text-paused" text={`Run ${plural(hooks.length, "hook")}`} names={hooks.map((r) => `${r.name} (${r.hook})`)} />}

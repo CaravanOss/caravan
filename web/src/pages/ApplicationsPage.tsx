@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  RiAddLine,
   RiApps2Line,
   RiFlashlightFill,
   RiFolder3Line,
@@ -11,9 +12,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Counter } from "@/components/base/badges/counter";
 import { Kbd } from "@/components/base/kbd/kbd";
+import { GetStarted } from "@/components/ward/get-started";
 import { PageBody, TopBar } from "@/components/ward/layout";
 import { appState, appStates, StatusGlyph, type AppState } from "@/components/ward/status";
-import { Code, EmptyState, PageLoading, Time } from "@/components/ward/ui";
+import { EmptyState, PageLoading, Time } from "@/components/ward/ui";
 import { api, type Application } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { useHotkeys } from "@/lib/hotkeys";
@@ -41,6 +43,8 @@ const viewTitles: Record<View, string> = {
 };
 
 export function ApplicationsPage() {
+  const status = useQuery({ queryKey: ["status"], queryFn: api.status, staleTime: 30000 });
+  const editable = status.data?.mode === "ui";
   const { navigate } = useRouter();
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.applications, refetchInterval: 5000 });
   const [viewParam, setView] = useSearchParam("view", "all");
@@ -107,26 +111,38 @@ export function ApplicationsPage() {
       <TopBar
         actions={
           apps.data && apps.data.length > 0 ? (
-            <div role="group" aria-label="Layout" className="flex rounded-lg border border-separator-border p-0.5">
-              {[
-                { id: "list", label: "List", Icon: RiListUnordered },
-                { id: "board", label: "Board", Icon: RiKanbanView },
-              ].map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={layout === id}
-                  title={`${label} layout`}
-                  onClick={() => setLayout(id)}
-                  className={cx(
-                    "grid h-6 w-7 cursor-pointer place-items-center rounded-md",
-                    layout === id ? "bg-background-tertiary-default text-foreground-icon-primary" : "text-foreground-icon-secondary hover:text-foreground-icon-primary",
-                  )}
+            <>
+              {editable && (
+                <Link
+                  to="/applications/new"
+                  title="New application (N)"
+                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-button-primary px-2 text-body-2-medium text-text-white shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 >
-                  <Icon className="size-3.5" aria-hidden />
-                </button>
-              ))}
-            </div>
+                  <RiAddLine className="size-4" aria-hidden />
+                  New application
+                </Link>
+              )}
+              <div role="group" aria-label="Layout" className="flex rounded-lg border border-separator-border p-0.5">
+                {[
+                  { id: "list", label: "List", Icon: RiListUnordered },
+                  { id: "board", label: "Board", Icon: RiKanbanView },
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={layout === id}
+                    title={`${label} layout`}
+                    onClick={() => setLayout(id)}
+                    className={cx(
+                      "grid h-6 w-7 cursor-pointer place-items-center rounded-md",
+                      layout === id ? "bg-background-tertiary-default text-foreground-icon-primary" : "text-foreground-icon-secondary hover:text-foreground-icon-primary",
+                    )}
+                  >
+                    <Icon className="size-3.5" aria-hidden />
+                  </button>
+                ))}
+              </div>
+            </>
           ) : undefined
         }
       >
@@ -141,17 +157,7 @@ export function ApplicationsPage() {
         </PageBody>
       )}
 
-      {apps.data && apps.data.length === 0 && (
-        <EmptyState icon={RiApps2Line} title="No application yet" className="py-24">
-          <p>
-            Declare an <Code>application</Code> block in the agent configuration file, then restart the agent. See the{" "}
-            <a className="text-accent-500 hover:underline" href="https://github.com/Ward-Oss/ward#quick-start" target="_blank" rel="noreferrer">
-              quick start
-            </a>
-            .
-          </p>
-        </EmptyState>
-      )}
+      {apps.data && apps.data.length === 0 && <GetStarted />}
 
       {apps.data && apps.data.length > 0 && (
         <>

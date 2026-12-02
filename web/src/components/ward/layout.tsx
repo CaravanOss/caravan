@@ -48,6 +48,7 @@ export function Layout({ children }: { children: ReactNode }) {
         pendingG.current = 0;
         if (k === "a") navigate("/");
         else if (k === "c") navigate("/cluster");
+        else if (k === "s") navigate("/settings/nomad");
         return;
       }
       if (k === "g") pendingG.current = Date.now();
@@ -60,6 +61,7 @@ export function Layout({ children }: { children: ReactNode }) {
     ",": () => shell.openSettings("appearance"),
     "?": () => shell.openSettings("shortcuts"),
     "[": () => setPreference("sidebarCollapsed", !getPreferences().sidebarCollapsed),
+    n: () => navigate("/applications/new"),
     T: () => setPreference("theme", nextTheme(getPreferences().theme)),
   });
 
