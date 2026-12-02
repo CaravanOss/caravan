@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, History } from "lucide-react";
+import { RiArrowRightSLine, RiHistoryLine } from "@remixicon/react";
 import { useState } from "react";
-import { PhaseBadge } from "../../components/status";
-import { EmptyState, PageLoading } from "../../components/ui";
-import { api, type Operation } from "../../lib/api";
-import { dateTime, duration, initiator, shortSha, timeAgo } from "../../lib/format";
+import { StatusGlyph, phaseStyles } from "@/components/ward/status";
+import { EmptyState, PageLoading, Time } from "@/components/ward/ui";
+import { api, type Operation } from "@/lib/api";
+import { duration, initiator, shortSha } from "@/lib/format";
+import { cx } from "@/utils/cx";
 import { ErrorPanel } from "../ErrorPanel";
+import { OperationSteps } from "./OperationSteps";
 
+/** The sync history as an activity feed. */
 export function HistoryTab({ name }: { name: string }) {
   const history = useQuery({ queryKey: ["history", name], queryFn: () => api.history(name), refetchInterval: 5000 });
   if (history.isLoading) return <PageLoading />;
@@ -14,13 +17,14 @@ export function HistoryTab({ name }: { name: string }) {
   const ops = history.data ?? [];
   if (ops.length === 0) {
     return (
-      <EmptyState icon={<History className="size-6" />} title="No sync yet">
+      <EmptyState icon={RiHistoryLine} title="No sync yet">
         Syncs started by you, by auto-sync or by self-heal will appear here.
       </EmptyState>
     );
   }
   return (
-    <ol className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <ol className="relative">
+      <span aria-hidden className="absolute bottom-3 left-[6.5px] top-3 w-px bg-separator-border" />
       {ops.map((op) => (
         <HistoryItem key={op.id} op={op} />
       ))}
@@ -30,35 +34,35 @@ export function HistoryTab({ name }: { name: string }) {
 
 function HistoryItem({ op }: { op: Operation }) {
   const [open, setOpen] = useState(false);
+  const what = op.dryRun ? "Dry run" : "Sync";
+  const verb = op.phase === "Running" ? "in progress" : op.phase === "Failed" ? "failed" : "succeeded";
   return (
-    <li className="border-b border-slate-100 last:border-0">
-      <button onClick={() => setOpen(!open)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-left hover:bg-slate-50">
-        <ChevronRight className={`size-4 text-slate-400 transition-transform ${open ? "rotate-90" : ""}`} />
-        <PhaseBadge phase={op.phase} size="sm" />
-        <span className="text-sm font-medium text-slate-900">{op.dryRun ? "Dry run" : "Sync"}</span>
-        {op.revision && (
-          <span className="font-mono text-xs text-slate-500" title={op.revision.message}>
-            {shortSha(op.revision.sha)}
-          </span>
-        )}
-        <span className="text-sm text-slate-600">{initiator(op.initiatedBy)}</span>
-        <span className="ml-auto text-xs text-slate-500" title={dateTime(op.startedAt)}>
-          {timeAgo(op.startedAt)} · {duration(op.startedAt, op.finishedAt)}
+    <li className="relative pb-1">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="group flex w-full cursor-pointer items-start gap-3 rounded-md py-1.5 pe-2 text-start">
+        <span className="relative mt-0.5 bg-background-full">
+          <StatusGlyph glyph={phaseStyles[op.phase].glyph} />
         </span>
+        <span className="min-w-0 flex-1 text-body-2-regular">
+          <span className="text-text-primary">
+            <span className="font-medium">{initiator(op.initiatedBy)}</span> · {what} {verb}
+          </span>
+          {op.revision && (
+            <span className="ms-2 font-mono text-caption-1-regular text-text-tertiary" title={op.revision.message}>
+              {shortSha(op.revision.sha)}
+            </span>
+          )}
+          {op.phase === "Failed" && !open && <span className="mt-0.5 block truncate text-error">{op.message}</span>}
+        </span>
+        <span className="shrink-0 pt-px text-caption-1-regular text-text-tertiary">
+          <Time iso={op.startedAt} /> · {duration(op.startedAt, op.finishedAt)}
+        </span>
+        <RiArrowRightSLine className={cx("mt-0.5 size-4 shrink-0 text-text-tertiary transition-transform group-hover:text-text-secondary", open && "rotate-90")} aria-hidden />
       </button>
       {open && (
-        <div className="space-y-2 bg-slate-50 px-12 pb-4 pt-1 text-sm">
-          <p className={op.phase === "Failed" ? "text-red-700" : "text-slate-700"}>{op.message}</p>
-          {op.revision?.message && <p className="text-xs text-slate-500">Commit: {op.revision.message}</p>}
-          {op.steps.length > 0 && (
-            <ul className="space-y-1">
-              {op.steps.map((s, i) => (
-                <li key={i} className="text-xs text-slate-600">
-                  <span className={s.phase === "Failed" ? "font-medium text-red-700" : "font-medium text-slate-800"}>{s.resource || "Application"}</span> — {s.message}
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="mb-2 ms-6.5 space-y-2">
+          <p className={cx("text-body-2-regular", op.phase === "Failed" ? "text-error" : "text-text-secondary")}>{op.message}</p>
+          {op.revision?.message && <p className="text-caption-1-regular text-text-tertiary">Commit: {op.revision.message}</p>}
+          <OperationSteps steps={op.steps} />
         </div>
       )}
     </li>

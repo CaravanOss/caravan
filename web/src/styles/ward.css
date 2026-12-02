@@ -1,0 +1,211 @@
+/* ---------------------------------------------------------------------------
+ * Ward themes, on top of the BoardUI tokens (theme.css).
+ *
+ * The <html> element carries the user's preferences (lib/preferences.ts):
+ *   class="dark"            dark surfaces (BoardUI)
+ *   data-theme="midnight"   a darker, cooler variant of dark
+ *   data-accent="violet"    the accent colour ramp
+ *   data-density="compact"  tighter lists
+ * --------------------------------------------------------------------------- */
+
+:root {
+  --font-inter: "Inter Variable";
+  --font-mono-source: "JetBrains Mono Variable";
+
+  /* List row padding, changed by the density preference. */
+  --row-py: 0.625rem;
+  --row-gap: 0.75rem;
+
+  /* Status colours: every status also has an icon and a word. */
+  --color-ward-ok: var(--color-emerald-600);
+  --color-ward-info: var(--color-sky-600);
+  --color-ward-warn: var(--color-amber-600);
+  --color-ward-error: var(--color-red-600);
+  --color-ward-paused: var(--color-violet-600);
+  --color-ward-muted: var(--color-neutral-400);
+  --color-ward-added: var(--color-emerald-700);
+  --color-ward-removed: var(--color-red-700);
+}
+
+.dark {
+  --color-ward-ok: var(--color-emerald-400);
+  --color-ward-info: var(--color-sky-400);
+  --color-ward-warn: var(--color-amber-400);
+  --color-ward-error: var(--color-red-400);
+  --color-ward-paused: var(--color-violet-400);
+  --color-ward-muted: var(--color-neutral-500);
+  --color-ward-added: var(--color-emerald-300);
+  --color-ward-removed: var(--color-red-300);
+}
+
+[data-density="compact"] {
+  --row-py: 0.375rem;
+  --row-gap: 0.5rem;
+}
+
+@theme inline {
+  --color-ok: var(--color-ward-ok);
+  --color-info: var(--color-ward-info);
+  --color-warn: var(--color-ward-warn);
+  --color-error: var(--color-ward-error);
+  --color-paused: var(--color-ward-paused);
+  --color-muted: var(--color-ward-muted);
+  --color-added: var(--color-ward-added);
+  --color-removed: var(--color-ward-removed);
+}
+
+/* Midnight: near-black, cool greys, low-contrast borders. Re-tinting the
+ * neutral ramp is enough: the dark semantic tokens are built from it. */
+.dark[data-theme="midnight"] {
+  --color-neutral-50: #f7f8f8;
+  --color-neutral-100: #e6e7e9;
+  --color-neutral-200: #d0d2d6;
+  --color-neutral-300: #b4b8bf;
+  --color-neutral-400: #8a8f98;
+  --color-neutral-500: #62666d;
+  --color-neutral-600: #45484e;
+  --color-neutral-700: #2a2c31;
+  --color-neutral-800: #17181b;
+  --color-neutral-900: #0f1012;
+  --color-neutral-925: #08090a;
+  --color-neutral-950: #050506;
+}
+
+/* Accent ramps. The default (indigo) is set on :root. */
+:root,
+[data-accent="indigo"] {
+  --color-accent-50: var(--color-indigo-50);
+  --color-accent-100: var(--color-indigo-100);
+  --color-accent-200: var(--color-indigo-200);
+  --color-accent-300: var(--color-indigo-300);
+  --color-accent-400: var(--color-indigo-400);
+  --color-accent-500: var(--color-indigo-500);
+  --color-accent-600: var(--color-indigo-600);
+  --color-accent-700: var(--color-indigo-700);
+  --color-accent-800: var(--color-indigo-800);
+  --color-accent-900: var(--color-indigo-900);
+  --color-accent-950: var(--color-indigo-950);
+}
+
+[data-accent="blue"] {
+  --color-accent-50: var(--color-blue-50);
+  --color-accent-100: var(--color-blue-100);
+  --color-accent-200: var(--color-blue-200);
+  --color-accent-300: var(--color-blue-300);
+  --color-accent-400: var(--color-blue-400);
+  --color-accent-500: var(--color-blue-500);
+  --color-accent-600: var(--color-blue-600);
+  --color-accent-700: var(--color-blue-700);
+  --color-accent-800: var(--color-blue-800);
+  --color-accent-900: var(--color-blue-900);
+  --color-accent-950: var(--color-blue-950);
+}
+
+[data-accent="violet"] {
+  --color-accent-50: var(--color-violet-50);
+  --color-accent-100: var(--color-violet-100);
+  --color-accent-200: var(--color-violet-200);
+  --color-accent-300: var(--color-violet-300);
+  --color-accent-400: var(--color-violet-400);
+  --color-accent-500: var(--color-violet-500);
+  --color-accent-600: var(--color-violet-600);
+  --color-accent-700: var(--color-violet-700);
+  --color-accent-800: var(--color-violet-800);
+  --color-accent-900: var(--color-violet-900);
+  --color-accent-950: var(--color-violet-950);
+}
+
+[data-accent="emerald"] {
+  --color-accent-50: var(--color-emerald-50);
+  --color-accent-100: var(--color-emerald-100);
+  --color-accent-200: var(--color-emerald-200);
+  --color-accent-300: var(--color-emerald-300);
+  --color-accent-400: var(--color-emerald-400);
+  --color-accent-500: var(--color-emerald-500);
+  --color-accent-600: var(--color-emerald-600);
+  --color-accent-700: var(--color-emerald-700);
+  --color-accent-800: var(--color-emerald-800);
+  --color-accent-900: var(--color-emerald-900);
+  --color-accent-950: var(--color-emerald-950);
+}
+
+[data-accent="orange"] {
+  --color-accent-50: var(--color-orange-50);
+  --color-accent-100: var(--color-orange-100);
+  --color-accent-200: var(--color-orange-200);
+  --color-accent-300: var(--color-orange-300);
+  --color-accent-400: var(--color-orange-400);
+  --color-accent-500: var(--color-orange-500);
+  --color-accent-600: var(--color-orange-600);
+  --color-accent-700: var(--color-orange-700);
+  --color-accent-800: var(--color-orange-800);
+  --color-accent-900: var(--color-orange-900);
+  --color-accent-950: var(--color-orange-950);
+}
+
+[data-accent="rose"] {
+  --color-accent-50: var(--color-rose-50);
+  --color-accent-100: var(--color-rose-100);
+  --color-accent-200: var(--color-rose-200);
+  --color-accent-300: var(--color-rose-300);
+  --color-accent-400: var(--color-rose-400);
+  --color-accent-500: var(--color-rose-500);
+  --color-accent-600: var(--color-rose-600);
+  --color-accent-700: var(--color-rose-700);
+  --color-accent-800: var(--color-rose-800);
+  --color-accent-900: var(--color-rose-900);
+  --color-accent-950: var(--color-rose-950);
+}
+
+[data-accent="slate"] {
+  --color-accent-50: var(--color-slate-50);
+  --color-accent-100: var(--color-slate-100);
+  --color-accent-200: var(--color-slate-200);
+  --color-accent-300: var(--color-slate-300);
+  --color-accent-400: var(--color-slate-400);
+  --color-accent-500: var(--color-slate-500);
+  --color-accent-600: var(--color-slate-600);
+  --color-accent-700: var(--color-slate-700);
+  --color-accent-800: var(--color-slate-800);
+  --color-accent-900: var(--color-slate-900);
+  --color-accent-950: var(--color-slate-950);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-background-full);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Theme switch: a short cross-fade, unless the user prefers less motion. */
+html.theme-switching,
+html.theme-switching * {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-switching,
+  html.theme-switching * {
+    transition: none !important;
+  }
+}
+
+/* Thin, quiet scrollbars like the rest of the chrome. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-separator-border-strong) transparent;
+}

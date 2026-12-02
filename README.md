@@ -48,6 +48,20 @@ Ward brings the GitOps model to Nomad:
 
 ![Changes](docs/images/changes.png)
 
+## The interface
+
+- **Every list says what to do next.** Applications are grouped by state (needs attention,
+  out of sync, deploying, healthy) with one plain sentence each, in a list or a board.
+- **Changes read like a code review**: each setting with its value in Nomad and in Git,
+  and what Nomad will do to the allocations.
+- **Keyboard first.** <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd>) opens a command menu to jump to
+  an application, sync, refresh or change the theme; <kbd>S</kbd> syncs, <kbd>R</kbd> refreshes,
+  <kbd>?</kbd> lists every shortcut.
+- **Themes**: light, dark and midnight (or follow the system), seven accent colours, and a
+  compact density, in *Settings*. Preferences stay in your browser.
+
+![Settings](docs/images/settings.png)
+
 ## Quick start
 
 You need [Go](https://go.dev/dl/) 1.26+, [Node.js](https://nodejs.org/) 22+, `git` and a Nomad cluster
@@ -219,4 +233,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and
 
 ## License
 
-Ward is licensed under the [Apache License 2.0](LICENSE).
+Ward is licensed under the [Apache License 2.0](LICENSE). The web interface is built with
+[BoardUI](https://github.com/BoardUI/boardui) components (MIT); see
+[web/THIRD_PARTY_NOTICES.md](web/THIRD_PARTY_NOTICES.md).
+
+Ward is an independent project, not affiliated with or endorsed by HashiCorp or IBM.
+Nomad is a trademark of HashiCorp.

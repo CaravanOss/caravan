@@ -1,67 +1,151 @@
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, FolderGit2, Search, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
-import { PageHeader } from "../components/layout";
-import { HealthBadge, SyncBadge } from "../components/status";
-import { Code, EmptyState, PageLoading, cx } from "../components/ui";
-import { api, type Application } from "../lib/api";
-import { timeAgo } from "../lib/format";
-import { Link } from "../lib/router";
-import { summarize, toneText } from "../lib/summary";
+import {
+  RiApps2Line,
+  RiFlashlightFill,
+  RiFolder3Line,
+  RiGitCommitLine,
+  RiKanbanView,
+  RiListUnordered,
+  RiSearchLine,
+} from "@remixicon/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Counter } from "@/components/base/badges/counter";
+import { Kbd } from "@/components/base/kbd/kbd";
+import { PageBody, TopBar } from "@/components/ward/layout";
+import { appState, appStates, StatusGlyph, type AppState } from "@/components/ward/status";
+import { Code, EmptyState, PageLoading, Time } from "@/components/ward/ui";
+import { api, type Application } from "@/lib/api";
+import { shortSha } from "@/lib/format";
+import { useHotkeys } from "@/lib/hotkeys";
+import { Link, useRouter, useSearchParam } from "@/lib/router";
+import { summarize } from "@/lib/summary";
+import { cx } from "@/utils/cx";
 import { ErrorPanel } from "./ErrorPanel";
 
-type Filter = "all" | "attention" | "outOfSync" | "progressing" | "healthy";
+type View = "all" | "attention" | "outOfSync" | "deploying" | "healthy";
 
-const filters: { id: Filter; label: string; test: (a: Application) => boolean; tone: string }[] = [
-  { id: "all", label: "All applications", test: () => true, tone: "text-slate-900" },
-  {
-    id: "attention",
-    label: "Need attention",
-    test: (a) => a.health.status === "Degraded" || a.health.status === "Missing" || a.conditions.some((c) => c.type === "Error"),
-    tone: "text-red-600",
-  },
-  { id: "outOfSync", label: "Out of sync", test: (a) => a.sync.status === "OutOfSync", tone: "text-amber-600" },
-  {
-    id: "progressing",
-    label: "Deploying",
-    test: (a) => a.health.status === "Progressing" || a.health.status === "Suspended" || a.operation?.phase === "Running",
-    tone: "text-sky-600",
-  },
-  {
-    id: "healthy",
-    label: "Healthy & synced",
-    test: (a) => a.health.status === "Healthy" && a.sync.status === "Synced",
-    tone: "text-emerald-600",
-  },
+const views: { id: View; label: string; states: AppState[] | null }[] = [
+  { id: "all", label: "All", states: null },
+  { id: "attention", label: "Needs attention", states: ["attention"] },
+  { id: "outOfSync", label: "Out of sync", states: ["outOfSync", "syncing"] },
+  { id: "deploying", label: "Deploying", states: ["deploying", "syncing"] },
+  { id: "healthy", label: "Healthy", states: ["healthy"] },
 ];
 
+const viewTitles: Record<View, string> = {
+  all: "All applications",
+  attention: "Needs attention",
+  outOfSync: "Out of sync",
+  deploying: "Deploying",
+  healthy: "Healthy",
+};
+
 export function ApplicationsPage() {
+  const { navigate } = useRouter();
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.applications, refetchInterval: 5000 });
-  const [filter, setFilter] = useState<Filter>("all");
+  const [viewParam, setView] = useSearchParam("view", "all");
+  const [layout, setLayout] = useSearchParam("layout", "list");
+  const view = (views.some((v) => v.id === viewParam) ? viewParam : "all") as View;
   const [search, setSearch] = useState("");
+  const [cursor, setCursor] = useState(-1);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const visible = useMemo(() => {
-    const f = filters.find((x) => x.id === filter)!;
+    const states = views.find((v) => v.id === view)!.states;
     const q = search.trim().toLowerCase();
-    return (apps.data ?? []).filter(
-      (a) =>
-        f.test(a) &&
-        (!q || a.name.includes(q) || a.destination.namespace.includes(q) || a.source.path.toLowerCase().includes(q)),
-    );
-  }, [apps.data, filter, search]);
+    return (apps.data ?? [])
+      .filter((a) => !states || states.includes(appState(a)))
+      .filter(
+        (a) =>
+          !q ||
+          a.name.toLowerCase().includes(q) ||
+          a.project.toLowerCase().includes(q) ||
+          a.destination.namespace.toLowerCase().includes(q) ||
+          a.source.path.toLowerCase().includes(q),
+      );
+  }, [apps.data, view, search]);
+
+  // Rows in display order (grouped), for keyboard navigation.
+  const groups = useMemo(
+    () =>
+      appStates
+        .map((s) => ({ ...s, apps: visible.filter((a) => appState(a) === s.id).sort((a, b) => a.name.localeCompare(b.name)) }))
+        .filter((g) => g.apps.length > 0),
+    [visible],
+  );
+  const ordered = useMemo(() => groups.flatMap((g) => g.apps), [groups]);
+
+  useEffect(() => setCursor(-1), [view, search]);
+
+  useHotkeys({
+    "/": () => searchRef.current?.focus(),
+    j: () => setCursor((c) => Math.min(c + 1, ordered.length - 1)),
+    k: () => setCursor((c) => Math.max(c - 1, 0)),
+    ArrowDown: () => setCursor((c) => Math.min(c + 1, ordered.length - 1)),
+    ArrowUp: () => setCursor((c) => Math.max(c - 1, 0)),
+    Enter: () => {
+      const a = ordered[cursor];
+      // Without a selection, Enter keeps its usual meaning (follow the focused link).
+      if (!a || document.activeElement?.closest("a, button")) return false;
+      navigate(`/applications/${encodeURIComponent(a.name)}`);
+    },
+  });
+
+  useEffect(() => {
+    if (cursor >= 0) document.querySelector(`[data-row="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
+
+  const counts = useMemo(() => {
+    const all = apps.data ?? [];
+    return Object.fromEntries(
+      views.map((v) => [v.id, v.states ? all.filter((a) => v.states!.includes(appState(a))).length : all.length]),
+    ) as Record<View, number>;
+  }, [apps.data]);
 
   return (
     <>
-      <PageHeader title="Applications" description="Ward keeps these applications running in Nomad exactly as they are described in Git." />
+      <TopBar
+        actions={
+          apps.data && apps.data.length > 0 ? (
+            <div role="group" aria-label="Layout" className="flex rounded-lg border border-separator-border p-0.5">
+              {[
+                { id: "list", label: "List", Icon: RiListUnordered },
+                { id: "board", label: "Board", Icon: RiKanbanView },
+              ].map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={layout === id}
+                  title={`${label} layout`}
+                  onClick={() => setLayout(id)}
+                  className={cx(
+                    "grid h-6 w-7 cursor-pointer place-items-center rounded-md",
+                    layout === id ? "bg-background-tertiary-default text-foreground-icon-primary" : "text-foreground-icon-secondary hover:text-foreground-icon-primary",
+                  )}
+                >
+                  <Icon className="size-3.5" aria-hidden />
+                </button>
+              ))}
+            </div>
+          ) : undefined
+        }
+      >
+        <RiApps2Line className="size-4 text-foreground-icon-secondary" aria-hidden />
+        <span className="text-text-primary">{viewTitles[view]}</span>
+      </TopBar>
 
       {apps.isLoading && <PageLoading />}
-      {apps.error && <ErrorPanel error={apps.error} />}
+      {apps.error && (
+        <PageBody>
+          <ErrorPanel error={apps.error} />
+        </PageBody>
+      )}
 
       {apps.data && apps.data.length === 0 && (
-        <EmptyState icon={<Boxes className="size-6" />} title="No application yet">
+        <EmptyState icon={RiApps2Line} title="No application yet" className="py-24">
           <p>
             Declare an <Code>application</Code> block in the agent configuration file, then restart the agent. See the{" "}
-            <a className="font-medium text-indigo-600 hover:underline" href="https://github.com/Ward-Oss/ward#quick-start" target="_blank" rel="noreferrer">
+            <a className="text-accent-500 hover:underline" href="https://github.com/Ward-Oss/ward#quick-start" target="_blank" rel="noreferrer">
               quick start
             </a>
             .
@@ -71,49 +155,69 @@ export function ApplicationsPage() {
 
       {apps.data && apps.data.length > 0 && (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {filters.map((f) => {
-              const count = apps.data.filter(f.test).length;
-              return (
+          {/* View tabs and search, like Linear's view header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator-border px-4 py-2 sm:px-5">
+            <div role="tablist" aria-label="Filter" className="flex flex-wrap gap-1">
+              {views.map((v) => (
                 <button
-                  key={f.id}
-                  onClick={() => setFilter(f.id)}
-                  aria-pressed={filter === f.id}
+                  key={v.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={view === v.id}
+                  onClick={() => setView(v.id)}
                   className={cx(
-                    "rounded-xl border bg-white px-4 py-3 text-left shadow-sm transition",
-                    filter === f.id ? "border-indigo-500 ring-2 ring-indigo-500/20" : "border-slate-200 hover:border-slate-300",
+                    "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-body-2-medium transition-colors",
+                    view === v.id
+                      ? "border-separator-border-strong bg-background-tertiary-default text-text-primary"
+                      : "border-transparent text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary",
                   )}
                 >
-                  <div className={cx("text-2xl font-semibold", count === 0 ? "text-slate-300" : f.tone)}>{count}</div>
-                  <div className="text-xs font-medium text-slate-600">{f.label}</div>
+                  {v.label}
+                  <span className={cx("tabular-nums", counts[v.id] === 0 ? "text-text-tertiary" : "text-text-secondary")}>{counts[v.id]}</span>
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="relative mb-4 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, namespace or path"
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
+              ))}
+            </div>
+            <label className="flex h-7 w-full items-center gap-2 rounded-md border border-separator-border px-2 focus-within:border-accent-500 sm:w-64">
+              <RiSearchLine className="size-3.5 shrink-0 text-foreground-icon-secondary" aria-hidden />
+              <input
+                ref={searchRef}
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && (setSearch(""), e.currentTarget.blur())}
+                placeholder="Filter by name, project, namespace…"
+                aria-label="Filter applications"
+                className="min-w-0 flex-1 bg-transparent text-body-2-regular text-text-primary outline-none placeholder:text-text-placeholder"
+              />
+              {!search && <Kbd className="px-1.5">/</Kbd>}
+            </label>
           </div>
 
           {visible.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-300 bg-white py-10 text-center text-sm text-slate-500">
-              No application matches this filter.
-            </p>
+            <EmptyState icon={RiSearchLine} title="No application matches" className="py-20">
+              {search ? "Try another search." : "Nothing is in this state right now."}
+            </EmptyState>
+          ) : layout === "board" ? (
+            <Board groups={groups} />
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2">
-              {visible.map((a) => (
-                <li key={a.name}>
-                  <AppCard app={a} />
-                </li>
-              ))}
-            </ul>
+            <div role="list" aria-label="Applications">
+              {(() => {
+                let index = -1;
+                return groups.map((g) => (
+                  <section key={g.id} aria-label={g.label}>
+                    <h2 className="sticky top-12 z-10 flex h-9 items-center gap-2 border-b border-separator-border bg-background-secondary-default px-4 text-body-2-medium text-text-primary sm:px-5">
+                      <StatusGlyph glyph={g.glyph} />
+                      {g.label}
+                      <span className="text-text-tertiary">{g.apps.length}</span>
+                    </h2>
+                    {g.apps.map((a) => {
+                      index++;
+                      return <AppRow key={a.name} app={a} index={index} active={index === cursor} />;
+                    })}
+                  </section>
+                ));
+              })()}
+            </div>
           )}
         </>
       )}
@@ -121,45 +225,100 @@ export function ApplicationsPage() {
   );
 }
 
-function AppCard({ app }: { app: Application }) {
+function AppRow({ app, index, active }: { app: Application; index: number; active: boolean }) {
   const summary = summarize(app);
+  const state = appStates.find((s) => s.id === appState(app))!;
+  const sha = app.sync.target?.sha;
   return (
     <Link
       to={`/applications/${encodeURIComponent(app.name)}`}
-      className="group block h-full rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+      role="listitem"
+      data-row={index}
+      className={cx(
+        "group flex items-center gap-[var(--row-gap)] border-b border-separator-border px-4 py-[var(--row-py)] outline-none sm:px-5",
+        "transition-colors hover:bg-background-secondary-default focus-visible:bg-background-secondary-default",
+        active && "bg-background-secondary-default shadow-[inset_2px_0_0_var(--color-accent-500)]",
+      )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-slate-900 group-hover:text-indigo-700">{app.name}</h2>
-          <p className="mt-0.5 truncate text-xs text-slate-500">
-            {app.destination.cluster} / {app.destination.namespace}
-          </p>
-        </div>
+      <span title={state.label}>
+        <StatusGlyph glyph={state.glyph} />
+      </span>
+      <span className="w-44 shrink-0 truncate text-body-2-medium text-text-primary">{app.name}</span>
+      <span
+        className={cx(
+          "min-w-0 flex-1 truncate text-body-2-regular",
+          summary.tone === "error" ? "text-error" : summary.tone === "warning" ? "text-text-primary" : "text-text-secondary",
+        )}
+      >
+        {summary.text}
+      </span>
+      <span className="hidden items-center gap-2 md:flex">
         {app.policy.autoSync && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700" title="Changes in Git are applied automatically">
-            <Zap className="size-3" /> Auto-sync
+          <span title="Auto-sync: new commits are deployed automatically" className="text-accent-500">
+            <RiFlashlightFill className="size-3.5" aria-label="Auto-sync" />
           </span>
         )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <SyncBadge status={app.sync.status} />
-        <HealthBadge status={app.health.status} />
-      </div>
-
-      <p className={cx("mt-3 line-clamp-2 text-sm", toneText[summary.tone])}>{summary.text}</p>
-
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <FolderGit2 className="size-3.5 shrink-0" />
-          <span className="truncate">
-            {app.source.path} @ {app.source.revision}
-          </span>
+        <span className="inline-flex h-5 items-center gap-1 rounded-full border border-separator-border px-2 text-caption-1-medium text-text-secondary" title="Project">
+          {app.project}
         </span>
-        <span className="shrink-0">
-          {app.operation ? `Last sync ${timeAgo(app.operation.finishedAt ?? app.operation.startedAt)}` : "Never synced"}
+        <span className="inline-flex h-5 items-center gap-1 rounded-full border border-separator-border px-2 text-caption-1-medium text-text-secondary" title="Nomad namespace">
+          <RiFolder3Line className="size-3" aria-hidden />
+          {app.destination.namespace}
         </span>
-      </div>
+      </span>
+      <span className="hidden w-20 items-center gap-1 font-mono text-caption-1-regular text-text-tertiary lg:flex" title={app.sync.target ? `Latest commit in Git: ${app.sync.target.message}` : undefined}>
+        {sha && (
+          <>
+            <RiGitCommitLine className="size-3.5 shrink-0" aria-hidden />
+            {shortSha(sha)}
+          </>
+        )}
+      </span>
+      <Time
+        iso={app.operation?.finishedAt ?? app.operation?.startedAt}
+        empty="never synced"
+        className="hidden w-28 shrink-0 text-right text-caption-1-regular text-text-tertiary sm:block"
+      />
     </Link>
+  );
+}
+
+function Board({ groups }: { groups: { id: AppState; label: string; glyph: Parameters<typeof StatusGlyph>[0]["glyph"]; apps: Application[] }[] }) {
+  return (
+    <div className="flex gap-3 overflow-x-auto p-4 sm:p-5">
+      {groups.map((g) => (
+        <section key={g.id} aria-label={g.label} className="flex w-72 shrink-0 flex-col gap-2">
+          <h2 className="flex h-8 items-center gap-2 px-1 text-body-2-medium text-text-primary">
+            <StatusGlyph glyph={g.glyph} />
+            {g.label}
+            <Counter>{g.apps.length}</Counter>
+          </h2>
+          {g.apps.map((a) => {
+            const summary = summarize(a);
+            return (
+              <Link
+                key={a.name}
+                to={`/applications/${encodeURIComponent(a.name)}`}
+                className="flex flex-col gap-2 rounded-lg border border-separator-border bg-background-full p-3 shadow-card outline-none transition-colors hover:border-separator-border-strong focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-body-2-medium text-text-primary">{a.name}</span>
+                  {a.policy.autoSync && <RiFlashlightFill className="size-3.5 shrink-0 text-accent-500" aria-label="Auto-sync" />}
+                </span>
+                <span className={cx("line-clamp-2 text-caption-1-regular", summary.tone === "error" ? "text-error" : "text-text-secondary")}>
+                  {summary.text}
+                </span>
+                <span className="flex items-center justify-between gap-2 text-caption-1-regular text-text-tertiary">
+                  <span className="truncate">
+                    {a.project} · {a.destination.namespace}
+                  </span>
+                  <Time iso={a.operation?.finishedAt ?? a.operation?.startedAt} empty="never synced" className="shrink-0" />
+                </span>
+              </Link>
+            );
+          })}
+        </section>
+      ))}
+    </div>
   );
 }

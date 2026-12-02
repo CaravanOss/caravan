@@ -2,3 +2,7 @@ Ward
 Copyright 2026 The Ward Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The web interface includes code from BoardUI (https://github.com/BoardUI/boardui),
+Copyright (c) 2026 Mertcan Dundar Esmergul, licensed under the MIT License.
+See web/THIRD_PARTY_NOTICES.md.

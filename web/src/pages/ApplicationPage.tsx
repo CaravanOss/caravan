@@ -1,50 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  ChevronRight,
-  Info,
-  Loader2,
-  RefreshCw,
-  UploadCloud,
-  XCircle,
-} from "lucide-react";
-import { useState } from "react";
-import { PageHeader } from "../components/layout";
-import { HealthBadge, SyncBadge } from "../components/status";
-import { useToast } from "../components/toast";
-import { Button, PageLoading, Tabs, cx } from "../components/ui";
-import { api, ApiError, type Application, type Operation } from "../lib/api";
-import { duration, initiator, timeAgo } from "../lib/format";
-import { Link } from "../lib/router";
-import { summarize, type Tone } from "../lib/summary";
+  RiArrowRightSLine,
+  RiExternalLinkLine,
+  RiFlashlightFill,
+  RiGitCommitLine,
+  RiHistoryLine,
+  RiRefreshLine,
+  RiStackLine,
+  RiUploadCloud2Line,
+} from "@remixicon/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import { toast } from "@/components/base/toast/toast";
+import { Button } from "@/components/base/buttons/button";
+import { PageBody, TopBar } from "@/components/ward/layout";
+import { HealthBadge, StatusGlyph, SyncBadge, appState, appStates, phaseStyles, type Glyph } from "@/components/ward/status";
+import { Eyebrow, Notice, PageLoading, Time } from "@/components/ward/ui";
+import { api, ApiError, type Application, type Commit, type Operation } from "@/lib/api";
+import { duration, initiator, shortSha } from "@/lib/format";
+import { useHotkeys } from "@/lib/hotkeys";
+import { Link, useRouter, useSearchParam } from "@/lib/router";
+import { summarize, type Tone } from "@/lib/summary";
+import { cx } from "@/utils/cx";
 import { ChangesTab } from "./application/ChangesTab";
 import { HistoryTab } from "./application/HistoryTab";
 import { JobsTab } from "./application/JobsTab";
-import { OverviewTab } from "./application/OverviewTab";
+import { OperationSteps } from "./application/OperationSteps";
 import { SyncDialog } from "./application/SyncDialog";
 import { ErrorPanel } from "./ErrorPanel";
 
-type Tab = "overview" | "changes" | "jobs" | "history";
+type TabId = "changes" | "jobs" | "history";
 
-function initialTab(): Tab {
-  const t = new URLSearchParams(window.location.search).get("tab");
-  return t === "changes" || t === "jobs" || t === "history" ? t : "overview";
-}
+const toneGlyph: Record<Tone, Glyph> = { ok: "ok", info: "progress", warning: "pending", error: "error" };
 
 export function ApplicationPage({ name }: { name: string }) {
   const qc = useQueryClient();
-  const toast = useToast();
-  const [tab, setTabState] = useState<Tab>(initialTab);
-  // Keep the tab in the URL so it can be shared and survives a reload.
-  const setTab = (t: Tab) => {
-    setTabState(t);
-    const url = new URL(window.location.href);
-    if (t === "overview") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", t);
-    window.history.replaceState(null, "", url);
-  };
+  const { navigate } = useRouter();
+  const [tabParam, setTab] = useSearchParam("tab", "");
+  const [syncParam, setSyncParam] = useSearchParam("sync", "");
   const [syncOpen, setSyncOpen] = useState(false);
 
   const app = useQuery({
@@ -56,84 +49,163 @@ export function ApplicationPage({ name }: { name: string }) {
   const refresh = useMutation({
     mutationFn: () => api.refresh(name),
     onSuccess: () => {
-      toast("success", "Comparing Git and Nomad…");
+      toast("Comparing Git and Nomad…", { status: "information", duration: 2500 });
       setTimeout(() => qc.invalidateQueries({ queryKey: ["application", name] }), 1500);
     },
-    onError: (e) => toast("error", e.message),
+    onError: (e) => toast(e.message, { status: "error" }),
   });
 
-  if (app.isLoading) return <PageLoading />;
-  if (app.error) {
-    if (app.error instanceof ApiError && app.error.status === 404) {
-      return (
-        <>
-          <BackLink />
-          <ErrorPanel error={new Error(`There is no application named "${name}".`)} />
-        </>
-      );
+  // "?sync=1" (from the command menu) opens the sync dialog.
+  useEffect(() => {
+    if (syncParam && app.data) {
+      setSyncOpen(true);
+      setSyncParam("");
     }
-    return <ErrorPanel error={app.error} />;
+  }, [syncParam, app.data, setSyncParam]);
+
+  const a = app.data;
+  const running = a?.operation?.phase === "Running";
+  const changes = a ? a.resources.filter((r) => r.sync === "OutOfSync").length : 0;
+  const tab: TabId = tabParam === "changes" || tabParam === "jobs" || tabParam === "history" ? tabParam : changes > 0 ? "changes" : "jobs";
+
+  useHotkeys(
+    {
+      s: () => !running && setSyncOpen(true),
+      r: () => refresh.mutate(),
+      "1": () => setTab("changes"),
+      "2": () => setTab("jobs"),
+      "3": () => setTab("history"),
+      Escape: () => navigate("/"),
+    },
+    !!a,
+  );
+
+  if (app.isLoading) return <PageLoading />;
+  if (app.error || !a) {
+    const notFound = app.error instanceof ApiError && app.error.status === 404;
+    return (
+      <>
+        <TopBar>
+          <Crumbs name={name} />
+        </TopBar>
+        <PageBody>
+          <ErrorPanel error={notFound ? new Error(`There is no application named "${name}".`) : app.error} />
+        </PageBody>
+      </>
+    );
   }
-  const a = app.data!;
-  const running = a.operation?.phase === "Running";
-  const changes = a.resources.filter((r) => r.sync === "OutOfSync").length;
+
+  const state = appStates.find((s) => s.id === appState(a))!;
+  const summary = summarize(a);
 
   return (
     <>
-      <PageHeader
-        title={a.name}
-        description={
-          <span>
-            Deploys <span className="font-medium text-slate-800">{a.source.path}</span> from Git to namespace{" "}
-            <span className="font-medium text-slate-800">{a.destination.namespace}</span>
-          </span>
-        }
+      <TopBar
         actions={
           <>
-            <Button icon={<RefreshCw className="size-4" />} loading={refresh.isPending} onClick={() => refresh.mutate()} title="Fetch Git and compare it with Nomad now">
+            <Button
+              variant="secondary"
+              size="small"
+              leadingIcon={RiRefreshLine}
+              onClick={() => refresh.mutate()}
+              disabled={refresh.isPending}
+              title="Fetch Git and compare it with Nomad now (R)"
+              className="h-7 text-body-2-medium"
+            >
               Refresh
             </Button>
             <Button
-              variant="primary"
-              icon={<UploadCloud className="size-4" />}
+              size="small"
+              leadingIcon={RiUploadCloud2Line}
               disabled={running}
               onClick={() => setSyncOpen(true)}
-              title="Apply the Git state to Nomad"
+              title="Apply the Git state to Nomad (S)"
+              className="h-7 text-body-2-medium"
             >
               {running ? "Syncing…" : changes > 0 ? `Sync ${changes} change${changes > 1 ? "s" : ""}` : "Sync"}
             </Button>
           </>
         }
       >
-        <BackLink />
-      </PageHeader>
+        <Crumbs name={a.name} glyph={<StatusGlyph glyph={state.glyph} />} />
+      </TopBar>
 
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <SyncBadge status={a.sync.status} />
-        <HealthBadge status={a.health.status} />
-        <span className="text-xs text-slate-500">Checked {timeAgo(a.refreshedAt)}</span>
-      </div>
+      <div className="flex flex-col lg:min-h-[calc(100%-3rem)] lg:flex-row">
+        <div className="min-w-0 flex-1">
+          <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8">
+            {/* Title and plain-language status */}
+            <h1 className="text-title-2-semibold text-text-primary">{a.name}</h1>
+            <p className="mt-1 text-body-regular text-text-secondary">
+              Deploys <span className="text-text-primary">{a.source.path}</span> from Git to the{" "}
+              <span className="text-text-primary">{a.destination.namespace}</span> namespace.
+            </p>
 
-      <StatusBanner app={a} onReview={() => setTab("changes")} />
-      {a.operation && <OperationPanel op={a.operation} />}
+            <div
+              className={cx(
+                "mt-5 flex items-start gap-3 rounded-lg border px-3.5 py-3",
+                summary.tone === "error"
+                  ? "border-error/30 bg-error/8"
+                  : summary.tone === "warning"
+                    ? "border-warn/30 bg-warn/8"
+                    : summary.tone === "info"
+                      ? "border-info/25 bg-info/8"
+                      : "border-ok/25 bg-ok/8",
+              )}
+            >
+              <span className="mt-0.5">
+                <StatusGlyph glyph={toneGlyph[summary.tone]} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-body-2-medium text-text-primary">{summary.text}</p>
+                {a.health.message && summary.text !== a.health.message && a.health.status !== "Healthy" && (
+                  <p className="mt-0.5 text-body-2-regular text-text-secondary">{a.health.message}</p>
+                )}
+              </div>
+              {a.sync.status === "OutOfSync" && tab !== "changes" && !running && (
+                <button type="button" onClick={() => setTab("changes")} className="shrink-0 cursor-pointer text-body-2-medium text-text-primary hover:underline">
+                  Review changes
+                </button>
+              )}
+            </div>
 
-      <div className="mt-6">
-        <Tabs<Tab>
-          active={tab}
-          onChange={setTab}
-          tabs={[
-            { id: "overview", label: "Overview" },
-            { id: "changes", label: "Changes", count: changes, attention: changes > 0 },
-            { id: "jobs", label: "Jobs", count: a.resources.length },
-            { id: "history", label: "History" },
-          ]}
-        />
-        <div className="mt-6">
-          {tab === "overview" && <OverviewTab app={a} />}
-          {tab === "changes" && <ChangesTab app={a} onSync={() => setSyncOpen(true)} />}
-          {tab === "jobs" && <JobsTab app={a} />}
-          {tab === "history" && <HistoryTab name={a.name} />}
+            {a.conditions.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {a.conditions.map((c, i) => (
+                  <Notice key={i} tone={c.type === "Error" ? "error" : "warning"} title={c.title}>
+                    {c.message}
+                  </Notice>
+                ))}
+              </div>
+            )}
+
+            {a.operation && <OperationCard op={a.operation} />}
+
+            <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k))} className="mt-8">
+              <TabList aria-label="Application details">
+                <Tab id="changes" icon={RiGitCommitLine} count={changes > 0 ? changes : undefined}>
+                  Changes
+                </Tab>
+                <Tab id="jobs" icon={RiStackLine} count={a.resources.length}>
+                  Jobs
+                </Tab>
+                <Tab id="history" icon={RiHistoryLine}>
+                  History
+                </Tab>
+              </TabList>
+              <TabPanel id="changes">
+                <ChangesTab app={a} onSync={() => setSyncOpen(true)} />
+              </TabPanel>
+              <TabPanel id="jobs">
+                <JobsTab app={a} />
+              </TabPanel>
+              <TabPanel id="history">
+                <HistoryTab name={a.name} />
+              </TabPanel>
+            </Tabs>
+          </div>
         </div>
+
+        <PropertiesPanel app={a} />
       </div>
 
       <SyncDialog app={a} open={syncOpen} onClose={() => setSyncOpen(false)} />
@@ -141,124 +213,196 @@ export function ApplicationPage({ name }: { name: string }) {
   );
 }
 
-function BackLink() {
+function Crumbs({ name, glyph }: { name: string; glyph?: ReactNode }) {
   return (
-    <Link to="/" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
-      <ArrowLeft className="size-4" /> Applications
-    </Link>
+    <>
+      <Link to="/" className="rounded-md px-1 hover:bg-background-secondary-hover hover:text-text-primary">
+        Applications
+      </Link>
+      <RiArrowRightSLine className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+      <span className="flex min-w-0 items-center gap-1.5 px-1 text-text-primary">
+        {glyph}
+        <span className="truncate">{name}</span>
+      </span>
+    </>
   );
 }
 
-const bannerStyles: Record<Tone, { box: string; icon: React.ReactNode }> = {
-  ok: { box: "border-emerald-200 bg-emerald-50 text-emerald-900", icon: <CheckCircle2 className="size-5 text-emerald-600" /> },
-  info: { box: "border-sky-200 bg-sky-50 text-sky-900", icon: <Info className="size-5 text-sky-600" /> },
-  warning: { box: "border-amber-200 bg-amber-50 text-amber-900", icon: <AlertTriangle className="size-5 text-amber-600" /> },
-  error: { box: "border-red-200 bg-red-50 text-red-900", icon: <XCircle className="size-5 text-red-600" /> },
-};
-
-/** Explains the state of the application in plain words, with the problems to fix. */
-function StatusBanner({ app, onReview }: { app: Application; onReview: () => void }) {
-  const summary = summarize(app);
-  const style = bannerStyles[summary.tone];
-  return (
-    <div className="space-y-3">
-      <div className={cx("flex items-start gap-3 rounded-xl border px-4 py-3", style.box)}>
-        <span className="mt-0.5 shrink-0">{style.icon}</span>
-        <div className="flex-1 text-sm">
-          <p className="font-medium">{summary.text}</p>
-          {app.health.message && summary.text !== app.health.message && app.health.status !== "Healthy" && (
-            <p className="mt-1 opacity-80">{app.health.message}</p>
-          )}
-        </div>
-        {app.sync.status === "OutOfSync" && (
-          <button onClick={onReview} className="shrink-0 text-sm font-medium underline-offset-2 hover:underline">
-            Review changes
-          </button>
-        )}
-      </div>
-      {app.conditions.map((c, i) => (
-        <div
-          key={i}
-          className={cx(
-            "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm",
-            c.type === "Error" ? "border-red-200 bg-white" : "border-amber-200 bg-white",
-          )}
-        >
-          {c.type === "Error" ? (
-            <XCircle className="mt-0.5 size-5 shrink-0 text-red-600" />
-          ) : (
-            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
-          )}
-          <div className="min-w-0">
-            <p className="font-medium text-slate-900">{c.title}</p>
-            <p className="mt-1 whitespace-pre-wrap break-words text-slate-600">{c.message}</p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Shows the running sync step by step, or the outcome of the last one. */
-function OperationPanel({ op }: { op: Operation }) {
-  const [open, setOpen] = useState(op.phase !== "Succeeded");
+/** The running sync step by step, or the outcome of the last one. */
+function OperationCard({ op }: { op: Operation }) {
   const running = op.phase === "Running";
   const failed = op.phase === "Failed";
-  if (!running && !failed && !open) {
-    return (
-      <button onClick={() => setOpen(true)} className="mt-3 flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900">
-        <CheckCircle2 className="size-4 text-emerald-600" />
-        Last {op.dryRun ? "dry run" : "sync"} succeeded {timeAgo(op.finishedAt)} · {initiator(op.initiatedBy)}
-        <ChevronRight className="size-4" />
-      </button>
-    );
-  }
+  const [open, setOpen] = useState(running || failed);
+  useEffect(() => {
+    if (running || failed) setOpen(true);
+  }, [running, failed]);
+  const what = op.dryRun ? "Dry run" : "Sync";
+  const title = running ? `${what} in progress` : failed ? `${what} failed` : `${what} succeeded`;
   return (
-    <div
+    <section
       className={cx(
-        "mt-3 rounded-xl border bg-white",
-        running ? "border-sky-200" : failed ? "border-red-200" : "border-slate-200",
+        "mt-3 rounded-lg border",
+        running ? "border-info/30" : failed ? "border-error/30" : "border-separator-border",
       )}
     >
-      <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm">
-        {running ? (
-          <Loader2 className="size-5 animate-spin text-sky-600" />
-        ) : failed ? (
-          <XCircle className="size-5 text-red-600" />
-        ) : (
-          <CheckCircle2 className="size-5 text-emerald-600" />
-        )}
-        <span className="flex-1">
-          <span className="font-medium text-slate-900">
-            {running ? "Sync in progress" : failed ? `${op.dryRun ? "Dry run" : "Sync"} failed` : `${op.dryRun ? "Dry run" : "Sync"} succeeded`}
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-start">
+        <StatusGlyph glyph={phaseStyles[op.phase].glyph} />
+        <span className="min-w-0 flex-1">
+          <span className="text-body-2-medium text-text-primary">{title}</span>
+          <span className="text-body-2-regular text-text-tertiary">
+            {" · "}
+            {initiator(op.initiatedBy)}
+            {op.revision && (
+              <>
+                {" · "}
+                <span className="font-mono">{shortSha(op.revision.sha)}</span>
+              </>
+            )}
+            {" · "}
+            {running ? `running for ${duration(op.startedAt)}` : <Time iso={op.finishedAt} />}
           </span>
-          <span className="text-slate-500">
-            {" "}
-            · {initiator(op.initiatedBy)} · {running ? `running for ${duration(op.startedAt)}` : timeAgo(op.finishedAt)}
-          </span>
-          {failed && <span className="mt-1 block text-red-700">{op.message}</span>}
+          {failed && <span className="mt-0.5 block text-body-2-regular text-error">{op.message}</span>}
         </span>
-        <ChevronRight className={cx("size-4 text-slate-400 transition-transform", open && "rotate-90")} />
+        <RiArrowRightSLine className={cx("size-4 shrink-0 text-text-tertiary transition-transform", open && "rotate-90")} aria-hidden />
       </button>
-      {open && op.steps.length > 0 && (
-        <ol className="space-y-2 border-t border-slate-100 px-4 py-3">
-          {op.steps.map((s, i) => (
-            <li key={i} className="flex items-start gap-3 text-sm">
-              {s.phase === "Running" ? (
-                <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-sky-600" />
-              ) : s.phase === "Failed" ? (
-                <XCircle className="mt-0.5 size-4 shrink-0 text-red-600" />
-              ) : (
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-              )}
-              <span className="min-w-0">
-                <span className="font-medium text-slate-800">{s.resource || "Application"}</span>{" "}
-                <span className="text-slate-600">— {s.message}</span>
+      {open && op.steps.length > 0 && <OperationSteps steps={op.steps} className="border-t border-separator-border px-3.5 py-3" />}
+    </section>
+  );
+}
+
+/** Linear-style properties panel on the right. */
+function PropertiesPanel({ app }: { app: Application }) {
+  const sameCommit = app.sync.deployed && app.sync.target && app.sync.deployed.sha === app.sync.target.sha;
+  const repoUrl = /^https?:\/\//.test(app.source.repo) ? app.source.repo.replace(/\.git$/, "") : undefined;
+  return (
+    <aside className="shrink-0 border-t border-separator-border bg-background-secondary-default/50 px-5 py-6 lg:w-80 lg:border-l lg:border-t-0">
+      <div className="space-y-7">
+        <Group title="Status">
+          <Row label="Sync">
+            <SyncBadge status={app.sync.status} />
+          </Row>
+          <Row label="Health">
+            <HealthBadge status={app.health.status} />
+          </Row>
+          <Row label="Checked">
+            <Time iso={app.refreshedAt} />
+          </Row>
+        </Group>
+
+        <Group title="Sync policy">
+          <Toggle on={app.policy.autoSync} label="Auto-sync" on_="New commits are deployed automatically." off="Changes are deployed only when someone syncs." />
+          <Toggle on={app.policy.prune} label="Prune" on_="Jobs removed from Git are stopped automatically." off="Jobs removed from Git are stopped only by a sync with pruning." />
+          <Toggle on={app.policy.selfHeal} label="Self-heal" on_="Changes made directly in Nomad are reverted." off="Changes made directly in Nomad are reported, not reverted." />
+        </Group>
+
+        <Group title="Source">
+          <Row label="Repository">
+            {repoUrl ? (
+              <a href={repoUrl} target="_blank" rel="noreferrer" title={app.source.repo} className="inline-flex max-w-full items-center gap-1 hover:underline">
+                <span className="truncate">{app.source.repo.replace(/^https?:\/\//, "").replace(/\.git$/, "")}</span>
+                <RiExternalLinkLine className="size-3 shrink-0 text-text-tertiary" aria-hidden />
+              </a>
+            ) : (
+              <span className="block truncate" title={app.source.repo}>
+                {app.source.repo}
               </span>
-            </li>
-          ))}
-        </ol>
-      )}
+            )}
+          </Row>
+          <Row label="Revision">
+            <span className="font-mono text-caption-1-regular">{app.source.revision}</span>
+          </Row>
+          <Row label="Path">
+            <span className="font-mono text-caption-1-regular">{app.source.path}</span>
+          </Row>
+          {app.source.varFiles && app.source.varFiles.length > 0 && (
+            <Row label="Variables">
+              <span className="font-mono text-caption-1-regular" title={app.source.varFiles.join(", ")}>
+                {app.source.varFiles.map((f) => (f.startsWith(app.source.path + "/") ? f.slice(app.source.path.length + 1) : f)).join(", ")}
+              </span>
+            </Row>
+          )}
+        </Group>
+
+        <Group title="Destination">
+          <Row label="Cluster">{app.destination.cluster}</Row>
+          <Row label="Namespace">{app.destination.namespace}</Row>
+          <Row label="Project">{app.project}</Row>
+        </Group>
+
+        <Group title="Revisions">
+          <CommitLine label="Latest in Git" commit={app.sync.target} />
+          <CommitLine label="Deployed" commit={app.sync.deployed} empty="Not synced yet" note={sameCommit ? "Same as Git" : undefined} />
+        </Group>
+      </div>
+    </aside>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <Eyebrow className="mb-2">{title}</Eyebrow>
+      <dl className="space-y-1">{children}</dl>
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid min-h-7 grid-cols-[6rem_1fr] items-center gap-2">
+      <dt className="text-body-2-regular text-text-secondary">{label}</dt>
+      <dd className="min-w-0 break-words text-body-2-regular text-text-primary">{children}</dd>
     </div>
   );
 }
+
+function Toggle({ on, label, on_, off }: { on: boolean; label: string; on_: string; off: string }) {
+  return (
+    <div className="grid min-h-7 grid-cols-[6rem_1fr] items-center gap-2" title={on ? on_ : off}>
+      <dt className="text-body-2-regular text-text-secondary">{label}</dt>
+      <dd className="flex items-center gap-1.5 text-body-2-regular">
+        {on ? (
+          <>
+            <RiFlashlightFill className="size-3.5 text-accent-500" aria-hidden />
+            <span className="text-text-primary">On</span>
+          </>
+        ) : (
+          <>
+            <span className="size-3.5 rounded-full border-[1.5px] border-dashed border-muted" aria-hidden />
+            <span className="text-text-tertiary">Off</span>
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function CommitLine({ label, commit, empty, note }: { label: string; commit?: Commit; empty?: string; note?: string }) {
+  return (
+    <div className="py-1">
+      <dt className="text-body-2-regular text-text-secondary">{label}</dt>
+      <dd className="mt-1 min-w-0">
+        {commit ? (
+          <div className="rounded-md border border-separator-border bg-background-full px-2.5 py-2">
+            <p className="truncate text-body-2-medium text-text-primary" title={commit.message}>
+              {commit.message || "(no message)"}
+            </p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption-1-regular text-text-tertiary">
+              <span className="font-mono">{shortSha(commit.sha)}</span>
+              {commit.author && <span>· {commit.author}</span>}
+              {commit.time && (
+                <span>
+                  · <Time iso={commit.time} />
+                </span>
+              )}
+            </p>
+            {note && <p className="mt-1 text-caption-1-medium text-ok">{note}</p>}
+          </div>
+        ) : (
+          <p className="text-body-2-regular text-text-tertiary">{empty ?? "Unknown"}</p>
+        )}
+      </dd>
+    </div>
+  );
+}
+

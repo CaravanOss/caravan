@@ -34,10 +34,3 @@ export function summarize(app: Application): { tone: Tone; text: string } {
   const sha = shortSha(app.sync.target?.sha);
   return { tone: "ok", text: sha ? `Up to date with commit ${sha}.` : "Up to date." };
 }
-
-export const toneText: Record<Tone, string> = {
-  ok: "text-emerald-700",
-  info: "text-sky-700",
-  warning: "text-amber-800",
-  error: "text-red-700",
-};

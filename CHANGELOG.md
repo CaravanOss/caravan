@@ -18,3 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Health assessment for service, batch, system and periodic jobs, deployments and canaries.
 - Ownership of jobs recorded in Nomad Variables; conflicts between applications are refused.
 - Web UI, `ward` CLI and HTTP API; Git webhooks for GitHub, GitLab, Gitea and Forgejo.
+- Web UI built with BoardUI: applications grouped by state in a list or a board, changes shown as a diff,
+  sync steps, command menu (⌘K), keyboard shortcuts, and settings with light, dark and midnight themes,
+  accent colours and a compact density.
+- The health of a deployment in progress shows the last error of its failing allocations.

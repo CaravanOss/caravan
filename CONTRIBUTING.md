@@ -53,7 +53,8 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | `internal/ownership` | Records which jobs belong to which application |
 | `internal/reconcile` | The reconciliation loop and syncs |
 | `internal/server` | HTTP API and UI server |
-| `web/` | Web UI (React, TypeScript, Tailwind CSS) |
+| `web/src/pages`, `web/src/components/ward` | Web UI pages and Ward components (React, TypeScript, Tailwind CSS) |
+| `web/src/components/base`, `web/src/styles` | [BoardUI](https://github.com/BoardUI/boardui) components and design tokens |
 | `docs/design` | Design documents |
 
 ## Guidelines
@@ -66,6 +67,11 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 - **Do not import the main `github.com/hashicorp/nomad` module.** Only `github.com/hashicorp/nomad/api`
   (MPL-2.0) may be used; the main module is not under an open-source license compatible with Ward.
 - Go code is formatted with `gofmt`. The UI is type-checked with `tsc`.
+- In the UI, use the design tokens (`text-text-secondary`, `bg-background-full`, `border-separator-border`,
+  `text-ok`, `text-error`…) rather than raw colours, so every theme keeps working. Each status shows an
+  icon and a word, never a colour alone.
+- To add a BoardUI component, run `BOARDUI_TELEMETRY_DISABLED=1 npx boardui@latest add <name>` in `web/`,
+  and remove the `AGENTS.md` and `.cursor/` files it creates.
 
 ## Commits and pull requests
 

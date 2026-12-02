@@ -1,13 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { RiCompass3Line, RiKey2Line } from "@remixicon/react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Layout, Logo } from "./components/layout";
-import { Button, EmptyState } from "./components/ui";
-import { ApiError, setToken } from "./lib/api";
-import { Link, match, useRouter } from "./lib/router";
-import { ApplicationPage } from "./pages/ApplicationPage";
-import { ApplicationsPage } from "./pages/ApplicationsPage";
-import { ClusterPage } from "./pages/ClusterPage";
+import { Button } from "@/components/base/buttons/button";
+import { Layout, PageBody, TopBar } from "@/components/ward/layout";
+import { Logo } from "@/components/ward/sidebar";
+import { Code, EmptyState } from "@/components/ward/ui";
+import { ApiError, setToken } from "@/lib/api";
+import { Link, match, useRouter } from "@/lib/router";
+import { ApplicationPage } from "@/pages/ApplicationPage";
+import { ApplicationsPage } from "@/pages/ApplicationsPage";
+import { ClusterPage } from "@/pages/ClusterPage";
 
 export function App() {
   const qc = useQueryClient();
@@ -45,11 +47,18 @@ function Routes() {
   if ((params = match("/applications/:name", path))) return <ApplicationPage key={params.name} name={params.name} />;
   if (path === "/cluster") return <ClusterPage />;
   return (
-    <EmptyState icon={<span className="text-lg font-semibold">404</span>} title="Page not found">
-      <Link to="/" className="font-medium text-indigo-600 hover:underline">
-        Back to applications
-      </Link>
-    </EmptyState>
+    <>
+      <TopBar>
+        <span className="text-text-primary">Not found</span>
+      </TopBar>
+      <PageBody>
+        <EmptyState icon={RiCompass3Line} title="Page not found">
+          <Link to="/" className="text-accent-500 hover:underline">
+            Back to the applications
+          </Link>
+        </EmptyState>
+      </PageBody>
+    </>
   );
 }
 
@@ -61,20 +70,16 @@ function TokenForm({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <Logo />
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">Sign in to Ward</h1>
-            <p className="text-sm text-slate-500">This agent requires an API token.</p>
-          </div>
-        </div>
-        <label className="block text-sm font-medium text-slate-700" htmlFor="token">
+    <div className="flex min-h-dvh items-center justify-center bg-background-secondary-default px-4">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-separator-border bg-background-full p-7 shadow-card">
+        <Logo className="size-10" />
+        <h1 className="mt-5 text-title-3-semibold text-text-primary">Sign in to Ward</h1>
+        <p className="mt-1 text-body-2-regular text-text-secondary">This agent requires an API token.</p>
+        <label className="mt-6 block text-body-2-medium text-text-primary" htmlFor="token">
           API token
         </label>
-        <div className="relative mt-1">
-          <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+        <div className="mt-1.5 flex h-9 items-center gap-2 rounded-lg border border-separator-border px-2.5 focus-within:border-accent-500 focus-within:ring-2 focus-within:ring-accent-500/20">
+          <RiKey2Line className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
           <input
             id="token"
             type="password"
@@ -82,13 +87,13 @@ function TokenForm({ onDone }: { onDone: () => void }) {
             required
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="min-w-0 flex-1 bg-transparent text-body-2-regular text-text-primary outline-none"
           />
         </div>
-        <p className="mt-2 text-xs text-slate-500">
-          The token is set with <code>api_token</code> in the agent configuration. It is stored in this browser only.
+        <p className="mt-2 text-caption-1-regular text-text-tertiary">
+          It is the <Code>api_token</Code> of the agent configuration, and is stored in this browser only.
         </p>
-        <Button type="submit" variant="primary" className="mt-6 w-full">
+        <Button type="submit" className="mt-6 w-full">
           Continue
         </Button>
       </form>
