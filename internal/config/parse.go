@@ -43,6 +43,7 @@ type clusterBlock struct {
 	Token         *string `hcl:"token,optional"`
 	Region        *string `hcl:"region,optional"`
 	CACert        *string `hcl:"ca_cert,optional"`
+	TLSServerName *string `hcl:"tls_server_name,optional"`
 	TLSSkipVerify *bool   `hcl:"tls_skip_verify,optional"`
 }
 
@@ -200,6 +201,7 @@ func build(raw *fileConfig) (*Config, error) {
 			Token:         strOr(c.Token, ""),
 			Region:        strOr(c.Region, ""),
 			CACert:        strOr(c.CACert, ""),
+			TLSServerName: strOr(c.TLSServerName, ""),
 			TLSSkipVerify: boolOr(c.TLSSkipVerify, false),
 		}
 		if !nameRe.MatchString(c.Name) {

@@ -32,7 +32,10 @@ type ClusterDoc struct {
 	Token   string `json:"token,omitempty"`
 	Region  string `json:"region"`
 	// CACert is the PEM content of the CA certificate.
-	CACert        string `json:"caCert"`
+	CACert string `json:"caCert"`
+	// TLSServerName is checked in Nomad's certificate instead of the
+	// address host, like NOMAD_TLS_SERVER_NAME (e.g. server.global.nomad).
+	TLSServerName string `json:"tlsServerName"`
 	TLSSkipVerify bool   `json:"tlsSkipVerify"`
 }
 
@@ -165,6 +168,7 @@ func FromDocument(doc *Document, proc Process, secretsDir string) (*Config, erro
 		Address:       ptr(c.Address),
 		Token:         ptr(c.Token),
 		Region:        ptr(c.Region),
+		TLSServerName: ptr(c.TLSServerName),
 		TLSSkipVerify: &c.TLSSkipVerify,
 	}
 	if c.CACert != "" {
@@ -296,6 +300,7 @@ func ToDocument(cfg *Config) *Document {
 	d := &Document{
 		Cluster: ClusterDoc{
 			Name: cfg.Cluster.Name, Address: cfg.Cluster.Address, Region: cfg.Cluster.Region,
+			TLSServerName: cfg.Cluster.TLSServerName,
 			TLSSkipVerify: cfg.Cluster.TLSSkipVerify, Token: mark(cfg.Cluster.Token), CACert: cfg.Cluster.CACert,
 		},
 		Settings: SettingsDoc{

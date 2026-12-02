@@ -12,7 +12,7 @@
 # Inside ward.hcl, listen on all interfaces and read the token from the
 # environment:
 #
-#   agent   { listen = "0.0.0.0:8080" }
+#   agent   { listen = "0.0.0.0:9090" }
 #   cluster "nomad" { token = env("NOMAD_TOKEN") }
 job "ward" {
   type = "service"
@@ -22,7 +22,7 @@ job "ward" {
 
     network {
       port "http" {
-        to = 8080
+        to = 9090
       }
     }
 

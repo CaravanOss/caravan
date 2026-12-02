@@ -162,6 +162,7 @@ export interface ClusterDoc {
   token?: string;
   region: string;
   caCert: string;
+  tlsServerName: string;
   tlsSkipVerify: boolean;
 }
 

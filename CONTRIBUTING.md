@@ -46,16 +46,20 @@ nomad agent -dev -config test/e2e/nomad.hcl     # in another terminal
 WARD_E2E_NOMAD_ADDR=http://127.0.0.1:4646 make e2e
 ```
 
+With ACLs enabled, also set `WARD_E2E_NOMAD_TOKEN` (a token with
+`deploy/nomad/ward.policy.hcl`, to check that the policy is enough) and
+`WARD_E2E_NOMAD_MANAGEMENT_TOKEN`.
+
 CI runs it on every pull request with two Nomad versions.
 
 ### Container
 
 ```sh
 docker build -t ward:dev .
-docker run --rm -p 8080:8080 -v ward-dev:/data ward:dev
+docker run --rm -p 9090:9090 -v ward-dev:/data ward:dev
 ```
 
-To work on the web UI with hot reload, keep an agent running on port 8080 and run:
+To work on the web UI with hot reload, keep an agent running on port 9090 and run:
 
 ```sh
 make dev     # opens Vite on http://localhost:5173, proxying /api to the agent

@@ -80,6 +80,9 @@ func New(cfg config.Cluster) (*Client, error) {
 	if cfg.CACert != "" {
 		conf.TLSConfig.CACert = cfg.CACert
 	}
+	if cfg.TLSServerName != "" {
+		conf.TLSConfig.TLSServerName = cfg.TLSServerName
+	}
 	if cfg.TLSSkipVerify {
 		conf.TLSConfig.Insecure = true
 	}

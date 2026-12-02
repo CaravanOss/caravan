@@ -54,6 +54,7 @@ type Cluster struct {
 	Token         string
 	Region        string
 	CACert        string
+	TLSServerName string // name checked in Nomad's certificate instead of the address host
 	TLSSkipVerify bool
 }
 
@@ -213,7 +214,7 @@ type IgnoreDifferences struct {
 
 // Defaults used when a value is not set in the configuration file.
 const (
-	DefaultListen         = "127.0.0.1:8080"
+	DefaultListen         = "127.0.0.1:9090"
 	DefaultDataDir        = ".ward"
 	DefaultPollInterval   = 3 * time.Minute
 	DefaultStateNamespace = "default"

@@ -512,7 +512,7 @@ func (a *Agent) RotateToken() (string, error) {
 func (a *Agent) TestCluster(ctx context.Context, c config.ClusterDoc, stateNamespace string) (nomadx.Info, error) {
 	cur := a.currentDoc()
 	keep(&c.Token, cur.Cluster.Token)
-	cc := config.Cluster{Address: c.Address, Token: c.Token, Region: c.Region, TLSSkipVerify: c.TLSSkipVerify}
+	cc := config.Cluster{Address: c.Address, Token: c.Token, Region: c.Region, TLSServerName: c.TLSServerName, TLSSkipVerify: c.TLSSkipVerify}
 	if c.CACert != "" {
 		f, err := a.tempSecret("test-ca.pem", c.CACert)
 		if err != nil {

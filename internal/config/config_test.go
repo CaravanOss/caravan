@@ -234,7 +234,7 @@ func TestFromDocument(t *testing.T) {
 		}},
 		Notifications: []NotificationDoc{{Name: "ops", Type: "discord", URL: "https://discord.com/api/webhooks/1", Applications: []string{"web"}}},
 	}
-	cfg, err := FromDocument(doc, Process{Listen: "0.0.0.0:8080", DataDir: dir}, filepath.Join(dir, "secrets"))
+	cfg, err := FromDocument(doc, Process{Listen: "0.0.0.0:9090", DataDir: dir}, filepath.Join(dir, "secrets"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +245,7 @@ func TestFromDocument(t *testing.T) {
 	if !app.Source.Vars["count"].Type().Equals(cty.Number) {
 		t.Errorf("count should be a number, got %s", app.Source.Vars["count"].Type().FriendlyName())
 	}
-	if cfg.Agent.PollInterval != time.Minute || cfg.Agent.Listen != "0.0.0.0:8080" {
+	if cfg.Agent.PollInterval != time.Minute || cfg.Agent.Listen != "0.0.0.0:9090" {
 		t.Errorf("agent = %+v", cfg.Agent)
 	}
 	key, err := os.ReadFile(cfg.Repositories[0].SSHKeyFile)

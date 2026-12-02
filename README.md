@@ -70,11 +70,11 @@ Ward brings the GitOps model to Nomad:
 Run Ward in a container and configure everything in the browser:
 
 ```sh
-docker run -d --name ward -p 8080:8080 -v ward-data:/data ghcr.io/ward-oss/ward:latest
+docker run -d --name ward -p 9090:9090 -v ward-data:/data ghcr.io/ward-oss/ward:latest
 docker logs ward        # shows the API token, once
 ```
 
-Open <http://localhost:8080>, paste the token, then follow the three setup steps:
+Open <http://localhost:9090>, paste the token, then follow the three setup steps:
 
 1. **Connect to Nomad**: the address of your cluster and an ACL token. *Test connection*
    checks that the token can read jobs and Ward's Nomad Variables before saving.
@@ -104,7 +104,9 @@ read-only.
 ```hcl
 cluster "local" {
   address = "http://127.0.0.1:4646"
-  # token = env("NOMAD_TOKEN")
+  # token           = env("NOMAD_TOKEN")
+  # ca_cert         = "/etc/ward/nomad-ca.pem"   # with TLS
+  # tls_server_name = "server.global.nomad"      # when the address is not in the certificate
 }
 
 application "hello" {
@@ -129,7 +131,7 @@ To build from source you need Go 1.26+, Node.js 22+ and `git`: `make build` prod
 ### The CLI
 
 ```sh
-export WARD_ADDR=http://127.0.0.1:8080 WARD_TOKEN=<token>
+export WARD_ADDR=http://127.0.0.1:9090 WARD_TOKEN=<token>
 ward app list
 ward app diff hello
 ward app sync hello --wait
@@ -141,7 +143,7 @@ ward app rollback hello 3f2a9c1      # deploy an earlier commit again
 
 | Variable | Default | |
 |---|---|---|
-| `WARD_LISTEN` | `127.0.0.1:8080` (`0.0.0.0:8080` in the image) | Address of the UI and API |
+| `WARD_LISTEN` | `127.0.0.1:9090` (`0.0.0.0:9090` in the image) | Address of the UI and API |
 | `WARD_DATA_DIR` | `.ward` (`/data` in the image) | Git cache and, without a file, the configuration |
 | `WARD_CONFIG` | | Configuration file; `./ward.hcl` is used when present |
 | `WARD_API_TOKEN` | generated | Fixes the API token instead of generating one |
@@ -219,7 +221,7 @@ Everything below can also be set in the web interface, under *Settings*.
 
 ```hcl
 agent {
-  listen          = "127.0.0.1:8080"
+  listen          = "127.0.0.1:9090"
   data_dir        = "/var/lib/ward"
   poll_interval   = "3m"
   api_token       = env("WARD_API_TOKEN")      # required by the UI, CLI and API when set
@@ -283,7 +285,7 @@ place, until someone syncs the latest commit again (*Deploy the latest commit*).
 ```yaml
 scrape_configs:
   - job_name: ward
-    static_configs: [{ targets: ["ward:8080"] }]
+    static_configs: [{ targets: ["ward:9090"] }]
     # authorization: { credentials: <metrics_token> }
 ```
 
@@ -320,7 +322,18 @@ for the next poll.
 
 Ward needs a Nomad token allowed to read and write jobs in the managed namespaces,
 read and write variables under `ward/` in the state namespace, and, with
-`create_namespace`, manage namespaces. It is tested with Nomad 2.1 and requires
+`create_namespace`, manage namespaces. [`deploy/nomad/ward.policy.hcl`](deploy/nomad/ward.policy.hcl)
+is a ready-made ACL policy:
+
+```sh
+nomad acl policy apply -description "Ward GitOps agent" ward deploy/nomad/ward.policy.hcl
+nomad acl token create -name ward -policy ward    # give Ward the Secret ID
+```
+
+With TLS, give Ward the CA certificate that signed Nomad's certificate. If the address
+is not listed in that certificate (a container reaching the host, an IP that changed),
+set the server name to check instead: certificates made by `nomad tls cert create`
+are valid for `server.<region>.nomad`, so usually `server.global.nomad`. It is tested with Nomad 2.1 and requires
 Nomad Variables (Nomad 1.4 or later).
 
 ## Development
@@ -329,7 +342,7 @@ Nomad Variables (Nomad 1.4 or later).
 make test     # Go tests (with the race detector)
 make e2e      # end-to-end test against a Nomad agent (see CONTRIBUTING.md)
 make lint     # gofmt, go vet and the TypeScript type check
-make dev      # run the UI with hot reload against an agent on :8080
+make dev      # run the UI with hot reload against an agent on :9090
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and

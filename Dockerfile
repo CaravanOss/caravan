@@ -32,11 +32,11 @@ USER ward
 WORKDIR /home/ward
 # Without WARD_CONFIG, Ward is configured in its web interface and keeps
 # its configuration, encrypted secrets and Git mirrors in /data.
-ENV WARD_LISTEN=0.0.0.0:8080 \
+ENV WARD_LISTEN=0.0.0.0:9090 \
     WARD_DATA_DIR=/data
 VOLUME /data
-EXPOSE 8080
+EXPOSE 9090
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-    CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:9090/healthz || exit 1
 ENTRYPOINT ["ward"]
 CMD ["agent"]

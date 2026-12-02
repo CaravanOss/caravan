@@ -40,7 +40,7 @@ lint:
 fmt:
 	gofmt -w cmd internal test
 
-## dev: run the UI with hot reload against an agent on 127.0.0.1:8080
+## dev: run the UI with hot reload against an agent on 127.0.0.1:9090
 dev:
 	cd web && npm run dev
 

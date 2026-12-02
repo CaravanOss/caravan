@@ -9,6 +9,10 @@
 //
 //	nomad agent -dev -config test/e2e/nomad.hcl &
 //	WARD_E2E_NOMAD_ADDR=http://127.0.0.1:4646 go test -tags e2e ./test/e2e/
+//
+// With ACLs enabled, WARD_E2E_NOMAD_TOKEN is the token Ward uses (one with
+// deploy/nomad/ward.policy.hcl checks that policy) and
+// WARD_E2E_NOMAD_MANAGEMENT_TOKEN the one the test uses to inspect Nomad.
 package e2e
 
 import (
@@ -181,7 +185,7 @@ func TestEndToEnd(t *testing.T) {
 	if nomadAddr == "" {
 		t.Skip("WARD_E2E_NOMAD_ADDR is not set")
 	}
-	nomad, err := api.NewClient(&api.Config{Address: nomadAddr})
+	nomad, err := api.NewClient(&api.Config{Address: nomadAddr, SecretID: os.Getenv("WARD_E2E_NOMAD_MANAGEMENT_TOKEN")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +243,7 @@ func TestEndToEnd(t *testing.T) {
 	hookSrv := httptest.NewServer(hooks)
 	t.Cleanup(hookSrv.Close)
 
-	cluster := config.ClusterDoc{Address: nomadAddr}
+	cluster := config.ClusterDoc{Address: nomadAddr, Token: os.Getenv("WARD_E2E_NOMAD_TOKEN")}
 	c.must("POST", "/api/v1/config/cluster/test", cluster, nil)
 	c.must("PUT", "/api/v1/config/cluster", cluster, nil)
 	if code, raw := c.call("POST", "/api/v1/config/repositories/test", config.RepositoryDoc{Name: "deploy", URL: r.dir}, nil); code != 200 {

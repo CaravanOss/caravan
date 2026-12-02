@@ -6,7 +6,7 @@
 # be written in this file.
 
 agent {
-  listen        = "127.0.0.1:8080"
+  listen        = "127.0.0.1:9090"
   data_dir      = ".ward"
   poll_interval = "3m"
 
@@ -27,7 +27,12 @@ agent {
 # standard NOMAD_ADDR, NOMAD_TOKEN, NOMAD_REGION... environment variables.
 cluster "local" {
   address = "http://127.0.0.1:4646"
-  # token = env("NOMAD_TOKEN")
+  # token = env("NOMAD_TOKEN")       # see deploy/nomad/ward.policy.hcl
+
+  # With TLS: the CA that signed Nomad's certificate, and the name to check
+  # when the address is not listed in that certificate.
+  # ca_cert         = "/etc/ward/nomad-ca.pem"
+  # tls_server_name = "server.global.nomad"
 }
 
 # Credentials for private repositories, matched by URL.

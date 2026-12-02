@@ -88,6 +88,15 @@ function NomadForm({ view }: { view: ConfigView }) {
           hint="PEM content of the certificate authority that signed Nomad's certificate."
           isDisabled={readOnly}
         />
+        <Input
+          label="Server name"
+          value={c.tlsServerName ?? ""}
+          onChange={(v) => set("tlsServerName", v.trim())}
+          placeholder="server.global.nomad"
+          hint="Name to check in Nomad's certificate when the address is an IP or a name the certificate does not list. Certificates made by nomad tls cert create are valid for server.<region>.nomad."
+          isDisabled={readOnly}
+          fieldClassName="font-mono"
+        />
         <ToggleRow
           label="Skip certificate verification"
           description="Accepts any certificate. Only for tests: anyone on the network could impersonate Nomad."

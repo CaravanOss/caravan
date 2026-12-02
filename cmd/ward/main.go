@@ -54,7 +54,7 @@ Run "ward agent" to start the agent, then open its web UI or use the
 	}
 	root.SetVersionTemplate("ward {{.Version}}\n")
 
-	root.PersistentFlags().StringVar(&g.addr, "addr", envOr("WARD_ADDR", "http://127.0.0.1:8080"), "address of the Ward agent (env WARD_ADDR)")
+	root.PersistentFlags().StringVar(&g.addr, "addr", envOr("WARD_ADDR", "http://127.0.0.1:9090"), "address of the Ward agent (env WARD_ADDR)")
 	root.PersistentFlags().StringVar(&g.token, "token", os.Getenv("WARD_TOKEN"), "API token (env WARD_TOKEN)")
 
 	root.AddCommand(newAgentCmd(), newValidateCmd(), newAppCmd(g), newTokenCmd(), newVersionCmd())

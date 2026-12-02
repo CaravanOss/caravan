@@ -55,7 +55,7 @@ func (s *Server) configRoutes(mux *http.ServeMux) {
 		}
 		info, err := a.TestCluster(r.Context(), body.ClusterDoc, body.StateNamespace)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "test_failed", err.Error())
+			writeError(w, http.StatusBadRequest, "test_failed", tlsHint(err.Error()))
 			return
 		}
 		writeJSON(w, http.StatusOK, info)
@@ -210,6 +210,21 @@ func (s *Server) configError(w http.ResponseWriter, err error) {
 }
 
 // friendly rewrites configuration file vocabulary for the web interface.
+// tlsHint explains the usual TLS failures when connecting to Nomad.
+func tlsHint(msg string) string {
+	switch {
+	case strings.Contains(msg, "certificate is valid for"), strings.Contains(msg, "doesn't contain any IP SANs"):
+		return msg + ". The certificate does not list this address: set the server name (for example server.global.nomad), or connect with a name or IP it lists."
+	case strings.Contains(msg, "certificate signed by unknown authority"):
+		return msg + ". Paste the certificate authority (CA) that signed Nomad's certificate in the TLS section."
+	case strings.Contains(msg, "server gave HTTP response to HTTPS client"):
+		return msg + ". Nomad does not use TLS on this port: use http:// in the address."
+	case strings.Contains(msg, "malformed HTTP response"):
+		return msg + ". Nomad uses TLS on this port: use https:// in the address."
+	}
+	return msg
+}
+
 func friendly(msg string) string {
 	r := strings.NewReplacer(
 		"source.repo", "Repository",

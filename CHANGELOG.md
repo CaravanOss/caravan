@@ -32,7 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commit statuses on GitHub, GitLab, Gitea and Forgejo.
 - Rollback to any earlier commit from the history or with `ward app rollback`; the application stays
   on that commit until the latest one is synced again.
+- A TLS server name for the Nomad connection (`tls_server_name`), to verify Nomad's certificate when the
+  address is not listed in it; clearer errors for TLS mistakes in the connection test.
+- An ACL policy for Ward's Nomad token, `deploy/nomad/ward.policy.hcl`, checked by the end-to-end test.
 - Prometheus metrics on `/metrics`, optionally protected by a token.
 - Container image (`ghcr.io/ward-oss/ward`) and Docker Compose file; `WARD_*` environment variables.
+- The agent listens on port 9090 by default (was 8080).
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.

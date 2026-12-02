@@ -1,5 +1,5 @@
 # Runs Ward in a container. Start it, read the API token in the logs, then
-# open http://localhost:8080 and connect Ward to your Nomad cluster:
+# open http://localhost:9090 and connect Ward to your Nomad cluster:
 #
 #   docker compose up -d
 #   docker compose logs ward
@@ -13,7 +13,7 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "9090:9090"
     volumes:
       - ward-data:/data
     extra_hosts:
