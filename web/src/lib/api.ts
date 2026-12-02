@@ -127,6 +127,8 @@ export interface Status {
   mode: "ui" | "file";
   externalUrl?: string;
   setupNeeded: boolean;
+  /** Whether the console is turned on in the agent settings. */
+  console: boolean;
   cluster: {
     address: string;
     region: string;
@@ -172,6 +174,7 @@ export interface SettingsDoc {
   stateNamespace: string;
   externalUrl: string;
   metricsToken?: string;
+  console: boolean;
 }
 
 export interface CommitStatusDoc {
@@ -321,6 +324,109 @@ export const configApi = {
   rotateToken: () => request<{ token: string }>("POST", "/api/v1/config/token"),
 };
 
+export interface JobSpec {
+  namespace: string;
+  name: string;
+  file?: string;
+  source?: string;
+  format?: string;
+  variables?: string;
+  /** The job rendered from Git, without the fields Nomad sets. */
+  desired?: Record<string, unknown> | null;
+  /** The job registered in Nomad, without the fields Nomad sets. */
+  live?: Record<string, unknown> | null;
+}
+
+export interface TaskEvent {
+  time: string;
+  type: string;
+  message: string;
+}
+
+export interface TaskInfo {
+  name: string;
+  driver?: string;
+  state: string;
+  failed: boolean;
+  restarts: number;
+  startedAt?: string;
+  finishedAt?: string;
+  cpu: number;
+  memory: number;
+  lifecycle?: string;
+  events: TaskEvent[];
+}
+
+export interface AllocationInfo {
+  id: string;
+  name: string;
+  namespace: string;
+  group: string;
+  node: string;
+  nodeId: string;
+  status: string;
+  desired: string;
+  version: number;
+  healthy?: boolean;
+  createdAt: string;
+  modifiedAt: string;
+  ports: { label: string; value: number; to?: number; hostIp: string }[];
+  tasks: TaskInfo[];
+}
+
+export interface AllocationStats {
+  tasks: Record<string, { cpuPercent: number; cpuMhz: number; memoryBytes: number }>;
+  time: string;
+}
+
+const job = (name: string, ns: string, id: string) => `${app(name)}/jobs/${encodeURIComponent(ns)}/${encodeURIComponent(id)}`;
+const alloc = (name: string, ns: string, id: string) => `${app(name)}/allocations/${encodeURIComponent(ns)}/${encodeURIComponent(id)}`;
+
+/**
+ * Streams the logs of a task. onText receives each chunk; the returned
+ * promise ends with the stream (or rejects with an ApiError).
+ */
+export async function streamLogs(
+  name: string,
+  ns: string,
+  allocId: string,
+  q: { task: string; type: "stdout" | "stderr"; follow: boolean; tail: number },
+  onText: (text: string) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const params = new URLSearchParams({ task: q.task, type: q.type, follow: String(q.follow), tail: String(q.tail) });
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(`${alloc(name, ns, allocId)}/logs?${params}`, { headers, signal });
+  } catch (e) {
+    if (signal.aborted) return;
+    throw new ApiError(0, "network", e instanceof Error ? e.message : "Cannot reach the Ward agent.");
+  }
+  if (!res.ok || !res.body) {
+    let message = res.statusText;
+    try {
+      message = (await res.json()).error?.message ?? message;
+    } catch {
+      // Not JSON.
+    }
+    throw new ApiError(res.status, "error", message);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      onText(decoder.decode(value, { stream: true }));
+    }
+  } catch (e) {
+    if (!signal.aborted) throw e;
+  }
+}
+
 export const api = {
   status: () => request<Status>("GET", "/api/v1/status"),
   applications: () =>
@@ -333,4 +439,10 @@ export const api = {
     request<{ operationId: string }>("POST", `${app(name)}/sync`, req),
   promote: (name: string, job: string) =>
     request<unknown>("POST", `${app(name)}/jobs/${encodeURIComponent(job)}/promote`),
+  jobSpec: (name: string, ns: string, id: string) => request<JobSpec>("GET", `${job(name, ns, id)}/spec`),
+  jobAllocations: (name: string, ns: string, id: string) =>
+    request<{ allocations: AllocationInfo[] }>("GET", `${job(name, ns, id)}/allocations`).then((r) => r.allocations),
+  allocationStats: (name: string, ns: string, id: string) => request<AllocationStats>("GET", `${alloc(name, ns, id)}/stats`),
+  consoleTicket: (name: string, ns: string, id: string, task: string, command: string) =>
+    request<{ ticket: string }>("POST", `${alloc(name, ns, id)}/exec`, { task, command }).then((r) => r.ticket),
 };

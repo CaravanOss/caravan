@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A TLS server name for the Nomad connection (`tls_server_name`), to verify Nomad's certificate when the
   address is not listed in it; clearer errors for TLS mistakes in the connection test.
 - An ACL policy for Ward's Nomad token, `deploy/nomad/ward.policy.hcl`, checked by the end-to-end test.
+- A page for each job: allocations with ports, tasks, CPU and memory use and events; live logs
+  with a filter and download; the Git file, the rendered job and the job in Nomad with a full diff;
+  and an optional console in the running tasks (off by default, `console = true`), opened with a
+  single-use ticket and limited to the application's jobs.
 - Prometheus metrics on `/metrics`, optionally protected by a token.
 - Container image (`ghcr.io/ward-oss/ward`) and Docker Compose file; `WARD_*` environment variables.
 - The agent listens on port 9090 by default (was 8080).

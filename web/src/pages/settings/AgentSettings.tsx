@@ -5,7 +5,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { toast } from "@/components/base/toast/toast";
-import { FormFooter, FormSection, SecretInput, errorMessage, useConfigChange } from "@/components/ward/form";
+import { FormFooter, FormSection, SecretInput, ToggleRow, errorMessage, useConfigChange } from "@/components/ward/form";
 import { Code, Notice } from "@/components/ward/ui";
 import { configApi, setToken, type ConfigView, type SettingsDoc } from "@/lib/api";
 import { SettingsLayout } from "./SettingsLayout";
@@ -100,6 +100,16 @@ function AgentForm({ view }: { view: ConfigView }) {
               who can reach Ward can read the metrics, which include application names.
             </>
           }
+          isDisabled={readOnly}
+        />
+      </FormSection>
+
+      <FormSection title="Console" description="A terminal in the running tasks, from the page of each job.">
+        <ToggleRow
+          label="Allow the console"
+          description="Like nomad alloc exec: anyone with the API token can run commands in the applications' containers. Nomad's token also needs the alloc-exec capability."
+          isSelected={s.console}
+          onChange={(v) => set("console", v)}
           isDisabled={readOnly}
         />
       </FormSection>

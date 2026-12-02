@@ -57,6 +57,10 @@ Ward brings the GitOps model to Nomad:
   out of sync, deploying, healthy) with one plain sentence each, in a list or a board.
 - **Changes read like a code review**: each setting with its value in Nomad and in Git,
   and what Nomad will do to the allocations.
+- **Every job has its own page**: its allocations with their ports, tasks, CPU and memory
+  use and Nomad's events; its **logs**, live, with a filter; its **definition**, from the Git
+  file to the job in Nomad, with a full diff between them; and an optional **console** in
+  the running tasks.
 - **Keyboard first.** <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd>) opens a command menu to jump to
   an application, sync, refresh or change the theme; <kbd>S</kbd> syncs, <kbd>R</kbd> refreshes,
   <kbd>?</kbd> lists every shortcut.
@@ -229,8 +233,13 @@ agent {
   state_namespace = "default"                  # where Ward stores its Nomad Variables
   external_url    = "https://ward.example.com" # links in notifications and commit statuses
   metrics_token   = env("WARD_METRICS_TOKEN")  # optional bearer token for /metrics
+  console         = false                      # a shell in the running tasks, from the job pages
 }
 ```
+
+The console works like `nomad alloc exec`: anyone with the API token can then run commands
+in the applications' containers, so it is off by default. Nomad's token also needs the
+`alloc-exec` capability. Ward logs every session.
 
 ### Notifications
 

@@ -5,6 +5,7 @@ import { toast } from "@/components/base/toast/toast";
 import { HealthBadge, StatusGlyph, SyncBadge, healthStyles } from "@/components/ward/status";
 import { EmptyState } from "@/components/ward/ui";
 import { api, type Application, type Resource } from "@/lib/api";
+import { Link } from "@/lib/router";
 import { cx } from "@/utils/cx";
 
 export function JobsTab({ app }: { app: Application }) {
@@ -46,7 +47,19 @@ function JobRow({ app, resource: r }: { app: string; resource: Resource }) {
         <span title={health.label}>
           <StatusGlyph glyph={health.glyph} />
         </span>
-        <h3 className="text-body-2-medium text-text-primary">{r.name}</h3>
+        <h3 className="text-body-2-medium text-text-primary">
+          {r.exists || r.file ? (
+            <Link
+              to={`/applications/${encodeURIComponent(app)}/jobs/${encodeURIComponent(r.namespace)}/${encodeURIComponent(r.name)}`}
+              className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              title="Allocations, logs, definition and console"
+            >
+              {r.name}
+            </Link>
+          ) : (
+            r.name
+          )}
+        </h3>
         <span className="flex flex-wrap items-center gap-1.5">
           {r.type && <Tag>{r.type}</Tag>}
           {r.hook && (

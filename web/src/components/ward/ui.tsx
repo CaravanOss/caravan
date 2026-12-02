@@ -1,5 +1,5 @@
 // Small building blocks shared by the Ward pages, on top of BoardUI.
-import { RiAlertLine, RiCloseCircleLine, RiInformationLine } from "@remixicon/react";
+import { RiAlertLine, RiCheckboxCircleLine, RiCloseCircleLine, RiInformationLine } from "@remixicon/react";
 import type { ComponentType, ReactNode } from "react";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { dateTime, timeAgo } from "@/lib/format";
@@ -118,6 +118,7 @@ export function Time({ iso, prefix, empty = "never", className }: { iso?: string
 
 const noticeStyles = {
   info: { icon: RiInformationLine, box: "border-info/25 bg-info/8", icon_: "text-info" },
+  success: { icon: RiCheckboxCircleLine, box: "border-ok/25 bg-ok/8", icon_: "text-ok" },
   warning: { icon: RiAlertLine, box: "border-warn/30 bg-warn/8", icon_: "text-warn" },
   error: { icon: RiCloseCircleLine, box: "border-error/30 bg-error/8", icon_: "text-error" },
 };

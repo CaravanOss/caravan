@@ -22,7 +22,7 @@ export default defineConfig({
     // During development, proxy the API to a running agent:
     //   WARD_ADDR=http://127.0.0.1:9090 npm run dev
     proxy: {
-      "/api": process.env.WARD_ADDR ?? "http://127.0.0.1:9090",
+      "/api": { target: process.env.WARD_ADDR ?? "http://127.0.0.1:9090", ws: true },
     },
   },
 });

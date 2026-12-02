@@ -11,6 +11,7 @@ import { ApplicationPage } from "@/pages/ApplicationPage";
 import { ApplicationsPage } from "@/pages/ApplicationsPage";
 import { ClusterPage } from "@/pages/ClusterPage";
 import { ApplicationForm } from "@/pages/ApplicationForm";
+import { JobPage } from "@/pages/JobPage";
 import { AgentSettings } from "@/pages/settings/AgentSettings";
 import { NomadSettings } from "@/pages/settings/NomadSettings";
 import { NotificationsSettings } from "@/pages/settings/NotificationsSettings";
@@ -54,6 +55,8 @@ function Routes() {
   if (path === "/") return <ApplicationsPage />;
   if (path === "/applications/new") return <ApplicationForm />;
   if ((params = match("/applications/:name/settings", path))) return <ApplicationForm key={params.name} name={params.name} />;
+  if ((params = match("/applications/:name/jobs/:namespace/:job", path)))
+    return <JobPage key={`${params.name}/${params.namespace}/${params.job}`} app={params.name} namespace={params.namespace} job={params.job} />;
   if ((params = match("/applications/:name", path))) return <ApplicationPage key={params.name} name={params.name} />;
   if (path === "/cluster") return <ClusterPage />;
   if (path === "/settings/nomad") return <NomadSettings />;
