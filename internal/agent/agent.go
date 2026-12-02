@@ -534,9 +534,19 @@ func (a *Agent) TestCluster(ctx context.Context, c config.ClusterDoc, stateNames
 	if stateNamespace == "" {
 		stateNamespace = a.Config().Agent.StateNamespace
 	}
+	reached := "Ward reached Nomad"
+	if info.Version != "" {
+		reached += " " + info.Version
+	}
+	// Nomad filters a list the token may not read instead of refusing it:
+	// reading a path that does not exist tells 404 (allowed) from 403.
+	if _, err := cluster.ReadVariable(ctx, stateNamespace, "ward/apps/ward-access-check"); err != nil && !errors.Is(err, nomadx.ErrNotFound) {
+		return info, fmt.Errorf("%s, but the token cannot read the Nomad Variables under ward/ in namespace %q, where Ward records which jobs it manages (%v). Give the token the ACL policy of deploy/nomad/ward.policy.hcl",
+			reached, stateNamespace, err)
+	}
 	if _, err := cluster.ListVariables(ctx, stateNamespace, "ward/"); err != nil {
-		return info, fmt.Errorf("Ward reached Nomad %s, but cannot read Nomad Variables in namespace %q, where it records which jobs it manages: %w",
-			info.Version, stateNamespace, err)
+		return info, fmt.Errorf("%s, but cannot list Nomad Variables in namespace %q, where it records which jobs it manages: %w",
+			reached, stateNamespace, err)
 	}
 	return info, nil
 }

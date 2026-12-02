@@ -106,6 +106,9 @@ func (s *Store) Load(ctx context.Context, app string) (*Record, error) {
 		return &Record{Application: app}, nil
 	}
 	if err != nil {
+		if strings.Contains(err.Error(), "403") || strings.Contains(err.Error(), "Permission denied") {
+			return nil, fmt.Errorf("reading ownership of %s: %w: the Nomad token cannot read the variables under ward/ (see deploy/nomad/ward.policy.hcl)", app, err)
+		}
 		return nil, fmt.Errorf("reading ownership of %s: %w", app, err)
 	}
 	rec := &Record{Application: app}
