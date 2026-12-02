@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,6 +23,22 @@ type env struct {
 	git     *fakeGit
 	cluster *fakeCluster
 	ctrl    *Controller
+
+	mu     sync.Mutex
+	events []Event
+}
+
+// eventTypes returns the types of the events received so far and forgets
+// them.
+func (e *env) eventTypes() []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	var out []string
+	for _, ev := range e.events {
+		out = append(out, ev.Type)
+	}
+	e.events = nil
+	return out
 }
 
 func newEnv(t *testing.T, files map[string]string, apps ...config.Application) *env {
@@ -40,6 +57,11 @@ func newEnv(t *testing.T, files map[string]string, apps ...config.Application) *
 		History:      hist,
 		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		WaitInterval: time.Millisecond,
+		Events: func(ev Event) {
+			e.mu.Lock()
+			e.events = append(e.events, ev)
+			e.mu.Unlock()
+		},
 	})
 	return e
 }
@@ -70,7 +92,7 @@ func automated(prune, selfHeal bool) func(*config.Application) {
 // cycle runs one refresh (and sync if requested) synchronously.
 func (e *env) cycle(app string, req *SyncRequest) Application {
 	e.t.Helper()
-	r := e.ctrl.runners[app]
+	r, _ := e.ctrl.runner(app)
 	var job *syncJob
 	if req != nil {
 		job = &syncJob{id: newID(), req: *req}

@@ -71,6 +71,10 @@ type SyncInfo struct {
 	Target *gitsrc.Commit `json:"target,omitempty"`
 	// Deployed is the last commit successfully synced.
 	Deployed *gitsrc.Commit `json:"deployed,omitempty"`
+	// Pinned is true when the application was rolled back: Target is then
+	// the pinned commit, and Latest the newest commit of the revision.
+	Pinned bool           `json:"pinned,omitempty"`
+	Latest *gitsrc.Commit `json:"latest,omitempty"`
 	// Changes is the number of resources that differ from Git.
 	Changes int `json:"changes"`
 }
@@ -166,6 +170,26 @@ type SyncRequest struct {
 	DryRun bool `json:"dryRun"`
 	// ConfirmPrune allows pruning more resources than the policy limit.
 	ConfirmPrune bool `json:"confirmPrune"`
+	// Revision, when set, syncs this commit (or branch or tag) instead of
+	// the latest commit of the application's revision. Syncing an older
+	// commit is a rollback: the application stays on it until the latest
+	// commit is synced again.
+	Revision string `json:"revision,omitempty"`
 	// InitiatedBy describes who asked for the sync.
 	InitiatedBy string `json:"-"`
+}
+
+// Event is something worth telling users about, such as the end of a sync.
+type Event struct {
+	// Type is one of the config.Event* names.
+	Type      string         `json:"type"`
+	App       string         `json:"application"`
+	Project   string         `json:"project"`
+	Namespace string         `json:"namespace"`
+	Repo      string         `json:"repository"`
+	Message   string         `json:"message"`
+	Commit    *gitsrc.Commit `json:"commit,omitempty"`
+	Operation *Operation     `json:"operation,omitempty"`
+	Health    health.Report  `json:"health"`
+	Time      time.Time      `json:"time"`
 }

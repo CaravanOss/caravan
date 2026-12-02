@@ -47,7 +47,10 @@ type Record struct {
 	Application string     `json:"application"`
 	Resources   []Resource `json:"resources"`
 	Revision    *Revision  `json:"revision,omitempty"`
-	UpdatedAt   time.Time  `json:"updatedAt"`
+	// Pin is set when the application was rolled back to an older commit:
+	// Ward keeps that commit deployed until a sync of the latest one.
+	Pin       *Revision `json:"pin,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
 
 	modifyIndex uint64
 }
@@ -140,6 +143,19 @@ func (s *Store) Save(ctx context.Context, rec *Record) error {
 		return err
 	}
 	rec.modifyIndex = fresh.modifyIndex
+	return nil
+}
+
+// Delete removes the record of an application, so its jobs are no longer
+// owned by any application.
+func (s *Store) Delete(ctx context.Context, app string) error {
+	rec, err := s.Load(ctx, app)
+	if err != nil || rec.modifyIndex == 0 {
+		return err
+	}
+	if err := s.cluster.DeleteVariable(ctx, s.namespace, pathPrefix+app, rec.modifyIndex); err != nil && !errors.Is(err, nomadx.ErrNotFound) {
+		return fmt.Errorf("deleting ownership of %s: %w", app, err)
+	}
 	return nil
 }
 

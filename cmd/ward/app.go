@@ -25,7 +25,7 @@ func newAppCmd(g *globalFlags) *cobra.Command {
 	c := func() *client.Client { return client.New(g.addr, g.token) }
 	cmd.AddCommand(
 		appListCmd(c), appGetCmd(c), appDiffCmd(c), appSyncCmd(c),
-		appRefreshCmd(c), appWaitCmd(c), appHistoryCmd(c), appPromoteCmd(c),
+		appRefreshCmd(c), appWaitCmd(c), appHistoryCmd(c), appRollbackCmd(c), appPromoteCmd(c),
 	)
 	return cmd
 }
@@ -136,39 +136,67 @@ func appSyncCmd(c clientFn) *cobra.Command {
   ward app sync payments-api --prune --wait`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ctx := cmd.Context()
-			cl := c()
-			// Refresh first so the sync applies the latest commit.
-			if err := cl.Refresh(ctx, args[0]); err != nil {
-				return err
-			}
-			id, err := cl.Sync(ctx, args[0], req)
-			if err != nil {
-				return err
-			}
-			out := cmd.OutOrStdout()
-			fmt.Fprintf(out, "Sync started (operation %s).\n", id)
-			if !wait && !req.DryRun {
-				return nil
-			}
-			op, err := waitOperation(ctx, cl, args[0], id, timeout)
-			if err != nil {
-				return err
-			}
-			for _, s := range op.Steps {
-				fmt.Fprintf(out, "  %-9s %-8s %s — %s\n", s.Phase, s.Action, s.Resource, s.Message)
-			}
-			if op.Phase == reconcile.Failed {
-				return errors.New(op.Message)
-			}
-			fmt.Fprintln(out, op.Message)
-			return nil
+			return runSync(cmd, c(), args[0], req, wait, timeout)
 		},
 	}
 	cmd.Flags().BoolVar(&req.Prune, "prune", false, "delete jobs that were removed from Git")
 	cmd.Flags().BoolVar(&req.DryRun, "dry-run", false, "show what would be done without changing anything")
 	cmd.Flags().BoolVar(&req.ConfirmPrune, "confirm-prune", false, "allow deleting more jobs than the safety limits")
+	cmd.Flags().StringVar(&req.Revision, "revision", "", "sync this commit, branch or tag instead of the latest commit (an older commit is a rollback)")
 	cmd.Flags().BoolVar(&wait, "wait", false, "wait for the sync to finish")
+	cmd.Flags().DurationVar(&timeout, "timeout", 15*time.Minute, "maximum time to wait")
+	return cmd
+}
+
+func runSync(cmd *cobra.Command, cl *client.Client, app string, req reconcile.SyncRequest, wait bool, timeout time.Duration) error {
+	ctx := cmd.Context()
+	// Refresh first so the sync applies the latest commit.
+	if err := cl.Refresh(ctx, app); err != nil {
+		return err
+	}
+	id, err := cl.Sync(ctx, app, req)
+	if err != nil {
+		return err
+	}
+	out := cmd.OutOrStdout()
+	fmt.Fprintf(out, "Sync started (operation %s).\n", id)
+	if !wait && !req.DryRun {
+		return nil
+	}
+	op, err := waitOperation(ctx, cl, app, id, timeout)
+	if err != nil {
+		return err
+	}
+	for _, s := range op.Steps {
+		fmt.Fprintf(out, "  %-9s %-8s %s — %s\n", s.Phase, s.Action, s.Resource, s.Message)
+	}
+	if op.Phase == reconcile.Failed {
+		return errors.New(op.Message)
+	}
+	fmt.Fprintln(out, op.Message)
+	return nil
+}
+
+func appRollbackCmd(c clientFn) *cobra.Command {
+	var (
+		dryRun  bool
+		timeout time.Duration
+	)
+	cmd := &cobra.Command{
+		Use:   "rollback <application> <commit>",
+		Short: "Deploy an older commit and stay on it",
+		Long: `Deploy an older commit of the application and keep it deployed: automatic
+syncs do not deploy newer commits until you run "ward app sync" again.
+"ward app history" lists the commits that were deployed.`,
+		Example: `  ward app history payments-api
+  ward app rollback payments-api 3f2a9c1`,
+		Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			req := reconcile.SyncRequest{Revision: args[1], DryRun: dryRun}
+			return runSync(cmd, c(), args[0], req, true, timeout)
+		},
+	}
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show what would be done without changing anything")
 	cmd.Flags().DurationVar(&timeout, "timeout", 15*time.Minute, "maximum time to wait")
 	return cmd
 }
@@ -275,14 +303,18 @@ func appHistoryCmd(c clientFn) *cobra.Command {
 				return nil
 			}
 			tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
-			fmt.Fprintln(tw, "STARTED\tRESULT\tREVISION\tBY\tMESSAGE")
+			fmt.Fprintln(tw, "STARTED\tKIND\tRESULT\tREVISION\tBY\tMESSAGE")
 			for _, op := range ops {
 				rev := ""
 				if op.Revision != nil {
 					rev = short(op.Revision.SHA)
 				}
-				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", op.StartedAt.Local().Format("2006-01-02 15:04:05"),
-					op.Phase, rev, op.InitiatedBy, oneLine(op.Message))
+				kind := op.Kind
+				if op.DryRun {
+					kind = "dry run"
+				}
+				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", op.StartedAt.Local().Format("2006-01-02 15:04:05"),
+					kind, op.Phase, rev, op.InitiatedBy, oneLine(op.Message))
 			}
 			return tw.Flush()
 		},

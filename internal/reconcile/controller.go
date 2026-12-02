@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"sort"
 	"sync"
 	"time"
@@ -56,6 +57,9 @@ type Options struct {
 	Cluster nomadx.Cluster
 	History *HistoryStore
 	Logger  *slog.Logger
+	// Events receives notable events (end of a sync, health changes). It
+	// must not block.
+	Events func(Event)
 	// PollInterval overrides the configured poll interval (tests).
 	PollInterval time.Duration
 	// WaitInterval is how often a sync checks health while waiting (tests).
@@ -63,12 +67,20 @@ type Options struct {
 }
 
 // Controller reconciles every application of the configuration.
+//
+// Applications can be added, changed and removed while it runs (Update).
+// Changing the cluster requires a new controller.
 type Controller struct {
-	opts    Options
-	owners  *ownership.Store
-	log     *slog.Logger
+	opts   Options
+	owners *ownership.Store
+	log    *slog.Logger
+
+	mu      sync.RWMutex
+	cfg     *config.Config
 	runners map[string]*runner
 	order   []string
+	ctx     context.Context // set by Run
+	wg      sync.WaitGroup
 
 	ownersMu sync.Mutex
 	owners_  map[string]string // resource key -> application
@@ -106,57 +118,156 @@ func New(opts Options) *Controller {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
-	if opts.PollInterval == 0 {
-		opts.PollInterval = opts.Config.Agent.PollInterval
-	}
 	if opts.WaitInterval == 0 {
 		opts.WaitInterval = 2 * time.Second
 	}
 	c := &Controller{
 		opts:    opts,
+		cfg:     opts.Config,
 		owners:  ownership.NewStore(opts.Cluster, opts.Config.Agent.StateNamespace),
 		log:     opts.Logger,
 		runners: map[string]*runner{},
 		owners_: map[string]string{},
 	}
 	for _, app := range opts.Config.Applications {
-		r := newRunner(c, app)
-		c.runners[app.Name] = r
-		c.order = append(c.order, app.Name)
+		c.runners[app.Name] = newRunner(c, app)
+	}
+	c.sortLocked()
+	return c
+}
+
+func (c *Controller) sortLocked() {
+	c.order = c.order[:0]
+	for name := range c.runners {
+		c.order = append(c.order, name)
 	}
 	sort.Strings(c.order)
-	return c
+}
+
+// config returns the current configuration.
+func (c *Controller) config() *config.Config {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.cfg
+}
+
+func (c *Controller) pollInterval() time.Duration {
+	if c.opts.PollInterval > 0 {
+		return c.opts.PollInterval
+	}
+	return c.config().Agent.PollInterval
+}
+
+func (c *Controller) emit(e Event) {
+	if c.opts.Events != nil {
+		e.Time = time.Now().UTC()
+		c.opts.Events(e)
+	}
 }
 
 // Run starts reconciling and blocks until ctx is cancelled.
 func (c *Controller) Run(ctx context.Context) {
-	var wg sync.WaitGroup
+	c.mu.Lock()
+	c.ctx = ctx
 	for i, name := range c.order {
-		r := c.runners[name]
 		// Spread the first refreshes so a large configuration does not hit
 		// Git and Nomad all at once.
-		delay := time.Duration(i) * 200 * time.Millisecond
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			r.run(ctx, delay)
-		}()
+		c.startLocked(c.runners[name], time.Duration(i)*200*time.Millisecond)
 	}
-	wg.Wait()
+	c.mu.Unlock()
+	<-ctx.Done()
+	c.wg.Wait()
+}
+
+func (c *Controller) startLocked(r *runner, delay time.Duration) {
+	c.wg.Add(1)
+	go func() {
+		defer c.wg.Done()
+		r.run(c.ctx, delay)
+	}()
+}
+
+// Update applies a new configuration for the same cluster: new applications
+// start, removed ones stop after their current operation, and changed ones
+// are refreshed with their new settings.
+func (c *Controller) Update(cfg *config.Config) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	prev := c.cfg
+	c.cfg = cfg
+
+	want := map[string]config.Application{}
+	for _, a := range cfg.Applications {
+		want[a.Name] = a
+	}
+	for name, r := range c.runners {
+		if _, ok := want[name]; !ok {
+			close(r.stop)
+			delete(c.runners, name)
+			c.ownersMu.Lock()
+			for k, owner := range c.owners_ {
+				if owner == name {
+					delete(c.owners_, k)
+				}
+			}
+			c.ownersMu.Unlock()
+		}
+	}
+	for _, a := range cfg.Applications {
+		r, ok := c.runners[a.Name]
+		if !ok {
+			r = newRunner(c, a)
+			c.runners[a.Name] = r
+			if c.ctx != nil {
+				c.startLocked(r, 0)
+			}
+			continue
+		}
+		oldRepo, _ := prev.RepositoryFor(a.Source.Repo)
+		newRepo, _ := cfg.RepositoryFor(a.Source.Repo)
+		if !reflect.DeepEqual(r.configured(), a) || !reflect.DeepEqual(oldRepo, newRepo) {
+			r.reconfigure(a)
+		}
+	}
+	c.sortLocked()
+}
+
+func (c *Controller) runner(name string) (*runner, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	r, ok := c.runners[name]
+	return r, ok
 }
 
 // List returns the status of every application.
 func (c *Controller) List() []Application {
-	out := make([]Application, 0, len(c.order))
+	c.mu.RLock()
+	runners := make([]*runner, 0, len(c.order))
 	for _, name := range c.order {
-		out = append(out, c.runners[name].snapshot())
+		runners = append(runners, c.runners[name])
+	}
+	c.mu.RUnlock()
+	out := make([]Application, 0, len(runners))
+	for _, r := range runners {
+		out = append(out, r.snapshot())
+	}
+	return out
+}
+
+// Running returns the applications with an operation in progress.
+func (c *Controller) Running() []string {
+	var out []string
+	for _, a := range c.List() {
+		if a.Operation != nil && a.Operation.Phase == Running {
+			out = append(out, a.Name)
+		}
 	}
 	return out
 }
 
 // Get returns the status of an application.
 func (c *Controller) Get(name string) (Application, error) {
-	r, ok := c.runners[name]
+	r, ok := c.runner(name)
 	if !ok {
 		return Application{}, ErrNotFound
 	}
@@ -165,7 +276,7 @@ func (c *Controller) Get(name string) (Application, error) {
 
 // History returns the past operations of an application, newest first.
 func (c *Controller) History(name string) ([]Operation, error) {
-	if _, ok := c.runners[name]; !ok {
+	if _, ok := c.runner(name); !ok {
 		return nil, ErrNotFound
 	}
 	if c.opts.History == nil {
@@ -176,7 +287,7 @@ func (c *Controller) History(name string) ([]Operation, error) {
 
 // Refresh asks for an immediate comparison of Git and Nomad.
 func (c *Controller) Refresh(name string) error {
-	r, ok := c.runners[name]
+	r, ok := c.runner(name)
 	if !ok {
 		return ErrNotFound
 	}
@@ -189,14 +300,17 @@ func (c *Controller) Refresh(name string) error {
 
 // RefreshAll refreshes every application, for example after a webhook.
 func (c *Controller) RefreshAll() {
-	for _, name := range c.order {
+	c.mu.RLock()
+	names := append([]string{}, c.order...)
+	c.mu.RUnlock()
+	for _, name := range names {
 		_ = c.Refresh(name)
 	}
 }
 
 // Sync queues a sync and returns the ID of the operation.
 func (c *Controller) Sync(name string, req SyncRequest) (string, error) {
-	r, ok := c.runners[name]
+	r, ok := c.runner(name)
 	if !ok {
 		return "", ErrNotFound
 	}
@@ -211,7 +325,7 @@ func (c *Controller) Sync(name string, req SyncRequest) (string, error) {
 
 // Promote promotes the canaries of a job's running deployment.
 func (c *Controller) Promote(ctx context.Context, name, job string) error {
-	r, ok := c.runners[name]
+	r, ok := c.runner(name)
 	if !ok {
 		return ErrNotFound
 	}
@@ -232,6 +346,24 @@ func (c *Controller) Promote(ctx context.Context, name, job string) error {
 	return fmt.Errorf("job %q is not part of application %q", job, name)
 }
 
+// Release forgets the jobs of an application that is being deleted, so
+// another application can manage them. With stopJobs, the jobs are stopped
+// in Nomad first.
+func (c *Controller) Release(ctx context.Context, name string, stopJobs bool) error {
+	rec, err := c.owners.Load(ctx, name)
+	if err != nil {
+		return err
+	}
+	if stopJobs {
+		for _, res := range rec.Resources {
+			if err := c.opts.Cluster.Deregister(ctx, res.Namespace, res.ID, false); err != nil && !errors.Is(err, nomadx.ErrNotFound) {
+				return fmt.Errorf("stopping job %q: %w", res.ID, err)
+			}
+		}
+	}
+	return c.owners.Delete(ctx, name)
+}
+
 // ClusterInfo returns information about the connected Nomad cluster.
 func (c *Controller) ClusterInfo(ctx context.Context) (nomadx.Info, error) {
 	return c.opts.Cluster.Info(ctx)
@@ -244,6 +376,9 @@ func newID() string {
 }
 
 func repoFor(cfg *config.Config, url string) gitsrc.Repo {
+	if cfg == nil {
+		return gitsrc.Repo{URL: url}
+	}
 	repo := gitsrc.Repo{URL: url}
 	if r, ok := cfg.RepositoryFor(url); ok {
 		repo.Auth = gitsrc.Auth{Username: r.Username, Password: r.Password, SSHKeyFile: r.SSHKeyFile}

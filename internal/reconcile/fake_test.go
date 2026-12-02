@@ -20,16 +20,29 @@ import (
 )
 
 // fakeGit is an in-memory Git repository: every call to commit creates a new
-// revision.
+// revision. Older revisions stay readable.
 type fakeGit struct {
 	mu      sync.Mutex
 	files   map[string]string
 	sha     int
+	history map[string]map[string]string
 	failure error
 }
 
 func newFakeGit(files map[string]string) *fakeGit {
-	return &fakeGit{files: files, sha: 1}
+	g := &fakeGit{files: files, sha: 1, history: map[string]map[string]string{}}
+	g.history[g.head()] = copyFiles(files)
+	return g
+}
+
+func (g *fakeGit) head() string { return fmt.Sprintf("%040d", g.sha) }
+
+func copyFiles(files map[string]string) map[string]string {
+	out := map[string]string{}
+	for k, v := range files {
+		out[k] = v
+	}
+	return out
 }
 
 func (g *fakeGit) commit(change func(files map[string]string)) {
@@ -37,25 +50,31 @@ func (g *fakeGit) commit(change func(files map[string]string)) {
 	defer g.mu.Unlock()
 	change(g.files)
 	g.sha++
+	g.history[g.head()] = copyFiles(g.files)
 }
 
-func (g *fakeGit) Resolve(context.Context, gitsrc.Repo, string) (gitsrc.Commit, error) {
+func (g *fakeGit) Resolve(_ context.Context, _ gitsrc.Repo, rev string) (gitsrc.Commit, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.failure != nil {
 		return gitsrc.Commit{}, g.failure
 	}
-	return gitsrc.Commit{SHA: fmt.Sprintf("%040d", g.sha), Message: "commit"}, nil
+	if _, ok := g.history[rev]; ok {
+		return gitsrc.Commit{SHA: rev, Message: "commit"}, nil
+	}
+	if len(rev) == 40 {
+		return gitsrc.Commit{}, fmt.Errorf("revision %q was not found", rev)
+	}
+	return gitsrc.Commit{SHA: g.head(), Message: "commit"}, nil
 }
 
-func (g *fakeGit) Source(gitsrc.Repo, string) render.Source {
+func (g *fakeGit) Source(_ gitsrc.Repo, sha string) render.Source {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	snapshot := map[string]string{}
-	for k, v := range g.files {
-		snapshot[k] = v
+	if files, ok := g.history[sha]; ok {
+		return memSource(copyFiles(files))
 	}
-	return memSource(snapshot)
+	return memSource(copyFiles(g.files))
 }
 
 type memSource map[string]string
@@ -91,6 +110,8 @@ type fakeCluster struct {
 	// beforeRegister runs before each registration (to simulate races).
 	beforeRegister func()
 	failRegister   error
+	// failAllocs makes every allocation fail.
+	failAllocs bool
 }
 
 func newFakeCluster() *fakeCluster {
@@ -261,6 +282,9 @@ func (f *fakeCluster) Allocations(_ context.Context, ns, id string) ([]*api.Allo
 	status := "running"
 	if *j.Type == "batch" {
 		status = "complete"
+	}
+	if f.failAllocs {
+		status = "failed"
 	}
 	var out []*api.AllocationListStub
 	for i := 0; i < *j.TaskGroups[0].Count; i++ {

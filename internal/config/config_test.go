@@ -1,9 +1,13 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zclconf/go-cty/cty"
 )
 
 func TestParseFullConfig(t *testing.T) {
@@ -148,5 +152,112 @@ application "a" {
 				t.Errorf("error %q does not contain %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestNotificationsAndCommitStatus(t *testing.T) {
+	src := `
+repository "deploy" {
+  url = "git@github.com:acme/deploy.git"
+  commit_status { token = "t" }
+}
+repository "self" {
+  url = "https://git.example.com/platform/infra/deploy.git"
+  commit_status {
+    provider = "gitlab"
+    token    = "t"
+  }
+}
+notification "ops" {
+  type = "slack"
+  url  = "https://hooks.slack.com/services/x"
+}
+notification "audit" {
+  type         = "webhook"
+  url          = "https://audit.example.com/ward"
+  events       = ["sync.failed"]
+  applications = ["payments"]
+}
+`
+	cfg, err := Parse("ward.hcl", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gh := cfg.Repositories[0].CommitStatus
+	if gh.Provider != ProviderGitHub || gh.Repository != "acme/deploy" || gh.APIURL != "https://api.github.com" {
+		t.Errorf("github commit status = %+v", gh)
+	}
+	gl := cfg.Repositories[1].CommitStatus
+	if gl.Repository != "platform/infra/deploy" || gl.APIURL != "https://git.example.com/api/v4" {
+		t.Errorf("gitlab commit status = %+v", gl)
+	}
+	ops := cfg.Notifications[0]
+	if !ops.Wants(EventSyncFailed, "anything") || ops.Wants(EventDriftDetected, "x") {
+		t.Errorf("default events not applied: %v", ops.Events)
+	}
+	audit := cfg.Notifications[1]
+	if audit.Wants(EventSyncFailed, "web") || !audit.Wants(EventSyncFailed, "payments") {
+		t.Error("application filter not applied")
+	}
+}
+
+func TestInvalidNotification(t *testing.T) {
+	_, err := Parse("ward.hcl", []byte(`
+notification "x" {
+  type   = "pager"
+  url    = "ftp://nope"
+  events = ["sync.exploded"]
+}
+repository "local" {
+  url = "/srv/git/deploy"
+  commit_status { token = "t" }
+}`))
+	if err == nil {
+		t.Fatal("expected errors")
+	}
+	for _, want := range []string{"pager", "url must be", "sync.exploded", "cannot be guessed"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+}
+
+func TestFromDocument(t *testing.T) {
+	dir := t.TempDir()
+	doc := &Document{
+		Cluster:      ClusterDoc{Address: "https://nomad:4646", CACert: "-----BEGIN CERTIFICATE-----\n"},
+		Settings:     SettingsDoc{PollInterval: "1m"},
+		Repositories: []RepositoryDoc{{Name: "deploy", URL: "git@github.com:acme/deploy.git", SSHKey: "KEY"}},
+		Applications: []ApplicationDoc{{
+			Name: "web", Repo: "git@github.com:acme/deploy.git", Path: "apps/web", VarFiles: []string{"prod.vars.hcl"},
+			Vars: map[string]string{"count": "3", "image": "nginx"}, AutoSync: true, SelfHeal: true,
+		}},
+		Notifications: []NotificationDoc{{Name: "ops", Type: "discord", URL: "https://discord.com/api/webhooks/1", Applications: []string{"web"}}},
+	}
+	cfg, err := FromDocument(doc, Process{Listen: "0.0.0.0:8080", DataDir: dir}, filepath.Join(dir, "secrets"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := cfg.Applications[0]
+	if app.Source.VarFiles[0] != "apps/web/prod.vars.hcl" || app.Destination.Namespace != "default" || !app.SyncPolicy.Automated.SelfHeal {
+		t.Errorf("application = %+v", app)
+	}
+	if !app.Source.Vars["count"].Type().Equals(cty.Number) {
+		t.Errorf("count should be a number, got %s", app.Source.Vars["count"].Type().FriendlyName())
+	}
+	if cfg.Agent.PollInterval != time.Minute || cfg.Agent.Listen != "0.0.0.0:8080" {
+		t.Errorf("agent = %+v", cfg.Agent)
+	}
+	key, err := os.ReadFile(cfg.Repositories[0].SSHKeyFile)
+	if err != nil || string(key) != "KEY\n" {
+		t.Errorf("ssh key file = %q, %v", key, err)
+	}
+	if _, err := os.Stat(cfg.Cluster.CACert); err != nil {
+		t.Error(err)
+	}
+
+	doc.Applications[0].Name = "Invalid Name"
+	if _, err := FromDocument(doc, Process{}, dir); err == nil || !strings.Contains(err.Error(), "lowercase") {
+		t.Errorf("expected a name error, got %v", err)
 	}
 }

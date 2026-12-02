@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path"
 	"regexp"
@@ -17,10 +18,11 @@ import (
 )
 
 type fileConfig struct {
-	Agent        *agentBlock        `hcl:"agent,block"`
-	Clusters     []clusterBlock     `hcl:"cluster,block"`
-	Repositories []repositoryBlock  `hcl:"repository,block"`
-	Applications []applicationBlock `hcl:"application,block"`
+	Agent         *agentBlock         `hcl:"agent,block"`
+	Clusters      []clusterBlock      `hcl:"cluster,block"`
+	Repositories  []repositoryBlock   `hcl:"repository,block"`
+	Applications  []applicationBlock  `hcl:"application,block"`
+	Notifications []notificationBlock `hcl:"notification,block"`
 }
 
 type agentBlock struct {
@@ -31,6 +33,8 @@ type agentBlock struct {
 	WebhookSecret  *string `hcl:"webhook_secret,optional"`
 	StateNamespace *string `hcl:"state_namespace,optional"`
 	UI             *bool   `hcl:"ui,optional"`
+	ExternalURL    *string `hcl:"external_url,optional"`
+	MetricsToken   *string `hcl:"metrics_token,optional"`
 }
 
 type clusterBlock struct {
@@ -43,11 +47,28 @@ type clusterBlock struct {
 }
 
 type repositoryBlock struct {
-	Name       string  `hcl:"name,label"`
-	URL        string  `hcl:"url"`
-	Username   *string `hcl:"username,optional"`
-	Password   *string `hcl:"password,optional"`
-	SSHKeyFile *string `hcl:"ssh_key_file,optional"`
+	Name         string             `hcl:"name,label"`
+	URL          string             `hcl:"url"`
+	Username     *string            `hcl:"username,optional"`
+	Password     *string            `hcl:"password,optional"`
+	SSHKeyFile   *string            `hcl:"ssh_key_file,optional"`
+	CommitStatus *commitStatusBlock `hcl:"commit_status,block"`
+}
+
+type commitStatusBlock struct {
+	Provider   *string `hcl:"provider,optional"`
+	Token      *string `hcl:"token,optional"`
+	APIURL     *string `hcl:"api_url,optional"`
+	Repository *string `hcl:"repository,optional"`
+}
+
+type notificationBlock struct {
+	Name         string   `hcl:"name,label"`
+	Type         string   `hcl:"type"`
+	URL          string   `hcl:"url"`
+	Secret       *string  `hcl:"secret,optional"`
+	Events       []string `hcl:"events,optional"`
+	Applications []string `hcl:"applications,optional"`
 }
 
 type applicationBlock struct {
@@ -152,6 +173,13 @@ func build(raw *fileConfig) (*Config, error) {
 		WebhookSecret:  strOr(a.WebhookSecret, ""),
 		StateNamespace: strOr(a.StateNamespace, DefaultStateNamespace),
 		UI:             boolOr(a.UI, true),
+		ExternalURL:    strings.TrimRight(strOr(a.ExternalURL, ""), "/"),
+		MetricsToken:   strOr(a.MetricsToken, ""),
+	}
+	if u := cfg.Agent.ExternalURL; u != "" {
+		if pu, err := url.Parse(u); err != nil || (pu.Scheme != "http" && pu.Scheme != "https") || pu.Host == "" {
+			errs = append(errs, fmt.Errorf("agent.external_url %q must be an http or https URL", u))
+		}
 	}
 	var err error
 	if cfg.Agent.PollInterval, err = durationOr(a.PollInterval, DefaultPollInterval); err != nil {
@@ -191,13 +219,35 @@ func build(raw *fileConfig) (*Config, error) {
 		if err := validateRepoURL(r.URL); err != nil {
 			errs = append(errs, fmt.Errorf("repository %q: %w", r.Name, err))
 		}
-		cfg.Repositories = append(cfg.Repositories, Repository{
+		repo := Repository{
 			Name:       r.Name,
 			URL:        r.URL,
 			Username:   strOr(r.Username, ""),
 			Password:   strOr(r.Password, ""),
 			SSHKeyFile: strOr(r.SSHKeyFile, ""),
-		})
+		}
+		if r.CommitStatus != nil {
+			cs, err := buildCommitStatus(r.URL, r.CommitStatus)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("repository %q: commit_status: %w", r.Name, err))
+			}
+			repo.CommitStatus = cs
+		}
+		cfg.Repositories = append(cfg.Repositories, repo)
+	}
+
+	// Notifications.
+	seenNotif := map[string]bool{}
+	for _, nb := range raw.Notifications {
+		n, nerrs := buildNotification(nb)
+		if seenNotif[nb.Name] {
+			nerrs = append(nerrs, errors.New("is declared twice"))
+		}
+		seenNotif[nb.Name] = true
+		for _, e := range nerrs {
+			errs = append(errs, fmt.Errorf("notification %q: %w", nb.Name, e))
+		}
+		cfg.Notifications = append(cfg.Notifications, n)
 	}
 
 	// Applications.
@@ -350,6 +400,123 @@ func buildApplication(ab applicationBlock, clusterName string) (Application, []e
 	}
 
 	return app, errs
+}
+
+func buildNotification(nb notificationBlock) (Notification, []error) {
+	var errs []error
+	n := Notification{
+		Name:         nb.Name,
+		Type:         nb.Type,
+		URL:          nb.URL,
+		Secret:       strOr(nb.Secret, ""),
+		Events:       nb.Events,
+		Applications: nb.Applications,
+	}
+	if !nameRe.MatchString(nb.Name) {
+		errs = append(errs, errors.New("name must be lowercase letters, digits and dashes"))
+	}
+	switch n.Type {
+	case NotifySlack, NotifyDiscord, NotifyWebhook:
+	default:
+		errs = append(errs, fmt.Errorf("type %q is not supported (slack, discord or webhook)", n.Type))
+	}
+	if u, err := url.Parse(n.URL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		errs = append(errs, errors.New("url must be an http or https URL"))
+	}
+	if len(n.Events) == 0 {
+		n.Events = append([]string{}, DefaultEvents...)
+	}
+	for _, e := range n.Events {
+		if !contains(Events, e) {
+			errs = append(errs, fmt.Errorf("unknown event %q (known events: %s)", e, strings.Join(Events, ", ")))
+		}
+	}
+	return n, errs
+}
+
+func buildCommitStatus(repoURL string, b *commitStatusBlock) (*CommitStatus, error) {
+	cs := &CommitStatus{
+		Provider:   strOr(b.Provider, ""),
+		Token:      strOr(b.Token, ""),
+		APIURL:     strings.TrimRight(strOr(b.APIURL, ""), "/"),
+		Repository: strings.Trim(strOr(b.Repository, ""), "/"),
+	}
+	host, repoPath := RepoHostPath(repoURL)
+	if cs.Provider == "" {
+		switch host {
+		case "github.com":
+			cs.Provider = ProviderGitHub
+		case "gitlab.com":
+			cs.Provider = ProviderGitLab
+		case "codeberg.org":
+			cs.Provider = ProviderGitea
+		default:
+			return cs, errors.New("set provider to github, gitlab or gitea: it cannot be guessed from the repository URL")
+		}
+	}
+	if cs.Repository == "" {
+		if repoPath == "" {
+			return cs, errors.New("set repository (for example \"acme/deploy\"): it cannot be read from the repository URL")
+		}
+		cs.Repository = repoPath
+	}
+	if cs.APIURL == "" {
+		if host == "" {
+			return cs, errors.New("set api_url: it cannot be guessed from the repository URL")
+		}
+		switch cs.Provider {
+		case ProviderGitHub:
+			cs.APIURL = "https://api.github.com"
+			if host != "github.com" {
+				cs.APIURL = "https://" + host + "/api/v3"
+			}
+		case ProviderGitLab:
+			cs.APIURL = "https://" + host + "/api/v4"
+		case ProviderGitea:
+			cs.APIURL = "https://" + host + "/api/v1"
+		}
+	}
+	switch cs.Provider {
+	case ProviderGitHub, ProviderGitLab, ProviderGitea:
+	default:
+		return cs, fmt.Errorf("provider %q is not supported (github, gitlab or gitea)", cs.Provider)
+	}
+	if cs.Token == "" {
+		return cs, errors.New("token must not be empty")
+	}
+	if u, err := url.Parse(cs.APIURL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return cs, fmt.Errorf("api_url %q must be an http or https URL", cs.APIURL)
+	}
+	return cs, nil
+}
+
+// RepoHostPath extracts the host and the repository path ("acme/deploy")
+// from an HTTPS, SSH or scp-like Git URL. It returns empty strings when the
+// URL has no host, such as a local path.
+func RepoHostPath(raw string) (host, repoPath string) {
+	var p string
+	switch {
+	case strings.Contains(raw, "://"):
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme == "file" {
+			return "", ""
+		}
+		host, p = u.Hostname(), u.Path
+	case strings.Contains(raw, ":") && !strings.HasPrefix(raw, "/"):
+		// scp-like syntax: git@github.com:acme/deploy.git
+		h, rest, _ := strings.Cut(raw, ":")
+		if i := strings.LastIndex(h, "@"); i >= 0 {
+			h = h[i+1:]
+		}
+		host, p = h, rest
+	default:
+		return "", ""
+	}
+	p = strings.TrimSuffix(strings.Trim(p, "/"), ".git")
+	if !strings.Contains(p, "/") {
+		return host, ""
+	}
+	return host, p
 }
 
 func validateRepoURL(u string) error {

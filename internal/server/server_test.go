@@ -54,7 +54,7 @@ func do(h http.Handler, method, path, body string, headers map[string]string) *h
 func TestAPI(t *testing.T) {
 	ctrl := &fakeCtrl{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	h := New(config.Agent{APIToken: "s3cret", WebhookSecret: "hook"}, ctrl, log)
+	h := Static(config.Agent{APIToken: "s3cret", WebhookSecret: "hook"}, ctrl, log)
 	auth := map[string]string{"Authorization": "Bearer s3cret", "Content-Type": "application/json"}
 
 	if rec := do(h, "GET", "/api/v1/applications", "", nil); rec.Code != http.StatusUnauthorized {

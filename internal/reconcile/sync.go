@@ -122,6 +122,14 @@ func (r *runner) sync(ctx context.Context, st *state, req SyncRequest, op *Opera
 
 	c := st.commit
 	st.record.Revision = &ownership.Revision{SHA: c.SHA, Author: c.Author, Message: c.Message, Time: c.Time}
+	// A sync of an older commit pins it; a sync of the latest one ends the
+	// pin. Automatic syncs keep the pin as it is.
+	if st.explicit {
+		st.record.Pin = nil
+		if c.SHA != st.latest.SHA {
+			st.record.Pin = st.record.Revision
+		}
+	}
 	if err := r.c.owners.Save(ctx, st.record); err != nil {
 		return err
 	}

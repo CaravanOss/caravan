@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/Ward-Oss/ward/internal/metrics"
 	"github.com/Ward-Oss/ward/internal/nomadx"
 	"github.com/Ward-Oss/ward/internal/reconcile"
 	"github.com/Ward-Oss/ward/internal/ui"
@@ -35,40 +36,107 @@ type Controller interface {
 	ClusterInfo(ctx context.Context) (nomadx.Info, error)
 }
 
+// Auth checks API tokens.
+type Auth interface {
+	AuthRequired() bool
+	CheckToken(token string) bool
+}
+
+// Options configures a server.
+type Options struct {
+	// Agent returns the current agent settings.
+	Agent func() config.Agent
+	// Controller returns the current controller, or nil when it is not
+	// running (for example while the cluster connection is invalid).
+	Controller func() Controller
+	// Admin, when set, serves the configuration endpoints.
+	Admin Admin
+	Auth  Auth
+	// Mode is "file" or "ui".
+	Mode string
+	// Configured reports whether the Nomad cluster is known.
+	Configured func() bool
+	UI         bool
+	Logger     *slog.Logger
+}
+
 // Server serves the API and the UI.
 type Server struct {
-	cfg  config.Agent
-	ctrl Controller
+	opts Options
 	log  *slog.Logger
 	mux  *http.ServeMux
 }
 
+type staticAuth struct{ token string }
+
+func (a staticAuth) AuthRequired() bool { return a.token != "" }
+func (a staticAuth) CheckToken(t string) bool {
+	return a.token == "" || subtle.ConstantTimeCompare([]byte(t), []byte(a.token)) == 1
+}
+
+// Static returns a server for a fixed configuration and controller.
+func Static(cfg config.Agent, ctrl Controller, log *slog.Logger) *Server {
+	return New(Options{
+		Agent:      func() config.Agent { return cfg },
+		Controller: func() Controller { return ctrl },
+		Auth:       staticAuth{cfg.APIToken},
+		Mode:       "file",
+		UI:         cfg.UI,
+		Logger:     log,
+	})
+}
+
 // New returns a server.
-func New(cfg config.Agent, ctrl Controller, log *slog.Logger) *Server {
-	s := &Server{cfg: cfg, ctrl: ctrl, log: log, mux: http.NewServeMux()}
+func New(opts Options) *Server {
+	s := &Server{opts: opts, log: opts.Logger, mux: http.NewServeMux()}
 
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
 	})
 	s.mux.HandleFunc("POST /api/v1/webhooks/git", s.webhook)
+	s.mux.HandleFunc("GET /metrics", s.metrics)
 
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/v1/status", s.status)
-	api.HandleFunc("GET /api/v1/applications", s.listApps)
-	api.HandleFunc("GET /api/v1/applications/{name}", s.getApp)
-	api.HandleFunc("GET /api/v1/applications/{name}/history", s.history)
-	api.HandleFunc("POST /api/v1/applications/{name}/refresh", s.refresh)
-	api.HandleFunc("POST /api/v1/applications/{name}/sync", s.sync)
-	api.HandleFunc("POST /api/v1/applications/{name}/jobs/{job}/promote", s.promote)
+	api.HandleFunc("GET /api/v1/applications", func(w http.ResponseWriter, r *http.Request) {
+		// Before Nomad is configured there is simply no application yet.
+		if ctrl := s.opts.Controller(); ctrl != nil {
+			s.listApps(w, r, ctrl)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"applications": []reconcile.Application{}})
+	})
+	api.HandleFunc("GET /api/v1/applications/{name}", s.withCtrl(s.getApp))
+	api.HandleFunc("GET /api/v1/applications/{name}/history", s.withCtrl(s.history))
+	api.HandleFunc("POST /api/v1/applications/{name}/refresh", s.withCtrl(s.refresh))
+	api.HandleFunc("POST /api/v1/applications/{name}/sync", s.withCtrl(s.sync))
+	api.HandleFunc("POST /api/v1/applications/{name}/jobs/{job}/promote", s.withCtrl(s.promote))
+	if opts.Admin != nil {
+		s.configRoutes(api)
+	}
 	api.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Unknown API endpoint.")
 	})
 	s.mux.Handle("/api/", s.authenticate(api))
 
-	if cfg.UI {
+	if opts.UI {
 		s.mux.Handle("/", ui.Handler())
 	}
 	return s
+}
+
+// ctrlHandler is a handler that needs the controller.
+type ctrlHandler func(w http.ResponseWriter, r *http.Request, ctrl Controller)
+
+func (s *Server) withCtrl(h ctrlHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctrl := s.opts.Controller()
+		if ctrl == nil {
+			writeError(w, http.StatusServiceUnavailable, "not_running", "Ward is not connected to Nomad. Check the cluster settings.")
+			return
+		}
+		h(w, r, ctrl)
+	}
 }
 
 // ServeHTTP implements http.Handler.
@@ -84,9 +152,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // against cross-site requests.
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.cfg.APIToken != "" {
+		if s.opts.Auth.AuthRequired() {
 			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if subtle.ConstantTimeCompare([]byte(got), []byte(s.cfg.APIToken)) != 1 {
+			if !s.opts.Auth.CheckToken(got) {
 				writeError(w, http.StatusUnauthorized, "unauthorized", "A valid API token is required.")
 				return
 			}
@@ -110,6 +178,12 @@ type statusResponse struct {
 	Cluster      clusterInfo  `json:"cluster"`
 	Applications statusCounts `json:"applications"`
 	AuthRequired bool         `json:"authRequired"`
+	// Mode is "ui" when the configuration is edited in the web interface,
+	// "file" when it comes from a configuration file.
+	Mode        string `json:"mode"`
+	ExternalURL string `json:"externalUrl,omitempty"`
+	// SetupNeeded is true until the Nomad cluster is configured.
+	SetupNeeded bool `json:"setupNeeded"`
 }
 
 type clusterInfo struct {
@@ -130,13 +204,23 @@ type statusCounts struct {
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
-	resp := statusResponse{Version: version.Version, Commit: version.Commit, AuthRequired: s.cfg.APIToken != ""}
-	info, err := s.ctrl.ClusterInfo(ctx)
+	resp := statusResponse{
+		Version: version.Version, Commit: version.Commit, AuthRequired: s.opts.Auth.AuthRequired(),
+		Mode: s.opts.Mode, ExternalURL: s.opts.Agent().ExternalURL,
+		SetupNeeded: s.opts.Configured != nil && !s.opts.Configured(),
+	}
+	ctrl := s.opts.Controller()
+	if ctrl == nil {
+		resp.Cluster.Error = "Ward is not connected to Nomad yet."
+		writeJSON(w, http.StatusOK, resp)
+		return
+	}
+	info, err := ctrl.ClusterInfo(ctx)
 	resp.Cluster = clusterInfo{Info: info, Connected: err == nil}
 	if err != nil {
 		resp.Cluster.Error = err.Error()
 	}
-	for _, a := range s.ctrl.List() {
+	for _, a := range ctrl.List() {
 		resp.Applications.Total++
 		switch a.Sync.Status {
 		case reconcile.Synced:
@@ -156,12 +240,12 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-func (s *Server) listApps(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"applications": s.ctrl.List()})
+func (s *Server) listApps(w http.ResponseWriter, _ *http.Request, ctrl Controller) {
+	writeJSON(w, http.StatusOK, map[string]any{"applications": ctrl.List()})
 }
 
-func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
-	app, err := s.ctrl.Get(r.PathValue("name"))
+func (s *Server) getApp(w http.ResponseWriter, r *http.Request, ctrl Controller) {
+	app, err := ctrl.Get(r.PathValue("name"))
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -169,8 +253,8 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, app)
 }
 
-func (s *Server) history(w http.ResponseWriter, r *http.Request) {
-	ops, err := s.ctrl.History(r.PathValue("name"))
+func (s *Server) history(w http.ResponseWriter, r *http.Request, ctrl Controller) {
+	ops, err := ctrl.History(r.PathValue("name"))
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -181,15 +265,15 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"operations": ops})
 }
 
-func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {
-	if err := s.ctrl.Refresh(r.PathValue("name")); err != nil {
+func (s *Server) refresh(w http.ResponseWriter, r *http.Request, ctrl Controller) {
+	if err := ctrl.Refresh(r.PathValue("name")); err != nil {
 		s.fail(w, err)
 		return
 	}
 	writeJSON(w, http.StatusAccepted, map[string]string{"status": "refresh queued"})
 }
 
-func (s *Server) sync(w http.ResponseWriter, r *http.Request) {
+func (s *Server) sync(w http.ResponseWriter, r *http.Request, ctrl Controller) {
 	var req reconcile.SyncRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
 		writeError(w, http.StatusBadRequest, "bad_request", "The request body is not valid JSON.")
@@ -200,17 +284,17 @@ func (s *Server) sync(w http.ResponseWriter, r *http.Request) {
 	} else {
 		req.InitiatedBy = "user (web UI)"
 	}
-	id, err := s.ctrl.Sync(r.PathValue("name"), req)
+	id, err := ctrl.Sync(r.PathValue("name"), req)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	s.log.Info("sync requested", "app", r.PathValue("name"), "operation", id, "dryRun", req.DryRun, "prune", req.Prune)
+	s.log.Info("sync requested", "app", r.PathValue("name"), "operation", id, "dryRun", req.DryRun, "prune", req.Prune, "revision", req.Revision)
 	writeJSON(w, http.StatusAccepted, map[string]string{"operationId": id})
 }
 
-func (s *Server) promote(w http.ResponseWriter, r *http.Request) {
-	if err := s.ctrl.Promote(r.Context(), r.PathValue("name"), r.PathValue("job")); err != nil {
+func (s *Server) promote(w http.ResponseWriter, r *http.Request, ctrl Controller) {
+	if err := ctrl.Promote(r.Context(), r.PathValue("name"), r.PathValue("job")); err != nil {
 		s.fail(w, err)
 		return
 	}
@@ -226,12 +310,27 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_request", "Cannot read the request body.")
 		return
 	}
-	if secret := s.cfg.WebhookSecret; secret != "" && !verifyWebhook(r, body, secret) {
+	if secret := s.opts.Agent().WebhookSecret; secret != "" && !verifyWebhook(r, body, secret) {
 		writeError(w, http.StatusUnauthorized, "unauthorized", "Invalid webhook signature.")
 		return
 	}
-	s.ctrl.RefreshAll()
+	if ctrl := s.opts.Controller(); ctrl != nil {
+		ctrl.RefreshAll()
+	}
 	writeJSON(w, http.StatusAccepted, map[string]string{"status": "refresh queued"})
+}
+
+// metrics serves Prometheus metrics, protected by the metrics token when one
+// is set.
+func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
+	if tok := s.opts.Agent().MetricsToken; tok != "" {
+		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(got), []byte(tok)) != 1 {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "A valid metrics token is required.")
+			return
+		}
+	}
+	metrics.Handler().ServeHTTP(w, r)
 }
 
 func verifyWebhook(r *http.Request, body []byte, secret string) bool {

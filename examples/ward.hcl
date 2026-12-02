@@ -15,6 +15,12 @@ agent {
 
   # Uncomment to verify Git webhooks (POST /api/v1/webhooks/git).
   # webhook_secret = env("WARD_WEBHOOK_SECRET")
+
+  # Address of the UI, used for links in notifications and commit statuses.
+  # external_url = "https://ward.example.com"
+
+  # Uncomment to require a bearer token on /metrics.
+  # metrics_token = env("WARD_METRICS_TOKEN")
 }
 
 # The Nomad cluster managed by this agent. Unset values fall back to the
@@ -29,6 +35,18 @@ cluster "local" {
 #   url      = "https://github.com/acme/deploy.git"
 #   username = "ward"
 #   password = env("GITHUB_TOKEN")
+#
+#   # Show each sync as a status on the commit (GitHub, GitLab, Gitea, Forgejo).
+#   commit_status {
+#     token = env("GITHUB_STATUS_TOKEN")
+#   }
+# }
+
+# Messages to a chat or to any HTTP endpoint.
+# notification "team" {
+#   type   = "slack"                     # slack, discord or webhook
+#   url    = env("SLACK_WEBHOOK_URL")
+#   events = ["sync.failed", "health.degraded", "health.recovered"]
 # }
 
 # Deploys examples/apps/hello from this repository.

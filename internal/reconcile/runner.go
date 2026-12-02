@@ -15,6 +15,7 @@ import (
 	"github.com/Ward-Oss/ward/internal/diff"
 	"github.com/Ward-Oss/ward/internal/gitsrc"
 	"github.com/Ward-Oss/ward/internal/health"
+	"github.com/Ward-Oss/ward/internal/metrics"
 	"github.com/Ward-Oss/ward/internal/nomadx"
 	"github.com/Ward-Oss/ward/internal/ownership"
 	"github.com/Ward-Oss/ward/internal/render"
@@ -51,7 +52,14 @@ func (it *item) needsApply() bool {
 
 // state is the outcome of a full refresh.
 type state struct {
-	commit      gitsrc.Commit
+	commit gitsrc.Commit
+	// latest is the newest commit of the application's revision; it differs
+	// from commit when the application is pinned or a rollback is running.
+	latest gitsrc.Commit
+	// explicit is true when the commit was chosen by the sync request
+	// rather than by the application settings and its pin.
+	explicit    bool
+	pinned      bool
 	resources   []render.Resource
 	record      *ownership.Record
 	items       []*item
@@ -81,10 +89,15 @@ func (s *state) orphans() []*item {
 
 type runner struct {
 	c         *Controller
-	app       config.Application
+	app       config.Application // owned by the runner goroutine
 	ignore    map[string]*diff.Matcher
 	refreshCh chan struct{}
 	syncCh    chan syncJob
+	stop      chan struct{}
+	cfgCh     chan struct{}
+
+	cfgMu  sync.Mutex
+	cfgApp config.Application // latest configuration, applied between cycles
 
 	mu     sync.RWMutex
 	status Application
@@ -96,16 +109,38 @@ type runner struct {
 	attempts      int
 	nextAttempt   time.Time
 	lastAttemptAt time.Time
+	seenHealth    health.Status
+	seenSync      SyncStatus
+	seenTarget    string
 }
 
 func newRunner(c *Controller, app config.Application) *runner {
 	r := &runner{
 		c:         c,
-		app:       app,
-		ignore:    map[string]*diff.Matcher{},
 		refreshCh: make(chan struct{}, 1),
 		syncCh:    make(chan syncJob, 1),
+		stop:      make(chan struct{}),
+		cfgCh:     make(chan struct{}, 1),
+		cfgApp:    app,
 	}
+	r.status = Application{
+		Sync:       SyncInfo{Status: Unknown},
+		Health:     health.Report{Status: health.Unknown, Message: "Waiting for the first refresh."},
+		Conditions: []Condition{},
+		Resources:  []Resource{},
+	}
+	r.setApp(app)
+	if c.opts.History != nil {
+		r.status.Operation = c.opts.History.Last(app.Name)
+	}
+	return r
+}
+
+// setApp applies application settings. It runs on the runner goroutine (or
+// before it starts).
+func (r *runner) setApp(app config.Application) {
+	r.app = app
+	r.ignore = map[string]*diff.Matcher{}
 	var global []string
 	for _, ig := range app.IgnoreDifferences {
 		if ig.Job == "" {
@@ -118,32 +153,42 @@ func newRunner(c *Controller, app config.Application) *runner {
 			r.ignore[ig.Job] = diff.NewMatcher(append(append([]string{}, global...), ig.Paths...))
 		}
 	}
-
 	auto := app.SyncPolicy.Automated
-	r.status = Application{
-		Name:    app.Name,
-		Project: app.Project,
-		Source: Source{
+	r.update(func(a *Application) {
+		a.Name = app.Name
+		a.Project = app.Project
+		a.Source = Source{
 			Repo:     app.Source.Repo,
 			Revision: app.Source.Revision,
 			Path:     app.Source.Path,
 			VarFiles: app.Source.VarFiles,
-		},
-		Destination: Destination{Cluster: app.Destination.Cluster, Namespace: app.Destination.Namespace},
-		Policy: Policy{
+		}
+		a.Destination = Destination{Cluster: app.Destination.Cluster, Namespace: app.Destination.Namespace}
+		a.Policy = Policy{
 			AutoSync: auto != nil,
 			Prune:    auto != nil && auto.Prune,
 			SelfHeal: auto != nil && auto.SelfHeal,
-		},
-		Sync:       SyncInfo{Status: Unknown},
-		Health:     health.Report{Status: health.Unknown, Message: "Waiting for the first refresh."},
-		Conditions: []Condition{},
-		Resources:  []Resource{},
+		}
+	})
+}
+
+// configured returns the latest settings given to the runner.
+func (r *runner) configured() config.Application {
+	r.cfgMu.Lock()
+	defer r.cfgMu.Unlock()
+	return r.cfgApp
+}
+
+// reconfigure gives new settings to the runner; they apply before its next
+// refresh, never in the middle of a sync.
+func (r *runner) reconfigure(app config.Application) {
+	r.cfgMu.Lock()
+	r.cfgApp = app
+	r.cfgMu.Unlock()
+	select {
+	case r.cfgCh <- struct{}{}:
+	default:
 	}
-	if c.opts.History != nil {
-		r.status.Operation = c.opts.History.Last(app.Name)
-	}
-	return r
 }
 
 func (r *runner) matcher(job string) *diff.Matcher {
@@ -180,12 +225,23 @@ func (r *runner) run(ctx context.Context, delay time.Duration) {
 	defer light.Stop()
 
 	for {
+		// A removed application stops between operations.
+		select {
+		case <-r.stop:
+			return
+		default:
+		}
 		select {
 		case <-ctx.Done():
+			return
+		case <-r.stop:
 			return
 		case <-full.C:
 			r.cycle(ctx, nil)
 		case <-r.refreshCh:
+			r.cycle(ctx, nil)
+		case <-r.cfgCh:
+			r.setApp(r.configured())
 			r.cycle(ctx, nil)
 		case j := <-r.syncCh:
 			r.cycle(ctx, &j)
@@ -195,7 +251,7 @@ func (r *runner) run(ctx context.Context, delay time.Duration) {
 			}
 		}
 		// Schedule the next full refresh, sooner when a retry is due.
-		next := r.c.opts.PollInterval
+		next := r.c.pollInterval()
 		if !r.nextAttempt.IsZero() {
 			if d := time.Until(r.nextAttempt); d < next {
 				next = max(d, time.Second)
@@ -214,7 +270,16 @@ func (r *runner) run(ctx context.Context, delay time.Duration) {
 // cycle refreshes the application and syncs it when requested or when the
 // automated policy says so.
 func (r *runner) cycle(ctx context.Context, job *syncJob) {
-	st := r.refresh(ctx)
+	// A manual sync targets the commit it names, or the latest commit: it
+	// ends a rollback. Automatic syncs keep the pinned commit, if any.
+	target := ""
+	if job != nil {
+		target = job.req.Revision
+		if target == "" {
+			target = r.app.Source.Revision
+		}
+	}
+	st := r.refresh(ctx, target)
 
 	var req *SyncRequest
 	id := ""
@@ -241,8 +306,15 @@ func (r *runner) cycle(ctx context.Context, job *syncJob) {
 	if st != nil {
 		c := st.commit
 		op.Revision = &c
+		if st.explicit && st.commit.SHA != st.latest.SHA {
+			op.Kind = "rollback"
+			op.Message = "Rollback started."
+		}
 	}
 	r.setOperation(op)
+	if !req.DryRun {
+		r.event(config.EventSyncStarted, op.Message, op)
+	}
 
 	var err error
 	if st == nil {
@@ -252,11 +324,65 @@ func (r *runner) cycle(ctx context.Context, job *syncJob) {
 	}
 	r.finish(op, err)
 
+	if !req.DryRun {
+		metrics.SyncFinished(r.app.Name, err == nil, op.FinishedAt.Sub(op.StartedAt))
+		if err != nil {
+			r.event(config.EventSyncFailed, op.Message, op)
+		} else {
+			r.event(config.EventSyncSucceeded, op.Message, op)
+		}
+	}
 	if job == nil && st != nil && !req.DryRun {
 		r.recordAttempt(st.commit.SHA, err == nil)
 	}
-	if !req.DryRun {
-		r.refresh(ctx)
+	if !req.DryRun || target != "" {
+		r.refresh(ctx, "")
+	}
+}
+
+// event sends an event about this application.
+func (r *runner) event(typ, msg string, op *Operation) {
+	a := r.snapshot()
+	e := Event{
+		Type: typ, App: a.Name, Project: a.Project, Namespace: a.Destination.Namespace,
+		Repo: a.Source.Repo, Message: msg, Health: a.Health, Commit: a.Sync.Target,
+	}
+	if op != nil {
+		cp := *op
+		cp.Steps = append([]Step{}, op.Steps...)
+		e.Operation = &cp
+		if op.Revision != nil {
+			e.Commit = op.Revision
+		}
+	}
+	r.c.emit(e)
+}
+
+// observe sends the events derived from a change of status: drift and
+// health changes. Startup states never produce events.
+func (r *runner) observe() {
+	a := r.snapshot()
+	running := a.Operation != nil && a.Operation.Phase == Running
+	target := ""
+	if a.Sync.Target != nil {
+		target = a.Sync.Target.SHA
+	}
+	if !running && r.seenSync == Synced && a.Sync.Status == OutOfSync && target == r.seenTarget {
+		r.event(config.EventDriftDetected, "A job was changed in Nomad and no longer matches Git.", nil)
+	}
+	if a.Sync.Status != Unknown {
+		r.seenSync, r.seenTarget = a.Sync.Status, target
+	}
+
+	h := a.Health.Status
+	switch {
+	case h == health.Degraded && r.seenHealth != "" && r.seenHealth != health.Unknown && r.seenHealth != health.Degraded:
+		r.event(config.EventHealthDegraded, a.Health.Message, nil)
+	case h == health.Healthy && r.seenHealth == health.Degraded:
+		r.event(config.EventHealthRecovered, "All jobs are healthy again.", nil)
+	}
+	if h != health.Unknown {
+		r.seenHealth = h
 	}
 }
 
@@ -363,10 +489,13 @@ func (r *runner) finish(op *Operation, err error) {
 	}
 }
 
-// refresh compares Git and Nomad and publishes the result. It returns nil
-// when the desired state could not be computed.
-func (r *runner) refresh(ctx context.Context) *state {
-	st, conds := r.compare(ctx)
+// refresh compares Git and Nomad and publishes the result. target, when
+// set, is the revision to compare instead of the application's (pinned)
+// commit. It returns nil when the desired state could not be computed.
+func (r *runner) refresh(ctx context.Context, target string) *state {
+	start := time.Now()
+	st, conds := r.compare(ctx, target)
+	metrics.RefreshFinished(r.app.Name, st != nil, time.Since(start))
 	now := time.Now().UTC()
 
 	r.update(func(a *Application) {
@@ -379,6 +508,12 @@ func (r *runner) refresh(ctx context.Context) *state {
 		}
 		c := st.commit
 		a.Sync.Target = &c
+		a.Sync.Pinned = st.pinned
+		a.Sync.Latest = nil
+		if st.latest.SHA != st.commit.SHA {
+			l := st.latest
+			a.Sync.Latest = &l
+		}
 		if rev := st.record.Revision; rev != nil {
 			a.Sync.Deployed = &gitsrc.Commit{SHA: rev.SHA, Author: rev.Author, Message: rev.Message, Time: rev.Time}
 		}
@@ -400,19 +535,43 @@ func (r *runner) refresh(ctx context.Context) *state {
 	if st != nil {
 		r.last = st
 	}
+	r.observe()
 	return st
 }
 
 // compare computes the desired state from Git and compares it with Nomad.
-func (r *runner) compare(ctx context.Context) (*state, []Condition) {
+func (r *runner) compare(ctx context.Context, target string) (*state, []Condition) {
 	cluster := r.c.opts.Cluster
-	repo := repoFor(r.c.opts.Config, r.app.Source.Repo)
+	repo := repoFor(r.c.config(), r.app.Source.Repo)
 	conds := []Condition{}
 
-	commit, err := r.c.opts.Git.Resolve(ctx, repo, r.app.Source.Revision)
+	record, err := r.c.owners.Load(ctx, r.app.Name)
+	if err != nil {
+		return nil, []Condition{{ConditionError, "Cannot reach Nomad", err.Error()}}
+	}
+	r.c.setOwned(r.app.Name, record)
+
+	latest, err := r.c.opts.Git.Resolve(ctx, repo, r.app.Source.Revision)
 	if err != nil {
 		return nil, []Condition{{ConditionError, "Cannot fetch the Git repository", err.Error()}}
 	}
+	commit := latest
+	pinned := false
+	rev := target
+	if rev == "" && record.Pin != nil {
+		rev, pinned = record.Pin.SHA, true
+	}
+	if rev != "" && rev != r.app.Source.Revision && rev != latest.SHA {
+		if commit, err = r.c.opts.Git.Resolve(ctx, repo, rev); err != nil {
+			return nil, []Condition{{ConditionError, "Cannot find the commit to deploy", err.Error()}}
+		}
+	}
+	if pinned {
+		conds = append(conds, Condition{ConditionWarning, "Rolled back to commit " + shortSHA(commit.SHA),
+			fmt.Sprintf("Ward keeps commit %s deployed and does not deploy newer commits. Sync the latest commit (%s) to resume.",
+				shortSHA(commit.SHA), shortSHA(latest.SHA))})
+	}
+
 	resources, err := render.Render(ctx, r.c.opts.Git.Source(repo, commit.SHA), cluster, r.app)
 	if err != nil {
 		return nil, []Condition{{ConditionError, "Cannot render the jobs from Git", err.Error()}}
@@ -422,12 +581,6 @@ func (r *runner) compare(ctx context.Context) (*state, []Condition) {
 			fmt.Sprintf("No file matching %s was found in %q at commit %s.",
 				strings.Join(r.app.Source.Include, ", "), r.app.Source.Path, shortSHA(commit.SHA))})
 	}
-
-	record, err := r.c.owners.Load(ctx, r.app.Name)
-	if err != nil {
-		return nil, []Condition{{ConditionError, "Cannot reach Nomad", err.Error()}}
-	}
-	r.c.setOwned(r.app.Name, record)
 
 	ns := r.app.Destination.Namespace
 	nsExists, err := cluster.NamespaceExists(ctx, ns)
@@ -439,7 +592,10 @@ func (r *runner) compare(ctx context.Context) (*state, []Condition) {
 			fmt.Sprintf("Namespace %q does not exist in Nomad. Create it, or set create_namespace = true in the sync policy.", ns)})
 	}
 
-	st := &state{commit: commit, resources: resources, record: record, nsExists: nsExists, modifyIndex: map[string]uint64{}}
+	st := &state{
+		commit: commit, latest: latest, explicit: target != "", pinned: pinned,
+		resources: resources, record: record, nsExists: nsExists, modifyIndex: map[string]uint64{},
+	}
 	desired := map[string]bool{}
 
 	for i := range resources {
@@ -655,6 +811,7 @@ func (r *runner) checkLive(ctx context.Context) bool {
 		}
 		a.Health = appHealth(a.Resources)
 	})
+	r.observe()
 	return false
 }
 

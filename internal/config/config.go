@@ -15,10 +15,11 @@ import (
 
 // Config is the fully resolved and validated configuration.
 type Config struct {
-	Agent        Agent
-	Cluster      Cluster
-	Repositories []Repository
-	Applications []Application
+	Agent         Agent
+	Cluster       Cluster
+	Repositories  []Repository
+	Applications  []Application
+	Notifications []Notification
 }
 
 // Agent holds the settings of the Ward process itself.
@@ -39,6 +40,11 @@ type Agent struct {
 	StateNamespace string
 	// UI enables the embedded web interface.
 	UI bool
+	// ExternalURL is the address users open Ward at, used for links in
+	// notifications and commit statuses.
+	ExternalURL string
+	// MetricsToken, when set, is required to read /metrics.
+	MetricsToken string
 }
 
 // Cluster describes how to reach the Nomad cluster managed by this agent.
@@ -58,6 +64,84 @@ type Repository struct {
 	Username   string
 	Password   string
 	SSHKeyFile string
+	// CommitStatus, when set, makes Ward report each sync on the commit in
+	// the Git hosting service.
+	CommitStatus *CommitStatus
+}
+
+// Commit status providers.
+const (
+	ProviderGitHub = "github"
+	ProviderGitLab = "gitlab"
+	ProviderGitea  = "gitea"
+)
+
+// CommitStatus configures the statuses Ward posts on synced commits.
+type CommitStatus struct {
+	// Provider is github, gitlab or gitea (also used for Forgejo).
+	Provider string
+	Token    string
+	// APIURL is the base URL of the provider's API.
+	APIURL string
+	// Repository is the repository path on the provider, such as
+	// "acme/deploy".
+	Repository string
+}
+
+// Notification types.
+const (
+	NotifySlack   = "slack"
+	NotifyDiscord = "discord"
+	NotifyWebhook = "webhook"
+)
+
+// Notification events.
+const (
+	EventSyncStarted     = "sync.started"
+	EventSyncSucceeded   = "sync.succeeded"
+	EventSyncFailed      = "sync.failed"
+	EventHealthDegraded  = "health.degraded"
+	EventHealthRecovered = "health.recovered"
+	EventDriftDetected   = "drift.detected"
+)
+
+// Events lists every notification event.
+var Events = []string{EventSyncStarted, EventSyncSucceeded, EventSyncFailed, EventHealthDegraded, EventHealthRecovered, EventDriftDetected}
+
+// DefaultEvents are the events sent when a notification does not list its
+// own.
+var DefaultEvents = []string{EventSyncSucceeded, EventSyncFailed, EventHealthDegraded, EventHealthRecovered}
+
+// Notification sends events to a chat or an HTTP endpoint.
+type Notification struct {
+	Name string
+	// Type is slack, discord or webhook.
+	Type string
+	URL  string
+	// Secret signs the body of generic webhooks (X-Ward-Signature).
+	Secret string
+	Events []string
+	// Applications restricts the notification to some applications. Empty
+	// means every application.
+	Applications []string
+}
+
+// Wants reports whether the notification subscribes to an event of an
+// application.
+func (n Notification) Wants(event, app string) bool {
+	if !contains(n.Events, event) {
+		return false
+	}
+	return len(n.Applications) == 0 || contains(n.Applications, app)
+}
+
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
 }
 
 // Application is a set of Nomad resources rendered from a path of a Git
