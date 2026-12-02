@@ -11,8 +11,10 @@
 # them yourself instead.
 
 namespace "*" {
-  # Read, plan, register and stop jobs; follow their allocations and deployments.
-  capabilities = ["list-jobs", "parse-job", "read-job", "submit-job"]
+  # Read, plan, register and stop jobs; follow their allocations and
+  # deployments; read their logs on the job pages.
+  # Add "alloc-exec" to use the console (it must also be turned on in Ward).
+  capabilities = ["list-jobs", "parse-job", "read-job", "submit-job", "read-logs"]
 
   # Ward records which jobs belong to which application under ward/.
   variables {

@@ -315,6 +315,38 @@ func TestEndToEnd(t *testing.T) {
 		}
 	}
 
+	// 6b. Looking inside the job: allocations, logs, and the console,
+	// which is off by default.
+	var allocs struct {
+		Allocations []struct {
+			ID, Namespace, Status string
+			Tasks                 []struct{ Name string }
+		}
+	}
+	c.must("GET", "/api/v1/applications/web/jobs/default/"+jobID+"/allocations", nil, &allocs)
+	var running string
+	for _, a := range allocs.Allocations {
+		if a.Status == "running" && len(a.Tasks) == 1 && a.Tasks[0].Name == "sleep" {
+			running = a.ID
+		}
+	}
+	if running == "" {
+		t.Fatalf("no running allocation with the sleep task: %+v", allocs)
+	}
+	allocPath := "/api/v1/applications/web/allocations/default/" + running
+	if code, raw := c.call("GET", allocPath+"/logs?task=sleep&type=stderr", nil, nil); code != http.StatusOK {
+		t.Errorf("logs: %d %s", code, raw)
+	}
+	if code, raw := c.call("GET", allocPath+"/stats", nil, nil); code != http.StatusOK {
+		t.Errorf("stats: %d %s", code, raw)
+	}
+	if code, _ := c.call("POST", allocPath+"/exec", map[string]string{"task": "sleep"}, nil); code != http.StatusForbidden {
+		t.Errorf("console while turned off: got %d, want 403", code)
+	}
+	if code, _ := c.call("GET", "/api/v1/applications/web/jobs/default/not-ward-job/allocations", nil, nil); code != http.StatusNotFound {
+		t.Errorf("allocations of a job outside the application: got %d, want 404", code)
+	}
+
 	// 7. Changing settings live: disable auto-sync, then delete the
 	// application and stop its job.
 	var view agent.View

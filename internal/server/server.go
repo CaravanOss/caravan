@@ -62,9 +62,10 @@ type Options struct {
 
 // Server serves the API and the UI.
 type Server struct {
-	opts Options
-	log  *slog.Logger
-	mux  *http.ServeMux
+	opts    Options
+	log     *slog.Logger
+	mux     *http.ServeMux
+	tickets tickets
 }
 
 type staticAuth struct{ token string }
@@ -111,6 +112,9 @@ func New(opts Options) *Server {
 	api.HandleFunc("POST /api/v1/applications/{name}/refresh", s.withCtrl(s.refresh))
 	api.HandleFunc("POST /api/v1/applications/{name}/sync", s.withCtrl(s.sync))
 	api.HandleFunc("POST /api/v1/applications/{name}/jobs/{job}/promote", s.withCtrl(s.promote))
+	s.inspectRoutes(api)
+	// The console WebSocket authenticates with a ticket from the API.
+	s.mux.HandleFunc("GET /api/v1/console", s.console)
 	if opts.Admin != nil {
 		s.configRoutes(api)
 	}
@@ -184,6 +188,7 @@ type statusResponse struct {
 	ExternalURL string `json:"externalUrl,omitempty"`
 	// SetupNeeded is true until the Nomad cluster is configured.
 	SetupNeeded bool `json:"setupNeeded"`
+	Console     bool `json:"console"`
 }
 
 type clusterInfo struct {
@@ -208,6 +213,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		Version: version.Version, Commit: version.Commit, AuthRequired: s.opts.Auth.AuthRequired(),
 		Mode: s.opts.Mode, ExternalURL: s.opts.Agent().ExternalURL,
 		SetupNeeded: s.opts.Configured != nil && !s.opts.Configured(),
+		Console:     s.opts.Agent().Console,
 	}
 	ctrl := s.opts.Controller()
 	if ctrl == nil {

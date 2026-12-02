@@ -45,6 +45,9 @@ type Agent struct {
 	ExternalURL string
 	// MetricsToken, when set, is required to read /metrics.
 	MetricsToken string
+	// Console lets API token holders run commands in the tasks of the
+	// applications' jobs from the web interface (nomad alloc exec).
+	Console bool
 }
 
 // Cluster describes how to reach the Nomad cluster managed by this agent.

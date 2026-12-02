@@ -101,6 +101,7 @@ type runner struct {
 
 	mu     sync.RWMutex
 	status Application
+	specs  map[string]JobSpec // by namespace/job, from the last comparison
 
 	// Owned by the runner goroutine.
 	last          *state
@@ -534,6 +535,7 @@ func (r *runner) refresh(ctx context.Context, target string) *state {
 	})
 	if st != nil {
 		r.last = st
+		r.keepSpecs(st)
 	}
 	r.observe()
 	return st

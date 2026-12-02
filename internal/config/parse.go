@@ -35,6 +35,7 @@ type agentBlock struct {
 	UI             *bool   `hcl:"ui,optional"`
 	ExternalURL    *string `hcl:"external_url,optional"`
 	MetricsToken   *string `hcl:"metrics_token,optional"`
+	Console        *bool   `hcl:"console,optional"`
 }
 
 type clusterBlock struct {
@@ -176,6 +177,7 @@ func build(raw *fileConfig) (*Config, error) {
 		UI:             boolOr(a.UI, true),
 		ExternalURL:    strings.TrimRight(strOr(a.ExternalURL, ""), "/"),
 		MetricsToken:   strOr(a.MetricsToken, ""),
+		Console:        boolOr(a.Console, false),
 	}
 	if u := cfg.Agent.ExternalURL; u != "" {
 		if pu, err := url.Parse(u); err != nil || (pu.Scheme != "http" && pu.Scheme != "https") || pu.Host == "" {

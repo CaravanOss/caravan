@@ -46,6 +46,7 @@ type SettingsDoc struct {
 	StateNamespace string `json:"stateNamespace"`
 	ExternalURL    string `json:"externalUrl"`
 	MetricsToken   string `json:"metricsToken,omitempty"`
+	Console        bool   `json:"console"`
 }
 
 // RepositoryDoc holds the credentials of a Git repository.
@@ -154,6 +155,7 @@ func FromDocument(doc *Document, proc Process, secretsDir string) (*Config, erro
 			StateNamespace: ptr(doc.Settings.StateNamespace),
 			ExternalURL:    ptr(doc.Settings.ExternalURL),
 			MetricsToken:   ptr(doc.Settings.MetricsToken),
+			Console:        &doc.Settings.Console,
 		},
 	}
 
@@ -306,6 +308,7 @@ func ToDocument(cfg *Config) *Document {
 		Settings: SettingsDoc{
 			PollInterval: cfg.Agent.PollInterval.String(), StateNamespace: cfg.Agent.StateNamespace,
 			ExternalURL: cfg.Agent.ExternalURL, WebhookSecret: mark(cfg.Agent.WebhookSecret), MetricsToken: mark(cfg.Agent.MetricsToken),
+			Console: cfg.Agent.Console,
 		},
 		Repositories:  []RepositoryDoc{},
 		Applications:  []ApplicationDoc{},
