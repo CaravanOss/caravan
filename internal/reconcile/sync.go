@@ -176,7 +176,11 @@ func (r *runner) planSteps(st *state, prune, skipped []*item, op *Operation) {
 		if it.live == nil {
 			action = "create"
 		}
-		r.step(op, it.key(), action, Succeeded, fmt.Sprintf("Would %s the job (wave %d, %d change(s)).", action, it.res.Wave, len(it.status.Changes)))
+		msg := fmt.Sprintf("Would create the job (wave %d).", it.res.Wave)
+		if action == "update" {
+			msg = fmt.Sprintf("Would update the job (wave %d, %d change(s)).", it.res.Wave, len(it.status.Changes))
+		}
+		r.step(op, it.key(), action, Succeeded, msg)
 	}
 	for _, it := range prune {
 		r.step(op, it.key(), "delete", Succeeded, "Would stop the job because it was removed from Git.")

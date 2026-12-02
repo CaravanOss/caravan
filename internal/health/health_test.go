@@ -27,6 +27,13 @@ func TestForJob(t *testing.T) {
 	failed.TaskStates = map[string]*api.TaskState{"app": {Events: []*api.TaskEvent{
 		{Type: "Received", DisplayMessage: "Task received by client"},
 		{Type: "Terminated", DisplayMessage: "Exit Code: 137, Exit Message: OOM Killed"},
+		{Type: "Not Restarting", DisplayMessage: "Exceeded allowed attempts 2 in interval 30m0s"},
+	}}}
+
+	restarting := alloc("running")
+	restarting.TaskStates = map[string]*api.TaskState{"server": {State: "pending", Restarts: 3, Events: []*api.TaskEvent{
+		{Type: "Terminated", DisplayMessage: "Exit Code: 1"},
+		{Type: "Restarting", DisplayMessage: "Task restarting in 16s"},
 	}}}
 
 	tests := []struct {
@@ -44,6 +51,16 @@ func TestForJob(t *testing.T) {
 			Job:        job("service", 2),
 			Deployment: &api.Deployment{JobVersion: 1, Status: "running", TaskGroups: map[string]*api.DeploymentState{"web": {DesiredTotal: 2, HealthyAllocs: 1}}},
 		}, Progressing, "1/2"},
+		{"deployment with a restarting task", JobState{
+			Job:         job("service", 1),
+			Allocations: []*api.AllocationListStub{restarting},
+			Deployment:  &api.Deployment{JobVersion: 1, Status: "running", TaskGroups: map[string]*api.DeploymentState{"web": {DesiredTotal: 1}}},
+		}, Progressing, `Task "server" restarted 3 times. Last exit: Exit Code: 1.`},
+		{"deployment with a failed allocation", JobState{
+			Job:         job("service", 1),
+			Allocations: []*api.AllocationListStub{failed},
+			Deployment:  &api.Deployment{JobVersion: 1, Status: "running", TaskGroups: map[string]*api.DeploymentState{"web": {DesiredTotal: 1}}},
+		}, Progressing, "OOM Killed"},
 		{"canary waiting", JobState{
 			Job: job("service", 2),
 			Deployment: &api.Deployment{JobVersion: 1, Status: "running", TaskGroups: map[string]*api.DeploymentState{"web": {

@@ -97,7 +97,7 @@ func ForJob(s JobState) Summary {
 	if job.Version != nil {
 		version = *job.Version
 	}
-	counts, failures := countAllocations(job, s.Allocations, version)
+	counts, failures, restarts := countAllocations(job, s.Allocations, version)
 	sum := Summary{Allocations: counts}
 	if d := s.Deployment; d != nil && d.JobVersion == version {
 		sum.Deployment = summarizeDeployment(d)
@@ -117,6 +117,11 @@ func ForJob(s JobState) Summary {
 		sum.Report = batchHealth(counts, failures)
 	default:
 		sum.Report = serviceHealth(typ, counts, failures, sum.Deployment)
+	}
+	// A task that keeps restarting does not fail the deployment until its
+	// deadline: say why it is not becoming healthy.
+	if sum.Status == Progressing && len(restarts) > 0 {
+		sum.Message += " " + restarts[0]
 	}
 	return sum
 }
@@ -141,7 +146,7 @@ func serviceHealth(typ string, c Allocations, failures []string, d *Deployment) 
 			if d.CanPromote {
 				return Report{Suspended, "Canaries are healthy and waiting to be promoted."}
 			}
-			return Report{Progressing, fmt.Sprintf("Deployment in progress: %d/%d allocations healthy.", d.Healthy, d.DesiredTotal)}
+			return Report{Progressing, failureMessage(fmt.Sprintf("Deployment in progress: %d/%d allocations healthy.", d.Healthy, d.DesiredTotal), failures)}
 		case api.DeploymentStatusPaused, api.DeploymentStatusBlocked:
 			return Report{Suspended, "The deployment is " + d.Status + "."}
 		case api.DeploymentStatusFailed:
@@ -178,7 +183,7 @@ func serviceHealth(typ string, c Allocations, failures []string, d *Deployment) 
 	return Report{Progressing, fmt.Sprintf("%d/%d allocations running.", c.Running, c.Desired)}
 }
 
-func countAllocations(job *api.Job, allocs []*api.AllocationListStub, version uint64) (Allocations, []string) {
+func countAllocations(job *api.Job, allocs []*api.AllocationListStub, version uint64) (Allocations, []string, []string) {
 	var c Allocations
 	for _, tg := range job.TaskGroups {
 		if tg.Count != nil {
@@ -186,13 +191,16 @@ func countAllocations(job *api.Job, allocs []*api.AllocationListStub, version ui
 		}
 	}
 	seen := map[string]bool{}
-	var failures []string
+	var failures, restarts []string
 	for _, a := range allocs {
 		if a.JobVersion != version && a.ClientStatus != "running" {
 			continue
 		}
 		// A failed allocation that was replaced no longer matters.
 		replaced := a.NextAllocation != ""
+		if (a.ClientStatus == "running" || a.ClientStatus == "pending") && a.DesiredStatus == "run" {
+			restarts = appendRestarts(restarts, seen, a)
+		}
 		switch a.ClientStatus {
 		case "running":
 			if a.DesiredStatus == "run" {
@@ -219,7 +227,40 @@ func countAllocations(job *api.Job, allocs []*api.AllocationListStub, version ui
 			}
 		}
 	}
-	return c, failures
+	return c, failures, restarts
+}
+
+// appendRestarts describes the tasks of an allocation that Nomad is
+// restarting, with the reason of the last exit, such as
+// `Task "server" restarted 3 times. Last exit: Exit Code: 1.`
+func appendRestarts(out []string, seen map[string]bool, a *api.AllocationListStub) []string {
+	names := make([]string, 0, len(a.TaskStates))
+	for n := range a.TaskStates {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		ts := a.TaskStates[n]
+		if ts == nil || ts.Restarts == 0 {
+			continue
+		}
+		times := "once"
+		if ts.Restarts > 1 {
+			times = fmt.Sprintf("%d times", ts.Restarts)
+		}
+		line := fmt.Sprintf("Task %q restarted %s.", n, times)
+		for i := len(ts.Events) - 1; i >= 0; i-- {
+			if e := ts.Events[i]; e.Type == api.TaskTerminated && e.DisplayMessage != "" {
+				line = fmt.Sprintf("Task %q restarted %s. Last exit: %s.", n, times, strings.TrimSuffix(e.DisplayMessage, "."))
+				break
+			}
+		}
+		if !seen[line] {
+			seen[line] = true
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 // appendFailure records the last meaningful task event of a failing
@@ -238,7 +279,8 @@ func appendFailure(out []string, seen map[string]bool, a *api.AllocationListStub
 		for i := len(ts.Events) - 1; i >= 0; i-- {
 			e := ts.Events[i]
 			msg := e.DisplayMessage
-			if msg == "" || e.Type == "Received" || e.Type == "Task Setup" {
+			// The exit reason says more than the restart decisions that follow it.
+			if msg == "" || e.Type == "Received" || e.Type == "Task Setup" || e.Type == api.TaskNotRestarting || e.Type == api.TaskRestarting || e.Type == api.TaskKilling {
 				continue
 			}
 			line := fmt.Sprintf("task %q: %s (%s)", n, msg, e.Type)
