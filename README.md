@@ -45,6 +45,9 @@ Ward brings the GitOps model to Nomad:
 | Ordering | Sync waves and `PreSync` / `PostSync` / `SyncFail` hook jobs (for database migrations, smoke tests…) |
 | Health | Per job type (service, batch, system, periodic), deployments, canaries, readable failure reasons |
 | Interfaces | Web UI, `ward` CLI, HTTP API, Git webhooks (GitHub, GitLab, Gitea/Forgejo) |
+| Setup | One container; Nomad, repositories, applications and notifications configured in the web UI, or a configuration file |
+| Feedback | Slack, Discord and webhook notifications, commit statuses, Prometheus metrics |
+| Recovery | Roll back to any earlier commit from the history |
 
 ![Changes](docs/images/changes.png)
 
@@ -64,16 +67,39 @@ Ward brings the GitOps model to Nomad:
 
 ## Quick start
 
-You need [Go](https://go.dev/dl/) 1.26+, [Node.js](https://nodejs.org/) 22+, `git` and a Nomad cluster
-(a local `nomad agent -dev` works).
+Run Ward in a container and configure everything in the browser:
 
 ```sh
-git clone https://github.com/Ward-Oss/ward.git
-cd ward
-make build            # builds the web UI and bin/ward
+docker run -d --name ward -p 8080:8080 -v ward-data:/data ghcr.io/ward-oss/ward:latest
+docker logs ward        # shows the API token, once
 ```
 
-Create a configuration file, `ward.hcl`:
+Open <http://localhost:8080>, paste the token, then follow the three setup steps:
+
+1. **Connect to Nomad**: the address of your cluster and an ACL token. *Test connection*
+   checks that the token can read jobs and Ward's Nomad Variables before saving.
+2. **Add a private repository** (optional): an HTTPS token or an SSH key.
+3. **Create an application**: a repository, a branch, the folder holding your
+   `*.nomad.hcl` files, a namespace and a sync policy.
+
+Ward keeps this configuration in its data volume. Secrets (Nomad token, Git
+credentials, webhook URLs) are encrypted there and never sent back to the browser.
+
+With Docker Compose, [`docker-compose.yml`](docker-compose.yml) does the same:
+
+```sh
+docker compose up -d
+docker compose logs ward
+```
+
+When Nomad runs on the same machine, use `http://host.docker.internal:4646` as its address
+(the Compose file maps that name to the host).
+
+### With a configuration file
+
+To keep Ward's configuration in Git instead (GitOps for the GitOps tool), write a
+`ward.hcl` and pass it with `--config`. The interface then shows the configuration
+read-only.
 
 ```hcl
 cluster "local" {
@@ -93,21 +119,37 @@ application "hello" {
 }
 ```
 
-Start the agent and open <http://127.0.0.1:8080>:
-
 ```sh
-./bin/ward agent --config ward.hcl
-```
-
-Or use the CLI:
-
-```sh
-ward app list
-ward app diff hello
-ward app sync hello --wait
+ward agent --config ward.hcl
 ```
 
 A complete, commented example lives in [`examples/ward.hcl`](examples/ward.hcl).
+To build from source you need Go 1.26+, Node.js 22+ and `git`: `make build` produces `bin/ward`.
+
+### The CLI
+
+```sh
+export WARD_ADDR=http://127.0.0.1:8080 WARD_TOKEN=<token>
+ward app list
+ward app diff hello
+ward app sync hello --wait
+ward app history hello
+ward app rollback hello 3f2a9c1      # deploy an earlier commit again
+```
+
+### Environment variables
+
+| Variable | Default | |
+|---|---|---|
+| `WARD_LISTEN` | `127.0.0.1:8080` (`0.0.0.0:8080` in the image) | Address of the UI and API |
+| `WARD_DATA_DIR` | `.ward` (`/data` in the image) | Git cache and, without a file, the configuration |
+| `WARD_CONFIG` | | Configuration file; `./ward.hcl` is used when present |
+| `WARD_API_TOKEN` | generated | Fixes the API token instead of generating one |
+| `WARD_SECRET_KEY` | generated in the data directory | Key that encrypts stored secrets (32 bytes, base64) |
+| `WARD_LOG_LEVEL`, `WARD_LOG_FORMAT` | `info`, `text` | `debug`…`error`; `text` or `json` |
+
+Lost the token? `ward token reset --data-dir <dir>` prints a new one, or create one
+in *Settings › Agent & security*.
 
 ## Configuration
 
@@ -171,6 +213,8 @@ repository "infra" {
 }
 ```
 
+Everything below can also be set in the web interface, under *Settings*.
+
 ### Agent
 
 ```hcl
@@ -181,7 +225,66 @@ agent {
   api_token       = env("WARD_API_TOKEN")      # required by the UI, CLI and API when set
   webhook_secret  = env("WARD_WEBHOOK_SECRET") # verifies Git webhooks
   state_namespace = "default"                  # where Ward stores its Nomad Variables
+  external_url    = "https://ward.example.com" # links in notifications and commit statuses
+  metrics_token   = env("WARD_METRICS_TOKEN")  # optional bearer token for /metrics
 }
+```
+
+### Notifications
+
+```hcl
+notification "team" {
+  type         = "slack"                  # slack, discord or webhook
+  url          = env("SLACK_WEBHOOK_URL")
+  events       = ["sync.failed", "health.degraded", "health.recovered"]
+  applications = ["payments"]             # all applications when omitted
+}
+```
+
+Events: `sync.started`, `sync.succeeded`, `sync.failed`, `health.degraded`,
+`health.recovered` and `drift.detected` (a job changed in Nomad by hand). By default
+Ward sends the sync results and health changes. A `webhook` notification receives
+each event as JSON; with a `secret`, Ward signs the body with HMAC-SHA256 in the
+`X-Ward-Signature: sha256=<hex>` header.
+
+### Commit statuses
+
+Ward can mark each commit as deploying, deployed or failed in GitHub, GitLab, Gitea or
+Forgejo, under the context `ward/<application>`:
+
+```hcl
+repository "deploy" {
+  url      = "https://github.com/acme/deploy.git"
+  password = env("GITHUB_TOKEN")
+
+  commit_status {
+    token = env("GITHUB_STATUS_TOKEN")   # GitHub: "Commit statuses: write"
+    # provider   = "gitea"               # detected for github.com, gitlab.com and codeberg.org
+    # api_url    = "https://git.example.com/api/v1"
+    # repository = "acme/deploy"         # read from the URL by default
+  }
+}
+```
+
+### Rollback
+
+*History* lists every sync. *Roll back to this commit* deploys an earlier commit again,
+or from the CLI: `ward app rollback <app> <commit>`. The application then stays on that
+commit: auto-sync does not deploy newer commits and self-heal keeps the old one in
+place, until someone syncs the latest commit again (*Deploy the latest commit*).
+
+### Metrics
+
+`/metrics` serves Prometheus metrics: `ward_sync_total`, `ward_sync_duration_seconds`,
+`ward_refresh_duration_seconds`, `ward_refresh_errors_total`, `ward_notifications_total`,
+`ward_app_info` (sync and health status of each application),
+`ward_app_out_of_sync_resources`, `ward_nomad_up` and `ward_build_info`.
+
+```yaml
+scrape_configs:
+  - job_name: ward
+    static_configs: [{ targets: ["ward:8080"] }]
+    # authorization: { credentials: <metrics_token> }
 ```
 
 ### Annotations in job files
@@ -202,7 +305,7 @@ job "migrate" {
 ### Webhooks
 
 Point your Git provider's push webhook to `https://<ward>/api/v1/webhooks/git`
-with the `webhook_secret` as secret. Ward refreshes immediately instead of waiting
+with the `webhook_secret` as secret (*Settings › Agent & security* shows the URL). Ward refreshes immediately instead of waiting
 for the next poll.
 
 ## How it works
@@ -224,6 +327,7 @@ Nomad Variables (Nomad 1.4 or later).
 
 ```sh
 make test     # Go tests (with the race detector)
+make e2e      # end-to-end test against a Nomad agent (see CONTRIBUTING.md)
 make lint     # gofmt, go vet and the TypeScript type check
 make dev      # run the UI with hot reload against an agent on :8080
 ```

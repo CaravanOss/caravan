@@ -34,6 +34,27 @@ nomad agent -dev                               # in another terminal
 ./bin/ward agent --config examples/ward.hcl
 ```
 
+### End-to-end test
+
+`test/e2e` drives a real Ward agent through its HTTP API against a real Nomad: it
+configures the cluster and an application, syncs, rolls back and deletes. It needs a
+**disposable** Nomad dev agent with the `raw_exec` driver; the address goes in
+`WARD_E2E_NOMAD_ADDR` (never `NOMAD_ADDR`, so a real cluster is never used by mistake):
+
+```sh
+nomad agent -dev -config test/e2e/nomad.hcl     # in another terminal
+WARD_E2E_NOMAD_ADDR=http://127.0.0.1:4646 make e2e
+```
+
+CI runs it on every pull request with two Nomad versions.
+
+### Container
+
+```sh
+docker build -t ward:dev .
+docker run --rm -p 8080:8080 -v ward-dev:/data ward:dev
+```
+
 To work on the web UI with hot reload, keep an agent running on port 8080 and run:
 
 ```sh
@@ -45,7 +66,11 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | Path | Contents |
 |---|---|
 | `cmd/ward` | The `ward` binary: agent and CLI |
-| `internal/config` | Configuration file parsing and validation |
+| `internal/config` | Configuration parsing and validation, for the file and for the web UI |
+| `internal/store` | Configuration edited in the web UI, with encrypted secrets, and the API token |
+| `internal/agent` | Runs the controller and applies configuration changes live |
+| `internal/notify` | Slack, Discord and webhook notifications, commit statuses |
+| `internal/metrics` | Prometheus metrics |
 | `internal/gitsrc` | Git fetching (drives the `git` CLI) |
 | `internal/render` | Turns job files into Nomad jobs |
 | `internal/nomadx` | Adapter to the Nomad API |
@@ -55,6 +80,7 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | `internal/server` | HTTP API and UI server |
 | `web/src/pages`, `web/src/components/ward` | Web UI pages and Ward components (React, TypeScript, Tailwind CSS) |
 | `web/src/components/base`, `web/src/styles` | [BoardUI](https://github.com/BoardUI/boardui) components and design tokens |
+| `test/e2e` | End-to-end test against a real Nomad |
 | `docs/design` | Design documents |
 
 ## Guidelines

@@ -22,3 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sync steps, command menu (⌘K), keyboard shortcuts, and settings with light, dark and midnight themes,
   accent colours and a compact density.
 - The health of a deployment in progress shows the last error of its failing allocations.
+- Configuration in the web UI: without a configuration file, the Nomad connection, repositories
+  (HTTPS token or SSH key), applications, notifications and agent settings are edited in *Settings*,
+  tested before saving and applied without restart. Secrets are encrypted at rest (AES-256-GCM)
+  and never returned by the API.
+- A setup checklist on first start; the API token is generated, printed once and rotatable from the UI
+  or with `ward token reset`.
+- Notifications to Slack, Discord and signed webhooks for syncs, health changes and drift.
+- Commit statuses on GitHub, GitLab, Gitea and Forgejo.
+- Rollback to any earlier commit from the history or with `ward app rollback`; the application stays
+  on that commit until the latest one is synced again.
+- Prometheus metrics on `/metrics`, optionally protected by a token.
+- Container image (`ghcr.io/ward-oss/ward`) and Docker Compose file; `WARD_*` environment variables.
+- CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
+  binaries and multi-arch images.
