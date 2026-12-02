@@ -18,9 +18,9 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Check formatting
-        run: test -z "$(gofmt -l cmd internal)" || (gofmt -l cmd internal; exit 1)
+        run: test -z "$(gofmt -l cmd internal test)" || (gofmt -l cmd internal test; exit 1)
       - name: Vet
-        run: go vet ./...
+        run: go vet ./... && go vet -tags e2e ./test/...
       - name: Test
         run: go test -race ./...
 
@@ -39,3 +39,55 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+
+  e2e:
+    name: End-to-end (Nomad ${{ matrix.nomad }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and the newest supported versions.
+        nomad: ["1.9.7", "2.1.1"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install Nomad
+        run: |
+          curl -fsSL -o nomad.zip "https://releases.hashicorp.com/nomad/${{ matrix.nomad }}/nomad_${{ matrix.nomad }}_linux_amd64.zip"
+          curl -fsSL -o SHA256SUMS "https://releases.hashicorp.com/nomad/${{ matrix.nomad }}/nomad_${{ matrix.nomad }}_SHA256SUMS"
+          grep "linux_amd64.zip" SHA256SUMS | sed "s/nomad_.*_linux_amd64.zip/nomad.zip/" | sha256sum -c -
+          unzip -q nomad.zip -d "$RUNNER_TEMP" && rm nomad.zip SHA256SUMS
+      - name: Start a Nomad dev agent
+        run: |
+          "$RUNNER_TEMP/nomad" agent -dev -config test/e2e/nomad.hcl > "$RUNNER_TEMP/nomad.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4646/v1/status/leader && break; sleep 1; done
+      - name: Test
+        env:
+          WARD_E2E_NOMAD_ADDR: http://127.0.0.1:4646
+        run: go test -tags e2e -count=1 -v ./test/e2e/
+      - name: Nomad logs
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/nomad.log"
+
+  docker:
+    name: Container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ward:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name ward -p 8080:8080 ward:ci
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/healthz && break; sleep 1; done
+          docker logs ward 2>&1 | grep -q "Ward created an API token"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/status)" = 401

@@ -1,0 +1,44 @@
+# Release configuration: https://goreleaser.com
+# The web interface must be built first (make web): it is embedded in the
+# binary.
+version: 2
+
+project_name: ward
+
+builds:
+  - main: ./cmd/ward
+    binary: ward
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X github.com/Ward-Oss/ward/internal/version.Version={{ .Tag }}
+      - -X github.com/Ward-Oss/ward/internal/version.Commit={{ .ShortCommit }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - README.md
+      - web/THIRD_PARTY_NOTICES.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  draft: true
+  prerelease: auto

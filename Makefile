@@ -4,7 +4,7 @@ LDFLAGS := -s -w \
 	-X github.com/Ward-Oss/ward/internal/version.Version=$(VERSION) \
 	-X github.com/Ward-Oss/ward/internal/version.Commit=$(COMMIT)
 
-.PHONY: all build web go test lint fmt dev clean
+.PHONY: all build web go test e2e lint fmt dev clean
 
 all: build
 
@@ -24,15 +24,21 @@ go:
 test:
 	go test -race ./...
 
+## e2e: end-to-end test against a disposable Nomad dev agent (WARD_E2E_NOMAD_ADDR)
+e2e:
+	@test -n "$$WARD_E2E_NOMAD_ADDR" || (echo "Start 'nomad agent -dev -config test/e2e/nomad.hcl' and set WARD_E2E_NOMAD_ADDR"; exit 1)
+	go test -tags e2e -count=1 -v ./test/e2e/
+
 ## lint: check formatting, vet and type-check the UI
 lint:
-	@test -z "$$(gofmt -l cmd internal)" || (echo "Run 'make fmt' to format:"; gofmt -l cmd internal; exit 1)
+	@test -z "$$(gofmt -l cmd internal test)" || (echo "Run 'make fmt' to format:"; gofmt -l cmd internal test; exit 1)
 	go vet ./...
+	go vet -tags e2e ./test/...
 	cd web && npm run typecheck
 
 ## fmt: format the Go code
 fmt:
-	gofmt -w cmd internal
+	gofmt -w cmd internal test
 
 ## dev: run the UI with hot reload against an agent on 127.0.0.1:8080
 dev:

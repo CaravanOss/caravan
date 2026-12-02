@@ -1,4 +1,8 @@
-# Runs the Ward agent on Nomad itself.
+# Runs the Ward agent on Nomad itself, configured by a file.
+#
+# To configure Ward in the web interface instead, drop the two templates and the
+# --config argument, and give the task a persistent volume mounted on /data
+# (host volume or CSI): the configuration and its encryption key live there.
 #
 # The configuration is stored in the Nomad Variable "nomad/jobs/ward" (key
 # "config"); the Nomad token Ward uses is read from the key "nomad_token":
