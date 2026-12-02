@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a problem. Please remove any secret (tokens, passwords) from what you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Minimal configuration and job files, and the steps to follow.
+      render: hcl
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Output of the Ward agent, if relevant.
+      render: text
+  - type: input
+    id: ward-version
+    attributes:
+      label: Ward version
+      description: Output of `ward version`.
+    validations:
+      required: true
+  - type: input
+    id: nomad-version
+    attributes:
+      label: Nomad version
+    validations:
+      required: true

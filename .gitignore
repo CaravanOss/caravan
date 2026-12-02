@@ -1,0 +1,22 @@
+# Build output
+/bin/
+/dist/
+/internal/ui/dist/*
+!/internal/ui/dist/.gitkeep
+
+# Local agent data
+.ward/
+
+# Dependencies
+node_modules/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local configuration and secrets
+/ward.hcl
+*.local.hcl
+.env

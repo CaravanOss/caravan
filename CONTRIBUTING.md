@@ -1,0 +1,82 @@
+# Contributing to Ward
+
+Thank you for your interest in Ward! Bug reports, ideas, documentation and code
+are all welcome.
+
+By participating, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Ways to contribute
+
+- **Report a bug** or **suggest a feature** with a [GitHub issue](https://github.com/Ward-Oss/ward/issues/new/choose).
+  Please search existing issues first.
+- **Report a security problem** privately, as described in [SECURITY.md](SECURITY.md). Never in a public issue.
+- **Improve the documentation**: small fixes can go straight to a pull request.
+- **Write code**: for anything larger than a small fix, open an issue first so we can
+  agree on the approach before you spend time on it.
+
+## Development setup
+
+Requirements: Go 1.26+, Node.js 22+, `git`, and [Nomad](https://developer.hashicorp.com/nomad/install)
+for end-to-end testing.
+
+```sh
+git clone https://github.com/Ward-Oss/ward.git
+cd ward
+make build   # web UI + bin/ward
+make test    # Go tests with the race detector
+make lint    # formatting, go vet and TypeScript checks
+```
+
+To try your changes against a real cluster:
+
+```sh
+nomad agent -dev                               # in another terminal
+./bin/ward agent --config examples/ward.hcl
+```
+
+To work on the web UI with hot reload, keep an agent running on port 8080 and run:
+
+```sh
+make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
+```
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `cmd/ward` | The `ward` binary: agent and CLI |
+| `internal/config` | Configuration file parsing and validation |
+| `internal/gitsrc` | Git fetching (drives the `git` CLI) |
+| `internal/render` | Turns job files into Nomad jobs |
+| `internal/nomadx` | Adapter to the Nomad API |
+| `internal/diff`, `internal/health` | Plan diffs and health assessment |
+| `internal/ownership` | Records which jobs belong to which application |
+| `internal/reconcile` | The reconciliation loop and syncs |
+| `internal/server` | HTTP API and UI server |
+| `web/` | Web UI (React, TypeScript, Tailwind CSS) |
+| `docs/design` | Design documents |
+
+## Guidelines
+
+- **Keep changes focused.** One pull request should do one thing.
+- **Add tests** for new behavior and bug fixes. The reconciliation logic is tested with an
+  in-memory Nomad (`internal/reconcile/fake_test.go`).
+- **Write for users.** Error messages and UI text should say what happened and what to do next,
+  in plain words.
+- **Do not import the main `github.com/hashicorp/nomad` module.** Only `github.com/hashicorp/nomad/api`
+  (MPL-2.0) may be used; the main module is not under an open-source license compatible with Ward.
+- Go code is formatted with `gofmt`. The UI is type-checked with `tsc`.
+
+## Commits and pull requests
+
+- Write commit messages in the imperative mood, following [Conventional Commits](https://www.conventionalcommits.org/)
+  when it fits: `fix(sync): retry the plan after a check-and-set conflict`.
+- Sign off your commits to certify the [Developer Certificate of Origin](https://developercertificate.org/):
+  `git commit -s`. This adds a `Signed-off-by` line with your name and email.
+- Make sure `make test lint` passes, then open a pull request and fill in the template.
+- A maintainer will review your pull request. Please be patient and responsive to feedback.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the
+[Apache License 2.0](LICENSE).
