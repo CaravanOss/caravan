@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.png" alt="Caravan" width="280">
+</p>
+
 # Caravan
 
 **GitOps continuous delivery for [HashiCorp Nomad](https://www.nomadproject.io/).**
