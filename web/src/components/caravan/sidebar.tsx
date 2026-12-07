@@ -200,7 +200,7 @@ function ConnectionCard({ collapsed }: { collapsed: boolean }) {
         <span className="whitespace-nowrap text-caption-1-medium text-text-primary">{text}</span>
         {status.data && (
           <span className="whitespace-nowrap text-caption-2-medium text-text-tertiary">
-            {setup ? "Set it up in Settings" : status.data.cluster.address.replace(/^https?:\/\//, "")} · Ward {status.data.version}
+            {setup ? "Set it up in Settings" : status.data.cluster.address.replace(/^https?:\/\//, "")} · Caravan {status.data.version}
           </span>
         )}
       </Collapsible>
@@ -240,7 +240,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
           <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
             <Logo className={collapsed ? "size-8" : undefined} />
             <Collapsible collapsed={collapsed} className="flex-col items-start">
-              <span className="whitespace-nowrap text-body-semibold leading-tight text-text-primary">Ward</span>
+              <span className="whitespace-nowrap text-body-semibold leading-tight text-text-primary">Caravan</span>
               <span className="whitespace-nowrap text-caption-2-medium text-text-tertiary">GitOps for Nomad</span>
             </Collapsible>
           </Link>
@@ -333,7 +333,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
         <ThemeSwitch collapsed={collapsed} />
         <nav aria-label="Secondary" className="flex flex-col gap-0.5">
           <NavItem icon={RiSettings4Line} label="Settings" to="/settings/nomad" selected={path.startsWith("/settings")} collapsed={collapsed} shortcut="G S" />
-          <NavItem icon={RiBookOpenLine} label="Documentation" to="https://github.com/Ward-Oss/ward#readme" external collapsed={collapsed} />
+          <NavItem icon={RiBookOpenLine} label="Documentation" to="https://github.com/CaravanOss/caravan#readme" external collapsed={collapsed} />
         </nav>
         <ConnectionCard collapsed={collapsed} />
       </div>

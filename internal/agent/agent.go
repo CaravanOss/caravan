@@ -1,4 +1,4 @@
-// Package agent runs Ward: the reconciliation controller, the notifier and
+// Package agent runs Caravan: the reconciliation controller, the notifier and
 // the configuration they share.
 //
 // The configuration comes either from a file (read-only while the agent
@@ -20,13 +20,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/gitsrc"
-	"github.com/Ward-Oss/ward/internal/metrics"
-	"github.com/Ward-Oss/ward/internal/nomadx"
-	"github.com/Ward-Oss/ward/internal/notify"
-	"github.com/Ward-Oss/ward/internal/reconcile"
-	"github.com/Ward-Oss/ward/internal/store"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/gitsrc"
+	"github.com/CaravanOss/caravan/internal/metrics"
+	"github.com/CaravanOss/caravan/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/notify"
+	"github.com/CaravanOss/caravan/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/store"
 )
 
 // Configuration modes.
@@ -49,7 +49,7 @@ type ValidationError struct{ Err error }
 func (e *ValidationError) Error() string { return e.Err.Error() }
 func (e *ValidationError) Unwrap() error { return e.Err }
 
-// Agent is a running Ward agent.
+// Agent is a running Caravan agent.
 type Agent struct {
 	log      *slog.Logger
 	mode     string
@@ -79,9 +79,9 @@ type Options struct {
 	// they are the only source.
 	Listen  string
 	DataDir string
-	// APIToken (WARD_API_TOKEN) fixes the API token in UI mode.
+	// APIToken (CARAVAN_API_TOKEN) fixes the API token in UI mode.
 	APIToken string
-	// SecretKey (WARD_SECRET_KEY) encrypts secrets in UI mode.
+	// SecretKey (CARAVAN_SECRET_KEY) encrypts secrets in UI mode.
 	SecretKey string
 	Logger    *slog.Logger
 }
@@ -189,7 +189,7 @@ func (a *Agent) Run(ctx context.Context) {
 	}
 }
 
-// Configured reports whether Ward knows which Nomad cluster to manage. A new
+// Configured reports whether Caravan knows which Nomad cluster to manage. A new
 // agent configured in the web interface waits for an address instead of
 // trying the default one.
 func (a *Agent) Configured() bool {
@@ -438,7 +438,7 @@ func (a *Agent) PutApplication(name string, app config.ApplicationDoc) error {
 }
 
 // DeleteApplication removes an application. Its jobs keep running unless
-// stopJobs is set; either way, they are no longer owned by Ward.
+// stopJobs is set; either way, they are no longer owned by Caravan.
 func (a *Agent) DeleteApplication(ctx context.Context, name string, stopJobs bool) error {
 	ctrl := a.Controller()
 	if ctrl != nil {
@@ -461,7 +461,7 @@ func (a *Agent) DeleteApplication(ctx context.Context, name string, stopJobs boo
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	if err := ctrl.Release(ctx, name, stopJobs); err != nil {
-		return fmt.Errorf("the application was deleted, but Ward could not release its jobs: %w", err)
+		return fmt.Errorf("the application was deleted, but Caravan could not release its jobs: %w", err)
 	}
 	return nil
 }
@@ -508,7 +508,7 @@ func (a *Agent) RotateToken() (string, error) {
 }
 
 // TestCluster checks a Nomad connection before it is saved: the address,
-// the token, and the access to Nomad Variables Ward needs.
+// the token, and the access to Nomad Variables Caravan needs.
 func (a *Agent) TestCluster(ctx context.Context, c config.ClusterDoc, stateNamespace string) (nomadx.Info, error) {
 	cur := a.currentDoc()
 	keep(&c.Token, cur.Cluster.Token)
@@ -534,17 +534,17 @@ func (a *Agent) TestCluster(ctx context.Context, c config.ClusterDoc, stateNames
 	if stateNamespace == "" {
 		stateNamespace = a.Config().Agent.StateNamespace
 	}
-	reached := "Ward reached Nomad"
+	reached := "Caravan reached Nomad"
 	if info.Version != "" {
 		reached += " " + info.Version
 	}
 	// Nomad filters a list the token may not read instead of refusing it:
 	// reading a path that does not exist tells 404 (allowed) from 403.
-	if _, err := cluster.ReadVariable(ctx, stateNamespace, "ward/apps/ward-access-check"); err != nil && !errors.Is(err, nomadx.ErrNotFound) {
-		return info, fmt.Errorf("%s, but the token cannot read the Nomad Variables under ward/ in namespace %q, where Ward records which jobs it manages (%v). Give the token the ACL policy of deploy/nomad/ward.policy.hcl",
+	if _, err := cluster.ReadVariable(ctx, stateNamespace, "caravan/apps/caravan-access-check"); err != nil && !errors.Is(err, nomadx.ErrNotFound) {
+		return info, fmt.Errorf("%s, but the token cannot read the Nomad Variables under caravan/ in namespace %q, where Caravan records which jobs it manages (%v). Give the token the ACL policy of deploy/nomad/caravan.policy.hcl",
 			reached, stateNamespace, err)
 	}
-	if _, err := cluster.ListVariables(ctx, stateNamespace, "ward/"); err != nil {
+	if _, err := cluster.ListVariables(ctx, stateNamespace, "caravan/"); err != nil {
 		return info, fmt.Errorf("%s, but cannot list Nomad Variables in namespace %q, where it records which jobs it manages: %w",
 			reached, stateNamespace, err)
 	}

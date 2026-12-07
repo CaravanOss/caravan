@@ -6,9 +6,9 @@ import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { FormFooter, FormSection, KeyValueInput, ListInput, ReadOnlyNotice, TestResult, ToggleRow, errorMessage, useConfig, useConfigChange } from "@/components/ward/form";
-import { PageBody, TopBar } from "@/components/ward/layout";
-import { Code, Notice, PageLoading } from "@/components/ward/ui";
+import { FormFooter, FormSection, KeyValueInput, ListInput, ReadOnlyNotice, TestResult, ToggleRow, errorMessage, useConfig, useConfigChange } from "@/components/caravan/form";
+import { PageBody, TopBar } from "@/components/caravan/layout";
+import { Code, Notice, PageLoading } from "@/components/caravan/ui";
 import { configApi, type ApplicationDoc, type ConfigView } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { Link, useRouter } from "@/lib/router";
@@ -122,7 +122,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
             value={a.name}
             onChange={(v) => set("name", v.trim().toLowerCase())}
             placeholder="payments-api"
-            hint={existing ? "The name cannot change: it identifies the jobs Ward manages." : "Lowercase letters, digits and dashes."}
+            hint={existing ? "The name cannot change: it identifies the jobs Caravan manages." : "Lowercase letters, digits and dashes."}
             isDisabled={!!existing || readOnly}
             autoFocus={!existing}
           />
@@ -134,7 +134,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
         title="Source"
         description={
           <>
-            Ward reads every <Code>*.nomad.hcl</Code> file of the folder at the latest commit of the revision.
+            Caravan reads every <Code>*.nomad.hcl</Code> file of the folder at the latest commit of the revision.
           </>
         }
       >
@@ -217,7 +217,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
         />
         {test.data && (
           <TestResult ok>
-            Ward can read the repository: the revision is at commit <Code>{shortSha(test.data.sha)}</Code> {test.data.message && <>“{test.data.message}”</>}.
+            Caravan can read the repository: the revision is at commit <Code>{shortSha(test.data.sha)}</Code> {test.data.message && <>“{test.data.message}”</>}.
           </TestResult>
         )}
         {test.error && <TestResult ok={false}>{errorMessage(test.error)}</TestResult>}
@@ -241,7 +241,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
         />
       </FormSection>
 
-      <FormSection title="Sync policy" description="Without auto-sync, Ward shows the changes and waits for someone to click Sync.">
+      <FormSection title="Sync policy" description="Without auto-sync, Caravan shows the changes and waits for someone to click Sync.">
         <ToggleRow
           label="Auto-sync"
           description="Deploy every new commit automatically."
@@ -317,7 +317,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
       </FormSection>
 
       {existing && !readOnly && (
-        <FormSection title="Delete" description="Ward stops managing the application.">
+        <FormSection title="Delete" description="Caravan stops managing the application.">
           <div>
             <Button variant="secondary" size="small" leadingIcon={RiDeleteBinLine} onClick={() => setDeleting(true)} className="text-error">
               Delete this application…
@@ -350,12 +350,12 @@ function DeleteDialog({ name, onClose }: { name: string; onClose: () => void }) 
   );
   return (
     <Modal isOpen onOpenChange={(o) => !o && onClose()} size="sm" aria-label={`Delete ${name}`}>
-      <ModalHeader icon={RiDeleteBinLine} title={`Delete ${name}?`} description="Ward forgets this application, its settings and its sync history." />
+      <ModalHeader icon={RiDeleteBinLine} title={`Delete ${name}?`} description="Caravan forgets this application, its settings and its sync history." />
       <ModalBody>
         <Checkbox isSelected={stopJobs} onChange={setStopJobs} className="items-start">
           <span className="flex flex-col">
             <span className="text-body-2-medium text-text-primary">Also stop its jobs in Nomad</span>
-            <span className="text-body-2-regular text-text-secondary">Otherwise they keep running, no longer managed by Ward.</span>
+            <span className="text-body-2-regular text-text-secondary">Otherwise they keep running, no longer managed by Caravan.</span>
           </span>
         </Checkbox>
         {stopJobs && (

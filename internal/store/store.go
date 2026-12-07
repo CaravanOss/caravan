@@ -2,7 +2,7 @@
 //
 // The configuration is a JSON file in the data directory. Secrets (tokens,
 // passwords, SSH keys, webhook URLs) are encrypted with AES-256-GCM. The key
-// comes from WARD_SECRET_KEY, or is generated once and kept next to the
+// comes from CARAVAN_SECRET_KEY, or is generated once and kept next to the
 // configuration with owner-only permissions.
 package store
 
@@ -22,7 +22,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/CaravanOss/caravan/internal/config"
 )
 
 const (
@@ -72,7 +72,7 @@ func Open(dir, secretKey string) (*Store, error) {
 		}
 		for _, p := range s.doc.Secrets() {
 			if *p, err = s.decrypt(*p); err != nil {
-				return nil, fmt.Errorf("%s: %w (was WARD_SECRET_KEY changed?)", configFile, err)
+				return nil, fmt.Errorf("%s: %w (was CARAVAN_SECRET_KEY changed?)", configFile, err)
 			}
 		}
 	}
@@ -192,7 +192,7 @@ type Tokens struct {
 
 	mu   sync.RWMutex
 	hash []byte
-	// fixed is set when the token comes from WARD_API_TOKEN: it cannot be
+	// fixed is set when the token comes from CARAVAN_API_TOKEN: it cannot be
 	// changed from the interface.
 	fixed bool
 }
@@ -244,13 +244,13 @@ func (t *Tokens) Check(token string) bool {
 // It is the only time the token is visible.
 func (t *Tokens) Rotate() (string, error) {
 	if t.fixed {
-		return "", errors.New("the API token is set by WARD_API_TOKEN and cannot be changed here")
+		return "", errors.New("the API token is set by CARAVAN_API_TOKEN and cannot be changed here")
 	}
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
-	token := "ward_" + base64.RawURLEncoding.EncodeToString(b)
+	token := "caravan_" + base64.RawURLEncoding.EncodeToString(b)
 	sum := sha256.Sum256([]byte(token))
 	if err := writeFile(filepath.Join(t.dir, tokenFile), []byte(hex.EncodeToString(sum[:])+"\n")); err != nil {
 		return "", err

@@ -9,10 +9,10 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/health"
-	"github.com/Ward-Oss/ward/internal/nomadx"
-	"github.com/Ward-Oss/ward/internal/ownership"
-	"github.com/Ward-Oss/ward/internal/render"
+	"github.com/CaravanOss/caravan/internal/health"
+	"github.com/CaravanOss/caravan/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/ownership"
+	"github.com/CaravanOss/caravan/internal/render"
 )
 
 // sync applies the desired state computed by the last refresh.
@@ -166,7 +166,7 @@ func (r *runner) preflight(ctx context.Context, st *state, req SyncRequest) erro
 		}
 		automated := req.InitiatedBy == "automated" || req.InitiatedBy == "self-heal" || req.InitiatedBy == "automated (retry)"
 		if automated && it.live != nil && !it.owned && !r.app.SyncPolicy.AdoptExisting && it.res.Hook == render.HookNone {
-			return fmt.Errorf("job %q already exists and is not managed by Ward; sync manually to take it over", it.status.Name)
+			return fmt.Errorf("job %q already exists and is not managed by Caravan; sync manually to take it over", it.status.Name)
 		}
 	}
 	return nil
@@ -207,7 +207,7 @@ func (r *runner) apply(ctx context.Context, st *state, it *item, op *Operation) 
 	cluster := r.c.opts.Cluster
 	res := it.res
 
-	// Record ownership first: if Ward stops right after registering, the job
+	// Record ownership first: if Caravan stops right after registering, the job
 	// is still known to belong to this application.
 	st.record.Set(ownership.Resource{Namespace: res.Namespace(), ID: res.ID(), Prune: res.Prune})
 	if err := r.c.owners.Save(ctx, st.record); err != nil {

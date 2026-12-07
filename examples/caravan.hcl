@@ -1,44 +1,44 @@
-# Example Ward configuration.
+# Example Caravan configuration.
 #
-#   ward agent --config examples/ward.hcl
+#   caravan agent --config examples/caravan.hcl
 #
 # Secrets are read from the environment with env("NAME") so they never need to
 # be written in this file.
 
 agent {
   listen        = "127.0.0.1:9090"
-  data_dir      = ".ward"
+  data_dir      = ".caravan"
   poll_interval = "3m"
 
   # Uncomment to require a token for the UI, the CLI and the API.
-  # api_token = env("WARD_API_TOKEN")
+  # api_token = env("CARAVAN_API_TOKEN")
 
   # Uncomment to verify Git webhooks (POST /api/v1/webhooks/git).
-  # webhook_secret = env("WARD_WEBHOOK_SECRET")
+  # webhook_secret = env("CARAVAN_WEBHOOK_SECRET")
 
   # Address of the UI, used for links in notifications and commit statuses.
-  # external_url = "https://ward.example.com"
+  # external_url = "https://caravan.example.com"
 
   # Uncomment to require a bearer token on /metrics.
-  # metrics_token = env("WARD_METRICS_TOKEN")
+  # metrics_token = env("CARAVAN_METRICS_TOKEN")
 }
 
 # The Nomad cluster managed by this agent. Unset values fall back to the
 # standard NOMAD_ADDR, NOMAD_TOKEN, NOMAD_REGION... environment variables.
 cluster "local" {
   address = "http://127.0.0.1:4646"
-  # token = env("NOMAD_TOKEN")       # see deploy/nomad/ward.policy.hcl
+  # token = env("NOMAD_TOKEN")       # see deploy/nomad/caravan.policy.hcl
 
   # With TLS: the CA that signed Nomad's certificate, and the name to check
   # when the address is not listed in that certificate.
-  # ca_cert         = "/etc/ward/nomad-ca.pem"
+  # ca_cert         = "/etc/caravan/nomad-ca.pem"
   # tls_server_name = "server.global.nomad"
 }
 
 # Credentials for private repositories, matched by URL.
 # repository "deploy" {
 #   url      = "https://github.com/acme/deploy.git"
-#   username = "ward"
+#   username = "caravan"
 #   password = env("GITHUB_TOKEN")
 #
 #   # Show each sync as a status on the commit (GitHub, GitLab, Gitea, Forgejo).
@@ -57,7 +57,7 @@ cluster "local" {
 # Deploys examples/apps/hello from this repository.
 application "hello" {
   source {
-    repo      = "https://github.com/Ward-Oss/ward.git"
+    repo      = "https://github.com/CaravanOss/caravan.git"
     revision  = "main"
     path      = "examples/apps/hello"
     var_files = ["envs/dev.vars.hcl"]

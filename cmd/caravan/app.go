@@ -12,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Ward-Oss/ward/internal/client"
-	"github.com/Ward-Oss/ward/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/client"
+	"github.com/CaravanOss/caravan/internal/reconcile"
 )
 
 func newAppCmd(g *globalFlags) *cobra.Command {
@@ -131,9 +131,9 @@ func appSyncCmd(c clientFn) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "sync <application>",
 		Short: "Apply the Git state of an application to Nomad",
-		Example: `  ward app sync payments-api
-  ward app sync payments-api --dry-run
-  ward app sync payments-api --prune --wait`,
+		Example: `  caravan app sync payments-api
+  caravan app sync payments-api --dry-run
+  caravan app sync payments-api --prune --wait`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runSync(cmd, c(), args[0], req, wait, timeout)
@@ -186,10 +186,10 @@ func appRollbackCmd(c clientFn) *cobra.Command {
 		Use:   "rollback <application> <commit>",
 		Short: "Deploy an older commit and stay on it",
 		Long: `Deploy an older commit of the application and keep it deployed: automatic
-syncs do not deploy newer commits until you run "ward app sync" again.
-"ward app history" lists the commits that were deployed.`,
-		Example: `  ward app history payments-api
-  ward app rollback payments-api 3f2a9c1`,
+syncs do not deploy newer commits until you run "caravan app sync" again.
+"caravan app history" lists the commits that were deployed.`,
+		Example: `  caravan app history payments-api
+  caravan app rollback payments-api 3f2a9c1`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			req := reconcile.SyncRequest{Revision: args[1], DryRun: dryRun}
@@ -245,8 +245,8 @@ func appWaitCmd(c clientFn) *cobra.Command {
 		Short: "Wait until an application is synced and/or healthy",
 		Long: `Wait until an application is synced and/or healthy. Useful in CI:
 
-  ward app sync payments-api
-  ward app wait payments-api --synced --healthy --timeout 10m`,
+  caravan app sync payments-api
+  caravan app wait payments-api --synced --healthy --timeout 10m`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !healthy && !synced {

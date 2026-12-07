@@ -1,13 +1,13 @@
-# Contributing to Ward
+# Contributing to Caravan
 
-Thank you for your interest in Ward! Bug reports, ideas, documentation and code
+Thank you for your interest in Caravan! Bug reports, ideas, documentation and code
 are all welcome.
 
 By participating, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to contribute
 
-- **Report a bug** or **suggest a feature** with a [GitHub issue](https://github.com/Ward-Oss/ward/issues/new/choose).
+- **Report a bug** or **suggest a feature** with a [GitHub issue](https://github.com/CaravanOss/caravan/issues/new/choose).
   Please search existing issues first.
 - **Report a security problem** privately, as described in [SECURITY.md](SECURITY.md). Never in a public issue.
 - **Improve the documentation**: small fixes can go straight to a pull request.
@@ -20,9 +20,9 @@ Requirements: Go 1.26+, Node.js 22+, `git`, and [Nomad](https://developer.hashic
 for end-to-end testing.
 
 ```sh
-git clone https://github.com/Ward-Oss/ward.git
-cd ward
-make build   # web UI + bin/ward
+git clone https://github.com/CaravanOss/caravan.git
+cd caravan
+make build   # web UI + bin/caravan
 make test    # Go tests with the race detector
 make lint    # formatting, go vet and TypeScript checks
 ```
@@ -31,32 +31,32 @@ To try your changes against a real cluster:
 
 ```sh
 nomad agent -dev                               # in another terminal
-./bin/ward agent --config examples/ward.hcl
+./bin/caravan agent --config examples/caravan.hcl
 ```
 
 ### End-to-end test
 
-`test/e2e` drives a real Ward agent through its HTTP API against a real Nomad: it
+`test/e2e` drives a real Caravan agent through its HTTP API against a real Nomad: it
 configures the cluster and an application, syncs, rolls back and deletes. It needs a
 **disposable** Nomad dev agent with the `raw_exec` driver; the address goes in
-`WARD_E2E_NOMAD_ADDR` (never `NOMAD_ADDR`, so a real cluster is never used by mistake):
+`CARAVAN_E2E_NOMAD_ADDR` (never `NOMAD_ADDR`, so a real cluster is never used by mistake):
 
 ```sh
 nomad agent -dev -config test/e2e/nomad.hcl     # in another terminal
-WARD_E2E_NOMAD_ADDR=http://127.0.0.1:4646 make e2e
+CARAVAN_E2E_NOMAD_ADDR=http://127.0.0.1:4646 make e2e
 ```
 
-With ACLs enabled, also set `WARD_E2E_NOMAD_TOKEN` (a token with
-`deploy/nomad/ward.policy.hcl`, to check that the policy is enough) and
-`WARD_E2E_NOMAD_MANAGEMENT_TOKEN`.
+With ACLs enabled, also set `CARAVAN_E2E_NOMAD_TOKEN` (a token with
+`deploy/nomad/caravan.policy.hcl`, to check that the policy is enough) and
+`CARAVAN_E2E_NOMAD_MANAGEMENT_TOKEN`.
 
 CI runs it on every pull request with two Nomad versions.
 
 ### Container
 
 ```sh
-docker build -t ward:dev .
-docker run --rm -p 9090:9090 -v ward-dev:/data ward:dev
+docker build -t caravan:dev .
+docker run --rm -p 9090:9090 -v caravan-dev:/data caravan:dev
 ```
 
 To work on the web UI with hot reload, keep an agent running on port 9090 and run:
@@ -69,7 +69,7 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 
 | Path | Contents |
 |---|---|
-| `cmd/ward` | The `ward` binary: agent and CLI |
+| `cmd/caravan` | The `caravan` binary: agent and CLI |
 | `internal/config` | Configuration parsing and validation, for the file and for the web UI |
 | `internal/store` | Configuration edited in the web UI, with encrypted secrets, and the API token |
 | `internal/agent` | Runs the controller and applies configuration changes live |
@@ -82,7 +82,7 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | `internal/ownership` | Records which jobs belong to which application |
 | `internal/reconcile` | The reconciliation loop and syncs |
 | `internal/server` | HTTP API and UI server |
-| `web/src/pages`, `web/src/components/ward` | Web UI pages and Ward components (React, TypeScript, Tailwind CSS) |
+| `web/src/pages`, `web/src/components/caravan` | Web UI pages and Caravan components (React, TypeScript, Tailwind CSS) |
 | `web/src/components/base`, `web/src/styles` | [BoardUI](https://github.com/BoardUI/boardui) components and design tokens |
 | `test/e2e` | End-to-end test against a real Nomad |
 | `docs/design` | Design documents |
@@ -95,7 +95,7 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 - **Write for users.** Error messages and UI text should say what happened and what to do next,
   in plain words.
 - **Do not import the main `github.com/hashicorp/nomad` module.** Only `github.com/hashicorp/nomad/api`
-  (MPL-2.0) may be used; the main module is not under an open-source license compatible with Ward.
+  (MPL-2.0) may be used; the main module is not under an open-source license compatible with Caravan.
 - Go code is formatted with `gofmt`. The UI is type-checked with `tsc`.
 - In the UI, use the design tokens (`text-text-secondary`, `bg-background-full`, `border-separator-border`,
   `text-ok`, `text-error`…) rather than raw colours, so every theme keeps working. Each status shows an

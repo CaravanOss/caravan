@@ -5,7 +5,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { toast } from "@/components/base/toast/toast";
-import { Code, Notice, Time } from "@/components/ward/ui";
+import { Code, Notice, Time } from "@/components/caravan/ui";
 import { api, type Application, type Commit } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 
@@ -29,7 +29,7 @@ export function RollbackDialog({ app, commit, onClose }: { app: Application; com
         title={`Roll back ${app.name}?`}
         description={
           <>
-            Ward will deploy the jobs of commit <Code>{shortSha(commit.sha)}</Code> to the{" "}
+            Caravan will deploy the jobs of commit <Code>{shortSha(commit.sha)}</Code> to the{" "}
             <strong className="text-text-primary">{app.destination.namespace}</strong> namespace.
           </>
         }

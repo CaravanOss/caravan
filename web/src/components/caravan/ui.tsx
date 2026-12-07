@@ -1,4 +1,4 @@
-// Small building blocks shared by the Ward pages, on top of BoardUI.
+// Small building blocks shared by the Caravan pages, on top of BoardUI.
 import { RiAlertLine, RiCheckboxCircleLine, RiCloseCircleLine, RiInformationLine } from "@remixicon/react";
 import type { ComponentType, ReactNode } from "react";
 import { Skeleton } from "@/components/base/skeleton/skeleton";

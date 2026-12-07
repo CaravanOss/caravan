@@ -5,7 +5,7 @@
 !/internal/ui/dist/.gitkeep
 
 # Local agent data
-.ward/
+.caravan/
 
 # Dependencies
 node_modules/
@@ -17,7 +17,7 @@ node_modules/
 .DS_Store
 
 # Local configuration and secrets
-/ward.hcl
+/caravan.hcl
 *.local.hcl
 .env
 

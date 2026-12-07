@@ -20,23 +20,23 @@ ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 ARG COMMIT=unknown
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
-    -ldflags "-s -w -X github.com/Ward-Oss/ward/internal/version.Version=${VERSION} -X github.com/Ward-Oss/ward/internal/version.Commit=${COMMIT}" \
-    -o /ward ./cmd/ward
+    -ldflags "-s -w -X github.com/CaravanOss/caravan/internal/version.Version=${VERSION} -X github.com/CaravanOss/caravan/internal/version.Commit=${COMMIT}" \
+    -o /caravan ./cmd/caravan
 
 FROM alpine:3.22
 RUN apk add --no-cache git openssh-client ca-certificates \
-    && adduser -D -u 10001 ward \
-    && mkdir /data && chown ward:ward /data
-COPY --from=build /ward /usr/local/bin/ward
-USER ward
-WORKDIR /home/ward
-# Without WARD_CONFIG, Ward is configured in its web interface and keeps
+    && adduser -D -u 10001 caravan \
+    && mkdir /data && chown caravan:caravan /data
+COPY --from=build /caravan /usr/local/bin/caravan
+USER caravan
+WORKDIR /home/caravan
+# Without CARAVAN_CONFIG, Caravan is configured in its web interface and keeps
 # its configuration, encrypted secrets and Git mirrors in /data.
-ENV WARD_LISTEN=0.0.0.0:9090 \
-    WARD_DATA_DIR=/data
+ENV CARAVAN_LISTEN=0.0.0.0:9090 \
+    CARAVAN_DATA_DIR=/data
 VOLUME /data
 EXPOSE 9090
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
     CMD wget -q -O /dev/null http://127.0.0.1:9090/healthz || exit 1
-ENTRYPOINT ["ward"]
+ENTRYPOINT ["caravan"]
 CMD ["agent"]

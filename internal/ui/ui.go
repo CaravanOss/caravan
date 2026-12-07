@@ -12,10 +12,10 @@ import (
 //go:embed all:dist
 var dist embed.FS
 
-const placeholder = `<!doctype html><html><head><meta charset="utf-8"><title>Ward</title></head>
+const placeholder = `<!doctype html><html><head><meta charset="utf-8"><title>Caravan</title></head>
 <body style="font-family:system-ui;max-width:40rem;margin:4rem auto;line-height:1.5">
-<h1>Ward</h1><p>The web interface was not included in this build.
-Run <code>make build</code> to build it, or use the <code>ward</code> CLI.</p></body></html>`
+<h1>Caravan</h1><p>The web interface was not included in this build.
+Run <code>make build</code> to build it, or use the <code>caravan</code> CLI.</p></body></html>`
 
 // Handler serves the web interface. Unknown paths serve index.html so the
 // single-page application can handle its own routes.

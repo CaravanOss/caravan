@@ -11,13 +11,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Ward-Oss/ward/internal/agent"
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/metrics"
-	"github.com/Ward-Oss/ward/internal/reconcile"
-	"github.com/Ward-Oss/ward/internal/server"
-	"github.com/Ward-Oss/ward/internal/store"
-	"github.com/Ward-Oss/ward/internal/version"
+	"github.com/CaravanOss/caravan/internal/agent"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/metrics"
+	"github.com/CaravanOss/caravan/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/server"
+	"github.com/CaravanOss/caravan/internal/store"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
 func newAgentCmd() *cobra.Command {
@@ -30,8 +30,8 @@ func newAgentCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "agent",
-		Short: "Run the Ward agent",
-		Long: `Run the Ward agent: it watches the Git repositories of the configured
+		Short: "Run the Caravan agent",
+		Long: `Run the Caravan agent: it watches the Git repositories of the configured
 applications, compares them with Nomad and syncs them. It also serves the
 web UI and the HTTP API.
 
@@ -40,30 +40,30 @@ and stored in the data directory. With --config, the file is the only source
 of configuration and the web interface shows it read-only.
 
 Environment variables:
-  WARD_CONFIG       configuration file (same as --config)
-  WARD_LISTEN       listen address (same as --listen)
-  WARD_DATA_DIR     data directory (same as --data-dir)
-  WARD_API_TOKEN    fixed API token, instead of the generated one
-  WARD_SECRET_KEY   key encrypting the secrets saved from the web interface`,
-		Example: `  ward agent                      # configure it in the web interface
-  ward agent --config ward.hcl    # configure it with a file`,
+  CARAVAN_CONFIG       configuration file (same as --config)
+  CARAVAN_LISTEN       listen address (same as --listen)
+  CARAVAN_DATA_DIR     data directory (same as --data-dir)
+  CARAVAN_API_TOKEN    fixed API token, instead of the generated one
+  CARAVAN_SECRET_KEY   key encrypting the secrets saved from the web interface`,
+		Example: `  caravan agent                      # configure it in the web interface
+  caravan agent --config caravan.hcl    # configure it with a file`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			log, err := newLogger(logLevel, logFormat)
 			if err != nil {
 				return err
 			}
 			if configPath == "" && !cmd.Flags().Changed("config") {
-				if _, err := os.Stat("ward.hcl"); err == nil {
-					configPath = "ward.hcl"
-					log.Info("using ward.hcl from the current directory")
+				if _, err := os.Stat("caravan.hcl"); err == nil {
+					configPath = "caravan.hcl"
+					log.Info("using caravan.hcl from the current directory")
 				}
 			}
 			a, err := agent.New(agent.Options{
 				ConfigFile: configPath,
 				Listen:     listen,
 				DataDir:    dataDir,
-				APIToken:   os.Getenv("WARD_API_TOKEN"),
-				SecretKey:  os.Getenv("WARD_SECRET_KEY"),
+				APIToken:   os.Getenv("CARAVAN_API_TOKEN"),
+				SecretKey:  os.Getenv("CARAVAN_SECRET_KEY"),
 				Logger:     log,
 			})
 			if err != nil {
@@ -72,11 +72,11 @@ Environment variables:
 			return runAgent(cmd.Context(), a, log)
 		},
 	}
-	cmd.Flags().StringVarP(&configPath, "config", "c", os.Getenv("WARD_CONFIG"), "configuration file (env WARD_CONFIG); without it, Ward is configured in the web interface")
-	cmd.Flags().StringVar(&listen, "listen", os.Getenv("WARD_LISTEN"), "address of the API and web UI (env WARD_LISTEN, default "+config.DefaultListen+")")
-	cmd.Flags().StringVar(&dataDir, "data-dir", os.Getenv("WARD_DATA_DIR"), "data directory (env WARD_DATA_DIR, default "+config.DefaultDataDir+")")
-	cmd.Flags().StringVar(&logLevel, "log-level", envOr("WARD_LOG_LEVEL", "info"), "log level: debug, info, warn or error")
-	cmd.Flags().StringVar(&logFormat, "log-format", envOr("WARD_LOG_FORMAT", "text"), "log format: text or json")
+	cmd.Flags().StringVarP(&configPath, "config", "c", os.Getenv("CARAVAN_CONFIG"), "configuration file (env CARAVAN_CONFIG); without it, Caravan is configured in the web interface")
+	cmd.Flags().StringVar(&listen, "listen", os.Getenv("CARAVAN_LISTEN"), "address of the API and web UI (env CARAVAN_LISTEN, default "+config.DefaultListen+")")
+	cmd.Flags().StringVar(&dataDir, "data-dir", os.Getenv("CARAVAN_DATA_DIR"), "data directory (env CARAVAN_DATA_DIR, default "+config.DefaultDataDir+")")
+	cmd.Flags().StringVar(&logLevel, "log-level", envOr("CARAVAN_LOG_LEVEL", "info"), "log level: debug, info, warn or error")
+	cmd.Flags().StringVar(&logFormat, "log-format", envOr("CARAVAN_LOG_FORMAT", "text"), "log format: text or json")
 	return cmd
 }
 
@@ -94,7 +94,7 @@ func newValidateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&configPath, "config", "c", envOr("WARD_CONFIG", "ward.hcl"), "configuration file")
+	cmd.Flags().StringVarP(&configPath, "config", "c", envOr("CARAVAN_CONFIG", "caravan.hcl"), "configuration file")
 	return cmd
 }
 
@@ -111,7 +111,7 @@ func newTokenCmd() *cobra.Command {
 The previous token stops working at once. Run it on the machine (or in the
 container) of the agent, for example:
 
-  docker exec ward ward token reset`,
+  docker exec caravan caravan token reset`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			tokens, err := store.OpenTokens(dataDir, "")
 			if err != nil {
@@ -125,7 +125,7 @@ container) of the agent, for example:
 			return nil
 		},
 	}
-	reset.Flags().StringVar(&dataDir, "data-dir", envOr("WARD_DATA_DIR", config.DefaultDataDir), "data directory of the agent (env WARD_DATA_DIR)")
+	reset.Flags().StringVar(&dataDir, "data-dir", envOr("CARAVAN_DATA_DIR", config.DefaultDataDir), "data directory of the agent (env CARAVAN_DATA_DIR)")
 	cmd.AddCommand(reset)
 	return cmd
 }
@@ -138,11 +138,11 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 	} else if tok != "" {
 		fmt.Fprintf(os.Stderr, `
   ┌──────────────────────────────────────────────────────────────────┐
-  │ Ward created an API token. Sign in to the web interface with it: │
+  │ Caravan created an API token. Sign in to the web interface with it: │
   │                                                                  │
   │   %-62s │
   │                                                                  │
-  │ It is shown only once. Lost it? Run "ward token reset".          │
+  │ It is shown only once. Lost it? Run "caravan token reset".          │
   └──────────────────────────────────────────────────────────────────┘
 
 `, tok)
@@ -161,7 +161,7 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 		info, err := ctrl.ClusterInfo(infoCtx)
 		cancelInfo()
 		if err != nil {
-			log.Warn("cannot reach Nomad yet; Ward will keep retrying", "error", err)
+			log.Warn("cannot reach Nomad yet; Caravan will keep retrying", "error", err)
 		} else {
 			log.Info("connected to Nomad", "address", info.Address, "version", info.Version, "region", info.Region)
 		}
@@ -193,7 +193,7 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 		if a.Mode() == agent.ModeFile {
 			source = a.ConfigFile()
 		}
-		log.Info("Ward agent started", "version", version.Version, "listen", "http://"+cfg.Agent.Listen,
+		log.Info("Caravan agent started", "version", version.Version, "listen", "http://"+cfg.Agent.Listen,
 			"configuration", source, "applications", len(cfg.Applications))
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err

@@ -12,7 +12,7 @@ import (
 
 // Inspector reads what runs inside the jobs: allocations, their logs and
 // resource usage, and opens commands in their tasks. Nomad forwards these
-// requests to the client node, so Ward only needs to reach the servers.
+// requests to the client node, so Caravan only needs to reach the servers.
 type Inspector interface {
 	Allocation(ctx context.Context, namespace, id string) (*api.Allocation, error)
 	JobAllocations(ctx context.Context, namespace, job string) ([]*api.Allocation, error)

@@ -1,6 +1,6 @@
 // The steps of a sync, shown as stacked step cards: a numbered label, the
 // job, a status word and what happened.
-import { StatusGlyph, phaseStyles } from "@/components/ward/status";
+import { StatusGlyph, phaseStyles } from "@/components/caravan/status";
 import type { Step } from "@/lib/api";
 import { cx } from "@/utils/cx";
 

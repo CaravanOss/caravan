@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/CaravanOss/caravan/internal/config"
 )
 
 func TestRollbackPinsTheCommit(t *testing.T) {

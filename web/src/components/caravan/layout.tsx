@@ -97,7 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <RiMenuLine className="size-5" aria-hidden />
             </button>
             <Logo className="size-6" />
-            <span className="text-body-semibold text-text-primary">Ward</span>
+            <span className="text-body-semibold text-text-primary">Caravan</span>
           </div>
           <main
             id="main"

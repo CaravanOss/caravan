@@ -1,5 +1,5 @@
 # A small web server. Change the message or the count in envs/dev.vars.hcl,
-# commit, and watch Ward show the difference.
+# commit, and watch Caravan show the difference.
 variable "count" {
   type    = number
   default = 1
@@ -7,7 +7,7 @@ variable "count" {
 
 variable "message" {
   type    = string
-  default = "Hello from Ward!"
+  default = "Hello from Caravan!"
 }
 
 job "hello" {

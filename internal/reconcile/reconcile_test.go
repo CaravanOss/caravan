@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/health"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/health"
 )
 
 func jobFile(id, spec string, extra ...string) string {
@@ -221,7 +221,7 @@ func TestPruneSafety(t *testing.T) {
 func TestPruneAnnotation(t *testing.T) {
 	e := newEnv(t, map[string]string{
 		"apps/web/web.nomad.hcl": jobFile("web", "v1"),
-		"apps/web/db.nomad.hcl":  "# ward:prune = false\n" + jobFile("db", "v1"),
+		"apps/web/db.nomad.hcl":  "# caravan:prune = false\n" + jobFile("db", "v1"),
 	}, application("web", "apps/web"))
 	e.cycle("web", &SyncRequest{})
 	e.git.commit(func(f map[string]string) { delete(f, "apps/web/db.nomad.hcl") })
@@ -230,7 +230,7 @@ func TestPruneAnnotation(t *testing.T) {
 		t.Fatal(a.Operation.Message)
 	}
 	if job, _ := e.cluster.GetJob(context.Background(), "default", "db"); *job.Stop {
-		t.Fatal("a job annotated with ward:prune = false was deleted")
+		t.Fatal("a job annotated with caravan:prune = false was deleted")
 	}
 }
 
@@ -293,7 +293,7 @@ func TestExistingJobIsNotAdoptedAutomatically(t *testing.T) {
 	if a.Operation != nil {
 		t.Fatalf("auto-sync took over an existing job: %+v", a.Operation)
 	}
-	if !hasCondition(a, "not managed by Ward") {
+	if !hasCondition(a, "not managed by Caravan") {
 		t.Errorf("conditions = %+v", a.Conditions)
 	}
 	a = e.cycle("web", &SyncRequest{InitiatedBy: "user"})
@@ -331,9 +331,9 @@ func TestRetryStopsAfterLimit(t *testing.T) {
 
 func TestHooksAndWaves(t *testing.T) {
 	e := newEnv(t, map[string]string{
-		"apps/web/db.nomad.hcl":      "# ward:sync-wave = -1\n" + jobFile("db", "v1"),
+		"apps/web/db.nomad.hcl":      "# caravan:sync-wave = -1\n" + jobFile("db", "v1"),
 		"apps/web/web.nomad.hcl":     jobFile("web", "v1"),
-		"apps/web/migrate.nomad.hcl": "# ward:hook = PreSync\n# ward:hook-delete-policy = HookSucceeded\n" + jobFile("migrate", "v1", `type = "batch"`),
+		"apps/web/migrate.nomad.hcl": "# caravan:hook = PreSync\n# caravan:hook-delete-policy = HookSucceeded\n" + jobFile("migrate", "v1", `type = "batch"`),
 	}, application("web", "apps/web"))
 
 	a := e.cycle("web", &SyncRequest{})

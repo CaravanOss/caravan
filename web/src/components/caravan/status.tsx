@@ -88,7 +88,7 @@ interface StatusStyle {
 export const syncStyles: Record<SyncStatus, StatusStyle> = {
   Synced: { label: "Synced", glyph: "ok", description: "Nomad matches Git." },
   OutOfSync: { label: "Out of sync", glyph: "pending", description: "Nomad differs from Git. A sync will apply the changes." },
-  Unknown: { label: "Unknown", glyph: "unknown", description: "Ward could not compare Git and Nomad." },
+  Unknown: { label: "Unknown", glyph: "unknown", description: "Caravan could not compare Git and Nomad." },
 };
 
 export const healthStyles: Record<HealthStatus, StatusStyle> = {
@@ -97,7 +97,7 @@ export const healthStyles: Record<HealthStatus, StatusStyle> = {
   Suspended: { label: "Waiting", glyph: "paused", description: "Waiting for an action, such as promoting canaries." },
   Missing: { label: "Missing", glyph: "missing", description: "The job does not exist or is stopped in Nomad." },
   Degraded: { label: "Degraded", glyph: "error", description: "Something is failing." },
-  Unknown: { label: "Unknown", glyph: "unknown", description: "Ward could not determine the health." },
+  Unknown: { label: "Unknown", glyph: "unknown", description: "Caravan could not determine the health." },
 };
 
 export const phaseStyles: Record<Phase, StatusStyle> = {

@@ -11,18 +11,18 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/diff"
-	"github.com/Ward-Oss/ward/internal/gitsrc"
-	"github.com/Ward-Oss/ward/internal/health"
-	"github.com/Ward-Oss/ward/internal/metrics"
-	"github.com/Ward-Oss/ward/internal/nomadx"
-	"github.com/Ward-Oss/ward/internal/ownership"
-	"github.com/Ward-Oss/ward/internal/render"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/diff"
+	"github.com/CaravanOss/caravan/internal/gitsrc"
+	"github.com/CaravanOss/caravan/internal/health"
+	"github.com/CaravanOss/caravan/internal/metrics"
+	"github.com/CaravanOss/caravan/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/ownership"
+	"github.com/CaravanOss/caravan/internal/render"
 )
 
 // healthInterval is how often the live state of resources is checked between
-// full refreshes. A change of a job outside Ward triggers a full refresh.
+// full refreshes. A change of a job outside Caravan triggers a full refresh.
 const healthInterval = 10 * time.Second
 
 // selfHealDelay is the minimum delay between two self-heal syncs.
@@ -570,7 +570,7 @@ func (r *runner) compare(ctx context.Context, target string) (*state, []Conditio
 	}
 	if pinned {
 		conds = append(conds, Condition{ConditionWarning, "Rolled back to commit " + shortSHA(commit.SHA),
-			fmt.Sprintf("Ward keeps commit %s deployed and does not deploy newer commits. Sync the latest commit (%s) to resume.",
+			fmt.Sprintf("Caravan keeps commit %s deployed and does not deploy newer commits. Sync the latest commit (%s) to resume.",
 				shortSHA(commit.SHA), shortSHA(latest.SHA))})
 	}
 
@@ -641,8 +641,8 @@ func (r *runner) compare(ctx context.Context, target string) (*state, []Conditio
 			conds = append(conds, Condition{ConditionError, "Job owned by another application",
 				fmt.Sprintf("Job %q is already managed by application %q. A job can only belong to one application.", it.status.Name, it.status.OwnedBy)})
 		} else if it.res != nil && it.live != nil && !it.owned && !r.app.SyncPolicy.AdoptExisting && it.res.Hook == render.HookNone {
-			conds = append(conds, Condition{ConditionWarning, "Existing job not managed by Ward",
-				fmt.Sprintf("Job %q already exists in Nomad. Run a manual sync to let Ward take it over, or set adopt_existing = true.", it.status.Name)})
+			conds = append(conds, Condition{ConditionWarning, "Existing job not managed by Caravan",
+				fmt.Sprintf("Job %q already exists in Nomad. Run a manual sync to let Caravan take it over, or set adopt_existing = true.", it.status.Name)})
 		}
 	}
 	if r.app.SyncPolicy.Automated != nil && r.attemptRev == commit.SHA && !r.attemptOK && r.attempts >= r.app.SyncPolicy.Retry.Limit {
@@ -772,7 +772,7 @@ func (r *runner) jobHealth(ctx context.Context, ns, id string, live *api.Job) he
 }
 
 // checkLive updates the health of resources and reports whether a job was
-// changed outside Ward since the last full refresh.
+// changed outside Caravan since the last full refresh.
 func (r *runner) checkLive(ctx context.Context) bool {
 	st := r.last
 	if st == nil {

@@ -77,7 +77,7 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
         openSettings("appearance");
         break;
       case "docs":
-        window.open("https://github.com/Ward-Oss/ward#readme", "_blank", "noopener");
+        window.open("https://github.com/CaravanOss/caravan#readme", "_blank", "noopener");
         break;
     }
   };

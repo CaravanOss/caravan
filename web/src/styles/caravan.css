@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
- * Ward themes, on top of the BoardUI tokens (theme.css).
+ * Caravan themes, on top of the BoardUI tokens (theme.css).
  *
  * The <html> element carries the user's preferences (lib/preferences.ts):
  *   class="dark"            dark surfaces (BoardUI)
@@ -17,25 +17,25 @@
   --row-gap: 0.75rem;
 
   /* Status colours: every status also has an icon and a word. */
-  --color-ward-ok: var(--color-emerald-600);
-  --color-ward-info: var(--color-sky-600);
-  --color-ward-warn: var(--color-amber-600);
-  --color-ward-error: var(--color-red-600);
-  --color-ward-paused: var(--color-violet-600);
-  --color-ward-muted: var(--color-neutral-400);
-  --color-ward-added: var(--color-emerald-700);
-  --color-ward-removed: var(--color-red-700);
+  --color-caravan-ok: var(--color-emerald-600);
+  --color-caravan-info: var(--color-sky-600);
+  --color-caravan-warn: var(--color-amber-600);
+  --color-caravan-error: var(--color-red-600);
+  --color-caravan-paused: var(--color-violet-600);
+  --color-caravan-muted: var(--color-neutral-400);
+  --color-caravan-added: var(--color-emerald-700);
+  --color-caravan-removed: var(--color-red-700);
 }
 
 .dark {
-  --color-ward-ok: var(--color-emerald-400);
-  --color-ward-info: var(--color-sky-400);
-  --color-ward-warn: var(--color-amber-400);
-  --color-ward-error: var(--color-red-400);
-  --color-ward-paused: var(--color-violet-400);
-  --color-ward-muted: var(--color-neutral-500);
-  --color-ward-added: var(--color-emerald-300);
-  --color-ward-removed: var(--color-red-300);
+  --color-caravan-ok: var(--color-emerald-400);
+  --color-caravan-info: var(--color-sky-400);
+  --color-caravan-warn: var(--color-amber-400);
+  --color-caravan-error: var(--color-red-400);
+  --color-caravan-paused: var(--color-violet-400);
+  --color-caravan-muted: var(--color-neutral-500);
+  --color-caravan-added: var(--color-emerald-300);
+  --color-caravan-removed: var(--color-red-300);
 }
 
 [data-density="compact"] {
@@ -44,14 +44,14 @@
 }
 
 @theme inline {
-  --color-ok: var(--color-ward-ok);
-  --color-info: var(--color-ward-info);
-  --color-warn: var(--color-ward-warn);
-  --color-error: var(--color-ward-error);
-  --color-paused: var(--color-ward-paused);
-  --color-muted: var(--color-ward-muted);
-  --color-added: var(--color-ward-added);
-  --color-removed: var(--color-ward-removed);
+  --color-ok: var(--color-caravan-ok);
+  --color-info: var(--color-caravan-info);
+  --color-warn: var(--color-caravan-warn);
+  --color-error: var(--color-caravan-error);
+  --color-paused: var(--color-caravan-paused);
+  --color-muted: var(--color-caravan-muted);
+  --color-added: var(--color-caravan-added);
+  --color-removed: var(--color-caravan-removed);
 }
 
 /* Midnight: near-black, cool greys, low-contrast borders. Re-tinting the

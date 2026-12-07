@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/nomadx"
-	"github.com/Ward-Oss/ward/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/reconcile"
 )
 
 type fakeCtrl struct {

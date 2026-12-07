@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/Ward-Oss/ward/security/advisories/new
+    url: https://github.com/CaravanOss/caravan/security/advisories/new
     about: Please report security problems privately.
   - name: Questions and discussions
-    url: https://github.com/Ward-Oss/ward/discussions
+    url: https://github.com/CaravanOss/caravan/discussions
     about: Ask questions and share ideas with the community.

@@ -1,23 +1,23 @@
-# Runs the Ward agent on Nomad itself, configured by a file.
+# Runs the Caravan agent on Nomad itself, configured by a file.
 #
-# To configure Ward in the web interface instead, drop the two templates and the
+# To configure Caravan in the web interface instead, drop the two templates and the
 # --config argument, and give the task a persistent volume mounted on /data
 # (host volume or CSI): the configuration and its encryption key live there.
 #
-# The configuration is stored in the Nomad Variable "nomad/jobs/ward" (key
-# "config"); the Nomad token Ward uses is read from the key "nomad_token":
+# The configuration is stored in the Nomad Variable "nomad/jobs/caravan" (key
+# "config"); the Nomad token Caravan uses is read from the key "nomad_token":
 #
-#   nomad var put nomad/jobs/ward config=@ward.hcl nomad_token=<token>
+#   nomad var put nomad/jobs/caravan config=@caravan.hcl nomad_token=<token>
 #
-# Inside ward.hcl, listen on all interfaces and read the token from the
+# Inside caravan.hcl, listen on all interfaces and read the token from the
 # environment:
 #
 #   agent   { listen = "0.0.0.0:9090" }
 #   cluster "nomad" { token = env("NOMAD_TOKEN") }
-job "ward" {
+job "caravan" {
   type = "service"
 
-  group "ward" {
+  group "caravan" {
     count = 1
 
     network {
@@ -27,7 +27,7 @@ job "ward" {
     }
 
     service {
-      name     = "ward"
+      name     = "caravan"
       port     = "http"
       provider = "nomad"
 
@@ -39,19 +39,19 @@ job "ward" {
       }
     }
 
-    task "ward" {
+    task "caravan" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/ward-oss/ward:latest"
-        args  = ["agent", "--config", "/local/ward.hcl", "--log-format", "json"]
+        image = "ghcr.io/caravanoss/caravan:latest"
+        args  = ["agent", "--config", "/local/caravan.hcl", "--log-format", "json"]
         ports = ["http"]
       }
 
       template {
-        destination = "local/ward.hcl"
+        destination = "local/caravan.hcl"
         data        = <<-EOT
-          {{ with nomadVar "nomad/jobs/ward" }}{{ .config }}{{ end }}
+          {{ with nomadVar "nomad/jobs/caravan" }}{{ .config }}{{ end }}
         EOT
       }
 
@@ -60,7 +60,7 @@ job "ward" {
         env         = true
         data        = <<-EOT
           NOMAD_ADDR=http://{{ env "attr.unique.network.ip-address" }}:4646
-          {{ with nomadVar "nomad/jobs/ward" }}NOMAD_TOKEN={{ .nomad_token }}{{ end }}
+          {{ with nomadVar "nomad/jobs/caravan" }}NOMAD_TOKEN={{ .nomad_token }}{{ end }}
         EOT
       }
 

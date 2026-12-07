@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/nomad/api"
 	"github.com/zclconf/go-cty/cty"
 
-	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/CaravanOss/caravan/internal/config"
 )
 
 type memSource map[string]string
@@ -88,13 +88,13 @@ func app() config.Application {
 
 func TestRender(t *testing.T) {
 	src := memSource{
-		"apps/demo/web.nomad.hcl": `# ward:sync-wave = 2
+		"apps/demo/web.nomad.hcl": `# caravan:sync-wave = 2
 variable "count" {}
 variable "image" {}
 job "web" {}`,
 		"apps/demo/migrate.nomad.hcl": `# Database migrations
-# ward:hook = PreSync
-# ward:hook-delete-policy = HookSucceeded
+# caravan:hook = PreSync
+# caravan:hook-delete-policy = HookSucceeded
 job "migrate" { type = "batch" }`,
 		"apps/demo/api.nomad.json":     `{"Job": {"ID": "api", "Name": "api", "Type": "service"}}`,
 		"apps/demo/README.md":          "not a job",
@@ -146,10 +146,10 @@ func TestRenderErrors(t *testing.T) {
 			"apps/demo/a.nomad.hcl": `job "web" { namespace = "billing" }`,
 		}, "declares namespace"},
 		{"hook must be batch", memSource{
-			"apps/demo/a.nomad.hcl": "# ward:hook = PreSync\njob \"web\" {}",
+			"apps/demo/a.nomad.hcl": "# caravan:hook = PreSync\njob \"web\" {}",
 		}, "must be of type batch"},
 		{"unknown annotation", memSource{
-			"apps/demo/a.nomad.hcl": "# ward:syncwave = 1\njob \"web\" {}",
+			"apps/demo/a.nomad.hcl": "# caravan:syncwave = 1\njob \"web\" {}",
 		}, "unknown annotation"},
 		{"missing var file", memSource{
 			"apps/demo/a.nomad.hcl": `job "web" {}`,

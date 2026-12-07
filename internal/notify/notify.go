@@ -1,4 +1,4 @@
-// Package notify sends Ward events to chats, HTTP endpoints and Git hosting
+// Package notify sends Caravan events to chats, HTTP endpoints and Git hosting
 // services (commit statuses).
 //
 // Events are queued and delivered in the background with retries, so a slow
@@ -22,10 +22,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/metrics"
-	"github.com/Ward-Oss/ward/internal/reconcile"
-	"github.com/Ward-Oss/ward/internal/version"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/metrics"
+	"github.com/CaravanOss/caravan/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
 // queueSize bounds the number of deliveries waiting to be sent.
@@ -115,7 +115,7 @@ func (n *Notifier) Handle(e reconcile.Event) {
 func (n *Notifier) Test(ctx context.Context, nc config.Notification, externalURL string) error {
 	e := reconcile.Event{
 		Type: config.EventSyncSucceeded, App: "example", Namespace: "default", Project: "default",
-		Message: "This is a test notification from Ward.", Time: time.Now().UTC(),
+		Message: "This is a test notification from Caravan.", Time: time.Now().UTC(),
 	}
 	d := n.chat(nc, e, externalURL)
 	return d.send(ctx)
@@ -152,16 +152,16 @@ func (n *Notifier) chat(nc config.Notification, e reconcile.Event, externalURL s
 	case config.NotifySlack:
 		text := slackEscape(title(e)) + "\n" + slackEscape(details(e))
 		if link != "" {
-			text += "\n<" + link + "|Open in Ward>"
+			text += "\n<" + link + "|Open in Caravan>"
 		}
 		body, _ = json.Marshal(map[string]any{"text": text})
 	case config.NotifyDiscord:
 		text := "**" + title(e) + "**\n" + details(e)
 		if link != "" {
-			text += "\n[Open in Ward](<" + link + ">)"
+			text += "\n[Open in Caravan](<" + link + ">)"
 		}
 		body, _ = json.Marshal(map[string]any{
-			"username": "Ward",
+			"username": "Caravan",
 			"content":  truncate(text, 1900),
 			// Commit messages must never ping @everyone or roles.
 			"allowed_mentions": map[string]any{"parse": []string{}},
@@ -172,11 +172,11 @@ func (n *Notifier) chat(nc config.Notification, e reconcile.Event, externalURL s
 			URL string `json:"url,omitempty"`
 		}{e, link}
 		body, _ = json.Marshal(payload)
-		headers["X-Ward-Event"] = e.Type
+		headers["X-Caravan-Event"] = e.Type
 		if nc.Secret != "" {
 			mac := hmac.New(sha256.New, []byte(nc.Secret))
 			mac.Write(body)
-			headers["X-Ward-Signature"] = "sha256=" + hex.EncodeToString(mac.Sum(nil))
+			headers["X-Caravan-Signature"] = "sha256=" + hex.EncodeToString(mac.Sum(nil))
 		}
 	}
 	return delivery{
@@ -210,7 +210,7 @@ func (n *Notifier) commitStatus(cfg *config.Config, e reconcile.Event) (delivery
 		return delivery{}, false
 	}
 	desc = truncate(desc, 140)
-	contextName := "ward/" + e.App
+	contextName := "caravan/" + e.App
 	link := appLink(cfg.Agent.ExternalURL, e.App)
 	sha := e.Commit.SHA
 
@@ -260,7 +260,7 @@ func (n *Notifier) post(ctx context.Context, target string, body []byte, headers
 		return &permanentError{err.Error()}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "ward/"+version.Version)
+	req.Header.Set("User-Agent", "caravan/"+version.Version)
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}

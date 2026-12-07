@@ -30,7 +30,7 @@ export function GetStarted() {
       <span className="mb-4 grid size-11 place-items-center rounded-xl border border-separator-border bg-background-secondary-default">
         <RiRocket2Line className="size-5 text-accent-500" aria-hidden />
       </span>
-      <h2 className="text-title-3-semibold text-text-primary">Set up Ward</h2>
+      <h2 className="text-title-3-semibold text-text-primary">Set up Caravan</h2>
       <p className="mt-1 text-body-regular text-text-secondary">Three steps to deploy from Git. Everything is saved by the agent; nothing to edit by hand.</p>
       <ol className="mt-6 divide-y divide-separator-border overflow-hidden rounded-xl border border-separator-border">
         <Step
@@ -41,7 +41,7 @@ export function GetStarted() {
           to="/settings/nomad"
           action={connected ? "Change" : "Connect"}
         >
-          {connected ? `Connected to Nomad ${status.data.cluster.version} at ${status.data.cluster.address}.` : "Give Ward the address of your Nomad cluster and an ACL token."}
+          {connected ? `Connected to Nomad ${status.data.cluster.version} at ${status.data.cluster.address}.` : "Give Caravan the address of your Nomad cluster and an ACL token."}
         </Step>
         <Step
           n={2}

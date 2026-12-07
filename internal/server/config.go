@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Ward-Oss/ward/internal/agent"
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/gitsrc"
-	"github.com/Ward-Oss/ward/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/agent"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/gitsrc"
+	"github.com/CaravanOss/caravan/internal/nomadx"
 )
 
 // Admin changes the configuration of the agent.

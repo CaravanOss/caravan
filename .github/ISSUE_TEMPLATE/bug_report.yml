@@ -22,13 +22,13 @@ body:
     id: logs
     attributes:
       label: Relevant logs
-      description: Output of the Ward agent, if relevant.
+      description: Output of the Caravan agent, if relevant.
       render: text
   - type: input
-    id: ward-version
+    id: caravan-version
     attributes:
-      label: Ward version
-      description: Output of `ward version`.
+      label: Caravan version
+      description: Output of `caravan version`.
     validations:
       required: true
   - type: input

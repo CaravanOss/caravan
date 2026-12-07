@@ -6,8 +6,8 @@ import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
-import { SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/ward/form";
-import { Code, EmptyState, Notice } from "@/components/ward/ui";
+import { SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/caravan/form";
+import { Code, EmptyState, Notice } from "@/components/caravan/ui";
 import { configApi, type ConfigView, type NotificationDoc, type NotificationType } from "@/lib/api";
 import { SettingsLayout } from "./SettingsLayout";
 
@@ -39,8 +39,8 @@ const types: Record<NotificationType, { label: string; urlHint: string; placehol
   },
   webhook: {
     label: "Webhook",
-    placeholder: "https://example.com/ward-events",
-    urlHint: "Ward sends each event as JSON in a POST request.",
+    placeholder: "https://example.com/caravan-events",
+    urlHint: "Caravan sends each event as JSON in a POST request.",
   },
 };
 
@@ -95,7 +95,7 @@ function Notifications({ view }: { view: ConfigView }) {
       {editing && <NotificationDialog view={view} notification={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
 
       <Modal isOpen={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)} size="sm" aria-label="Remove the notification">
-        <ModalHeader icon={RiDeleteBinLine} title={`Remove ${deleting}?`} description="Ward stops sending events to it." />
+        <ModalHeader icon={RiDeleteBinLine} title={`Remove ${deleting}?`} description="Caravan stops sending events to it." />
         {remove.error && (
           <ModalBody>
             <Notice tone="error">{errorMessage(remove.error)}</Notice>
@@ -164,8 +164,8 @@ function NotificationDialog({ view, notification, onClose }: { view: ConfigView;
                 onChange={(v) => set("secret", v)}
                 hint={
                   <>
-                    Optional. Ward then sends <Code>X-Ward-Signature: sha256=…</Code>, the HMAC-SHA256 of the body, so the receiver can check that
-                    the event comes from Ward.
+                    Optional. Caravan then sends <Code>X-Caravan-Signature: sha256=…</Code>, the HMAC-SHA256 of the body, so the receiver can check that
+                    the event comes from Caravan.
                   </>
                 }
               />

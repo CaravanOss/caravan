@@ -4,7 +4,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/base/buttons/button";
-import { Code, EmptyState, Notice } from "@/components/ward/ui";
+import { Code, EmptyState, Notice } from "@/components/caravan/ui";
 import { api } from "@/lib/api";
 import { Link } from "@/lib/router";
 import { useJobParams } from "../JobPage";
@@ -55,7 +55,7 @@ export function ConsoleTab({
       <div className="rounded-lg border border-dashed border-separator-border">
         <EmptyState icon={RiShieldKeyholeLine} title="The console is turned off">
           <p>
-            It opens a shell inside the running tasks, like <Code>nomad alloc exec</Code>. Anyone with Ward's API token could then run commands in your containers,
+            It opens a shell inside the running tasks, like <Code>nomad alloc exec</Code>. Anyone with Caravan's API token could then run commands in your containers,
             so it is off by default.
           </p>
           <p className="mt-2">
@@ -222,7 +222,7 @@ function Console({ app, namespace, job }: { app: string; namespace: string; job:
         <div ref={host} className="h-[min(60vh,32rem)] bg-background-full font-mono text-text-primary" />
       </div>
       <p className="text-caption-1-regular text-text-tertiary">
-        Commands run inside the task, with its user and environment. Ward logs every console session (when, which task, which command).
+        Commands run inside the task, with its user and environment. Caravan logs every console session (when, which task, which command).
       </p>
     </div>
   );

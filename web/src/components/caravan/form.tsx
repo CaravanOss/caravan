@@ -276,7 +276,7 @@ export function ReadOnlyNotice({ file }: { file?: string }) {
     <Notice tone="info" title="This agent is configured by a file" className="mb-2">
       <span className="inline-flex flex-wrap items-center gap-1">
         <RiFileLockLine className="size-4 text-foreground-icon-secondary" aria-hidden />
-        Settings below come from <Code>{file || "ward.hcl"}</Code> and are read-only here. Edit the file and restart the agent, or start Ward
+        Settings below come from <Code>{file || "caravan.hcl"}</Code> and are read-only here. Edit the file and restart the agent, or start Caravan
         without <Code>--config</Code> to manage everything in this interface.
       </span>
     </Notice>

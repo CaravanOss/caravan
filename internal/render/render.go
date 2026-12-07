@@ -22,7 +22,7 @@ import (
 	"github.com/hashicorp/nomad/api"
 	"github.com/zclconf/go-cty/cty"
 
-	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/CaravanOss/caravan/internal/config"
 )
 
 // Hook names a sync phase in which a batch job is run.
@@ -48,7 +48,7 @@ const (
 	HookSucceeded HookDeletePolicy = "HookSucceeded"
 )
 
-// Resource is a rendered Nomad job and the Ward annotations of its file.
+// Resource is a rendered Nomad job and the Caravan annotations of its file.
 type Resource struct {
 	// File is the repository path the job was rendered from.
 	File string
@@ -62,7 +62,7 @@ type Resource struct {
 	Wave             int
 	Hook             Hook
 	HookDeletePolicy HookDeletePolicy
-	// Prune is false when the file asks Ward never to delete the job.
+	// Prune is false when the file asks Caravan never to delete the job.
 	Prune bool
 }
 
@@ -209,9 +209,9 @@ func decodeJSONJob(content []byte) (*api.Job, error) {
 	return job, nil
 }
 
-var annotationRe = regexp.MustCompile(`^\s*(?:#|//)\s*ward:([a-z-]+)\s*=\s*(.*?)\s*$`)
+var annotationRe = regexp.MustCompile(`^\s*(?:#|//)\s*caravan:([a-z-]+)\s*=\s*(.*?)\s*$`)
 
-// parseAnnotations reads "# ward:key = value" comments from the header of a
+// parseAnnotations reads "# caravan:key = value" comments from the header of a
 // job file (the comment lines before the first non-comment line).
 func parseAnnotations(content string, res *Resource) error {
 	for _, line := range strings.Split(content, "\n") {
@@ -231,7 +231,7 @@ func parseAnnotations(content string, res *Resource) error {
 		case "sync-wave":
 			w, err := strconv.Atoi(value)
 			if err != nil {
-				return fmt.Errorf("ward:sync-wave must be an integer, got %q", value)
+				return fmt.Errorf("caravan:sync-wave must be an integer, got %q", value)
 			}
 			res.Wave = w
 		case "hook":
@@ -239,23 +239,23 @@ func parseAnnotations(content string, res *Resource) error {
 			case HookPreSync, HookPostSync, HookSyncFail:
 				res.Hook = h
 			default:
-				return fmt.Errorf("ward:hook must be PreSync, PostSync or SyncFail, got %q", value)
+				return fmt.Errorf("caravan:hook must be PreSync, PostSync or SyncFail, got %q", value)
 			}
 		case "hook-delete-policy":
 			switch p := HookDeletePolicy(value); p {
 			case BeforeHookCreation, HookSucceeded:
 				res.HookDeletePolicy = p
 			default:
-				return fmt.Errorf("ward:hook-delete-policy must be BeforeHookCreation or HookSucceeded, got %q", value)
+				return fmt.Errorf("caravan:hook-delete-policy must be BeforeHookCreation or HookSucceeded, got %q", value)
 			}
 		case "prune":
 			b, err := strconv.ParseBool(value)
 			if err != nil {
-				return fmt.Errorf("ward:prune must be true or false, got %q", value)
+				return fmt.Errorf("caravan:prune must be true or false, got %q", value)
 			}
 			res.Prune = b
 		default:
-			return fmt.Errorf("unknown annotation ward:%s", key)
+			return fmt.Errorf("unknown annotation caravan:%s", key)
 		}
 	}
 	return nil

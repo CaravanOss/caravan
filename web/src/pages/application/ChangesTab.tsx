@@ -1,6 +1,6 @@
 import { RiArrowRightLine, RiCheckboxCircleLine, RiFileCodeLine, RiUploadCloud2Line } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
-import { EmptyState, Notice } from "@/components/ward/ui";
+import { EmptyState, Notice } from "@/components/caravan/ui";
 import type { Application, Change, Resource } from "@/lib/api";
 import { readablePath } from "@/lib/format";
 import { cx } from "@/utils/cx";
@@ -60,7 +60,7 @@ function ResourceChanges({ resource: r }: { resource: Resource }) {
           </Notice>
         )}
         {!r.managed && r.exists && !r.orphan && !r.ownedBy && (
-          <Notice tone="warning">This job already exists in Nomad but was not deployed by Ward. Syncing makes Ward manage it from now on.</Notice>
+          <Notice tone="warning">This job already exists in Nomad but was not deployed by Caravan. Syncing makes Caravan manage it from now on.</Notice>
         )}
 
         {r.orphan ? (

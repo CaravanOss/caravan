@@ -1,4 +1,4 @@
-// Package server exposes the Ward HTTP API and the web interface.
+// Package server exposes the Caravan HTTP API and the web interface.
 package server
 
 import (
@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/metrics"
-	"github.com/Ward-Oss/ward/internal/nomadx"
-	"github.com/Ward-Oss/ward/internal/reconcile"
-	"github.com/Ward-Oss/ward/internal/ui"
-	"github.com/Ward-Oss/ward/internal/version"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/metrics"
+	"github.com/CaravanOss/caravan/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/ui"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
 // Controller is the part of the reconciliation controller used by the API.
@@ -136,7 +136,7 @@ func (s *Server) withCtrl(h ctrlHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctrl := s.opts.Controller()
 		if ctrl == nil {
-			writeError(w, http.StatusServiceUnavailable, "not_running", "Ward is not connected to Nomad. Check the cluster settings.")
+			writeError(w, http.StatusServiceUnavailable, "not_running", "Caravan is not connected to Nomad. Check the cluster settings.")
 			return
 		}
 		h(w, r, ctrl)
@@ -217,7 +217,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	}
 	ctrl := s.opts.Controller()
 	if ctrl == nil {
-		resp.Cluster.Error = "Ward is not connected to Nomad yet."
+		resp.Cluster.Error = "Caravan is not connected to Nomad yet."
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
@@ -285,7 +285,7 @@ func (s *Server) sync(w http.ResponseWriter, r *http.Request, ctrl Controller) {
 		writeError(w, http.StatusBadRequest, "bad_request", "The request body is not valid JSON.")
 		return
 	}
-	if ua := r.Header.Get("User-Agent"); strings.HasPrefix(ua, "ward-cli") {
+	if ua := r.Header.Get("User-Agent"); strings.HasPrefix(ua, "caravan-cli") {
 		req.InitiatedBy = "user (CLI)"
 	} else {
 		req.InitiatedBy = "user (web UI)"

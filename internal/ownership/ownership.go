@@ -1,8 +1,8 @@
-// Package ownership records which Nomad resources belong to which Ward
+// Package ownership records which Nomad resources belong to which Caravan
 // application.
 //
-// Records are stored in Nomad Variables (path "ward/apps/<application>")
-// rather than in the jobs themselves: Ward never modifies a job to track it,
+// Records are stored in Nomad Variables (path "caravan/apps/<application>")
+// rather than in the jobs themselves: Caravan never modifies a job to track it,
 // so the job running in Nomad is exactly the one written in Git.
 package ownership
 
@@ -17,16 +17,16 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/nomadx"
 )
 
-const pathPrefix = "ward/apps/"
+const pathPrefix = "caravan/apps/"
 
 // Resource is a resource owned by an application.
 type Resource struct {
 	Namespace string `json:"namespace"`
 	ID        string `json:"id"`
-	// Prune is false when the resource must never be deleted by Ward.
+	// Prune is false when the resource must never be deleted by Caravan.
 	Prune bool `json:"prune"`
 }
 
@@ -48,7 +48,7 @@ type Record struct {
 	Resources   []Resource `json:"resources"`
 	Revision    *Revision  `json:"revision,omitempty"`
 	// Pin is set when the application was rolled back to an older commit:
-	// Ward keeps that commit deployed until a sync of the latest one.
+	// Caravan keeps that commit deployed until a sync of the latest one.
 	Pin       *Revision `json:"pin,omitempty"`
 	UpdatedAt time.Time `json:"updatedAt"`
 
@@ -107,7 +107,7 @@ func (s *Store) Load(ctx context.Context, app string) (*Record, error) {
 	}
 	if err != nil {
 		if strings.Contains(err.Error(), "403") || strings.Contains(err.Error(), "Permission denied") {
-			return nil, fmt.Errorf("reading ownership of %s: %w: the Nomad token cannot read the variables under ward/ (see deploy/nomad/ward.policy.hcl)", app, err)
+			return nil, fmt.Errorf("reading ownership of %s: %w: the Nomad token cannot read the variables under caravan/ (see deploy/nomad/caravan.policy.hcl)", app, err)
 		}
 		return nil, fmt.Errorf("reading ownership of %s: %w", app, err)
 	}

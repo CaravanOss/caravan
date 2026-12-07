@@ -1,4 +1,4 @@
-// Command ward is the Ward GitOps agent and its command line client.
+// Command caravan is the Caravan GitOps agent and its command line client.
 package main
 
 import (
@@ -11,8 +11,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Ward-Oss/ward/internal/client"
-	"github.com/Ward-Oss/ward/internal/version"
+	"github.com/CaravanOss/caravan/internal/client"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
 func main() {
@@ -42,20 +42,20 @@ type globalFlags struct {
 func newRootCmd() *cobra.Command {
 	g := &globalFlags{}
 	root := &cobra.Command{
-		Use:   "ward",
+		Use:   "caravan",
 		Short: "GitOps continuous delivery for HashiCorp Nomad",
-		Long: `Ward keeps your Nomad clusters in sync with Git.
+		Long: `Caravan keeps your Nomad clusters in sync with Git.
 
-Run "ward agent" to start the agent, then open its web UI or use the
-"ward app" commands to inspect and sync applications.`,
+Run "caravan agent" to start the agent, then open its web UI or use the
+"caravan app" commands to inspect and sync applications.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Version:       version.Version,
 	}
-	root.SetVersionTemplate("ward {{.Version}}\n")
+	root.SetVersionTemplate("caravan {{.Version}}\n")
 
-	root.PersistentFlags().StringVar(&g.addr, "addr", envOr("WARD_ADDR", "http://127.0.0.1:9090"), "address of the Ward agent (env WARD_ADDR)")
-	root.PersistentFlags().StringVar(&g.token, "token", os.Getenv("WARD_TOKEN"), "API token (env WARD_TOKEN)")
+	root.PersistentFlags().StringVar(&g.addr, "addr", envOr("CARAVAN_ADDR", "http://127.0.0.1:9090"), "address of the Caravan agent (env CARAVAN_ADDR)")
+	root.PersistentFlags().StringVar(&g.token, "token", os.Getenv("CARAVAN_TOKEN"), "API token (env CARAVAN_TOKEN)")
 
 	root.AddCommand(newAgentCmd(), newValidateCmd(), newAppCmd(g), newTokenCmd(), newVersionCmd())
 	return root
@@ -66,7 +66,7 @@ func newVersionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "Print the version",
 		Run: func(cmd *cobra.Command, _ []string) {
-			fmt.Fprintf(cmd.OutOrStdout(), "ward %s (%s)\n", version.Version, version.Commit)
+			fmt.Fprintf(cmd.OutOrStdout(), "caravan %s (%s)\n", version.Version, version.Commit)
 		},
 	}
 }

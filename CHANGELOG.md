@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Ward agent: watches Git repositories and keeps Nomad jobs in sync with them.
+- Caravan agent: watches Git repositories and keeps Nomad jobs in sync with them.
 - HCL configuration file with applications, repository credentials and sync policies.
 - Rendering of HCL2 job files through the Nomad parse API, with variable files and inline variables; JSON jobs.
 - Diff based on Nomad's plan, with readable changes and their impact on allocations.
@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sync waves and `PreSync`, `PostSync` and `SyncFail` hooks.
 - Health assessment for service, batch, system and periodic jobs, deployments and canaries.
 - Ownership of jobs recorded in Nomad Variables; conflicts between applications are refused.
-- Web UI, `ward` CLI and HTTP API; Git webhooks for GitHub, GitLab, Gitea and Forgejo.
+- Web UI, `caravan` CLI and HTTP API; Git webhooks for GitHub, GitLab, Gitea and Forgejo.
 - Web UI built with BoardUI: applications grouped by state in a list or a board, changes shown as a diff,
   sync steps, command menu (⌘K), keyboard shortcuts, and settings with light, dark and midnight themes,
   accent colours and a compact density.
@@ -27,20 +27,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tested before saving and applied without restart. Secrets are encrypted at rest (AES-256-GCM)
   and never returned by the API.
 - A setup checklist on first start; the API token is generated, printed once and rotatable from the UI
-  or with `ward token reset`.
+  or with `caravan token reset`.
 - Notifications to Slack, Discord and signed webhooks for syncs, health changes and drift.
 - Commit statuses on GitHub, GitLab, Gitea and Forgejo.
-- Rollback to any earlier commit from the history or with `ward app rollback`; the application stays
+- Rollback to any earlier commit from the history or with `caravan app rollback`; the application stays
   on that commit until the latest one is synced again.
 - A TLS server name for the Nomad connection (`tls_server_name`), to verify Nomad's certificate when the
   address is not listed in it; clearer errors for TLS mistakes in the connection test.
-- An ACL policy for Ward's Nomad token, `deploy/nomad/ward.policy.hcl`, checked by the end-to-end test.
+- An ACL policy for Caravan's Nomad token, `deploy/nomad/caravan.policy.hcl`, checked by the end-to-end test.
 - A page for each job: allocations with ports, tasks, CPU and memory use and events; live logs
   with a filter and download; the Git file, the rendered job and the job in Nomad with a full diff;
   and an optional console in the running tasks (off by default, `console = true`), opened with a
   single-use ticket and limited to the application's jobs.
 - Prometheus metrics on `/metrics`, optionally protected by a token.
-- Container image (`ghcr.io/ward-oss/ward`) and Docker Compose file; `WARD_*` environment variables.
+- Container image (`ghcr.io/caravanoss/caravan`) and Docker Compose file; `CARAVAN_*` environment variables.
 - The agent listens on port 9090 by default (was 8080).
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.

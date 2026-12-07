@@ -12,7 +12,7 @@ body:
   - type: textarea
     id: solution
     attributes:
-      label: What would you like Ward to do?
+      label: What would you like Caravan to do?
   - type: textarea
     id: alternatives
     attributes:

@@ -1,14 +1,14 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -s -w \
-	-X github.com/Ward-Oss/ward/internal/version.Version=$(VERSION) \
-	-X github.com/Ward-Oss/ward/internal/version.Commit=$(COMMIT)
+	-X github.com/CaravanOss/caravan/internal/version.Version=$(VERSION) \
+	-X github.com/CaravanOss/caravan/internal/version.Commit=$(COMMIT)
 
 .PHONY: all build web go test e2e lint fmt dev clean
 
 all: build
 
-## build: build the web UI and the ward binary
+## build: build the web UI and the caravan binary
 build: web go
 
 ## web: build the web UI into internal/ui/dist
@@ -16,17 +16,17 @@ web:
 	cd web && npm ci && npm run build
 	touch internal/ui/dist/.gitkeep
 
-## go: build bin/ward (embeds the last web build)
+## go: build bin/caravan (embeds the last web build)
 go:
-	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/ward ./cmd/ward
+	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/caravan ./cmd/caravan
 
 ## test: run the Go tests with the race detector
 test:
 	go test -race ./...
 
-## e2e: end-to-end test against a disposable Nomad dev agent (WARD_E2E_NOMAD_ADDR)
+## e2e: end-to-end test against a disposable Nomad dev agent (CARAVAN_E2E_NOMAD_ADDR)
 e2e:
-	@test -n "$$WARD_E2E_NOMAD_ADDR" || (echo "Start 'nomad agent -dev -config test/e2e/nomad.hcl' and set WARD_E2E_NOMAD_ADDR"; exit 1)
+	@test -n "$$CARAVAN_E2E_NOMAD_ADDR" || (echo "Start 'nomad agent -dev -config test/e2e/nomad.hcl' and set CARAVAN_E2E_NOMAD_ADDR"; exit 1)
 	go test -tags e2e -count=1 -v ./test/e2e/
 
 ## lint: check formatting, vet and type-check the UI

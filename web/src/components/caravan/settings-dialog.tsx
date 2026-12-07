@@ -39,7 +39,7 @@ const pages: { id: SettingsPage; label: string; icon: IconType }[] = [
   { id: "appearance", label: "Appearance", icon: RiPaletteLine },
   { id: "connection", label: "Connection", icon: RiPlugLine },
   { id: "shortcuts", label: "Keyboard shortcuts", icon: RiKeyboardLine },
-  { id: "about", label: "About Ward", icon: RiInformationLine },
+  { id: "about", label: "About Caravan", icon: RiInformationLine },
 ];
 
 export function SettingsDialog({
@@ -448,7 +448,7 @@ function AboutPage() {
       </SettingsCard>
       <div className="flex flex-wrap gap-2">
         <a
-          href="https://github.com/Ward-Oss/ward"
+          href="https://github.com/CaravanOss/caravan"
           target="_blank"
           rel="noreferrer"
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-separator-border px-3 text-body-2-medium text-text-primary hover:bg-background-secondary-hover"
@@ -456,7 +456,7 @@ function AboutPage() {
           <RiGithubLine className="size-4" aria-hidden /> Source code
         </a>
         <a
-          href="https://github.com/Ward-Oss/ward/issues/new/choose"
+          href="https://github.com/CaravanOss/caravan/issues/new/choose"
           target="_blank"
           rel="noreferrer"
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-separator-border px-3 text-body-2-medium text-text-primary hover:bg-background-secondary-hover"
@@ -465,7 +465,7 @@ function AboutPage() {
         </a>
       </div>
       <p className="text-caption-1-regular text-text-tertiary">
-        Ward is an independent open-source project, not affiliated with HashiCorp. The interface is built with BoardUI
+        Caravan is an independent open-source project, not affiliated with HashiCorp. The interface is built with BoardUI
         components, Remix Icon and the Inter typeface.
       </p>
     </div>

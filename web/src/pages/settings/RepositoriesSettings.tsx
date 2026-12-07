@@ -6,8 +6,8 @@ import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/ward/form";
-import { Code, EmptyState, Notice } from "@/components/ward/ui";
+import { SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/caravan/form";
+import { Code, EmptyState, Notice } from "@/components/caravan/ui";
 import { configApi, type ConfigView, type RepositoryDoc } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { SettingsLayout } from "./SettingsLayout";
@@ -36,7 +36,7 @@ function Repositories({ view }: { view: ConfigView }) {
     <div className="mt-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-body-2-regular text-text-secondary">
-          Public repositories work without credentials. Add a repository here to give Ward a token or an SSH key, or to report syncs on
+          Public repositories work without credentials. Add a repository here to give Caravan a token or an SSH key, or to report syncs on
           commits.
         </p>
         {!readOnly && (
@@ -48,7 +48,7 @@ function Repositories({ view }: { view: ConfigView }) {
       {repos.length === 0 ? (
         <div className="rounded-xl border border-dashed border-separator-border">
           <EmptyState icon={RiGitRepositoryLine} title="No repository credentials">
-            Ward reads public repositories directly. Private ones need a repository here.
+            Caravan reads public repositories directly. Private ones need a repository here.
           </EmptyState>
         </div>
       ) : (
@@ -83,7 +83,7 @@ function Repositories({ view }: { view: ConfigView }) {
       {editing && <RepositoryDialog repo={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
 
       <Modal isOpen={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)} size="sm" aria-label="Remove the repository">
-        <ModalHeader icon={RiDeleteBinLine} title={`Remove ${deleting}?`} description="Ward forgets its credentials and stops posting commit statuses." />
+        <ModalHeader icon={RiDeleteBinLine} title={`Remove ${deleting}?`} description="Caravan forgets its credentials and stops posting commit statuses." />
         <ModalBody>
           {deleting && usedBy(repos.find((r) => r.name === deleting)?.url ?? "").length > 0 && (
             <Notice tone="warning">
@@ -137,7 +137,7 @@ function RepositoryDialog({ repo, onClose }: { repo?: RepositoryDoc; onClose: ()
         <ModalHeader
           icon={RiGitRepositoryLine}
           title={repo ? `Edit ${repo.name}` : "Add a repository"}
-          description="Credentials are encrypted in Ward's data directory and never shown again."
+          description="Credentials are encrypted in Caravan's data directory and never shown again."
         />
         <ModalBody>
           <div className="space-y-4 pt-2">
@@ -199,7 +199,7 @@ function RepositoryDialog({ repo, onClose }: { repo?: RepositoryDoc; onClose: ()
             <div className="space-y-3 border-t border-separator-border pt-4">
               <ToggleRow
                 label="Report syncs on commits"
-                description="Ward marks each commit as deploying, deployed or failed in GitHub, GitLab, Gitea or Forgejo."
+                description="Caravan marks each commit as deploying, deployed or failed in GitHub, GitLab, Gitea or Forgejo."
                 isSelected={statuses}
                 onChange={setStatuses}
               />

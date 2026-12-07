@@ -1,9 +1,9 @@
-# ACL policy for the token Ward uses to manage Nomad.
+# ACL policy for the token Caravan uses to manage Nomad.
 #
-#   nomad acl policy apply -description "Ward GitOps agent" ward deploy/nomad/ward.policy.hcl
-#   nomad acl token create -name ward -policy ward
+#   nomad acl policy apply -description "Caravan GitOps agent" caravan deploy/nomad/caravan.policy.hcl
+#   nomad acl token create -name caravan -policy caravan
 #
-# Give Ward the Secret ID of the token. Replace "*" with the namespaces Ward
+# Give Caravan the Secret ID of the token. Replace "*" with the namespaces Caravan
 # deploys to, to limit it to them. The variables rule must cover the state
 # namespace (default unless state_namespace is set).
 #
@@ -13,12 +13,12 @@
 namespace "*" {
   # Read, plan, register and stop jobs; follow their allocations and
   # deployments; read their logs on the job pages.
-  # Add "alloc-exec" to use the console (it must also be turned on in Ward).
+  # Add "alloc-exec" to use the console (it must also be turned on in Caravan).
   capabilities = ["list-jobs", "parse-job", "read-job", "submit-job", "read-logs"]
 
-  # Ward records which jobs belong to which application under ward/.
+  # Caravan records which jobs belong to which application under caravan/.
   variables {
-    path "ward/*" {
+    path "caravan/*" {
       capabilities = ["list", "read", "write", "destroy"]
     }
   }
