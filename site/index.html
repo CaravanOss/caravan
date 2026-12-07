@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Caravan — GitOps for HashiCorp Nomad</title>
+  <meta name="description" content="Caravan keeps your Nomad jobs exactly as they are described in Git. Diff, sync, drift detection and self-heal for HashiCorp Nomad. Open source, one container." />
+  <meta property="og:title" content="Caravan — GitOps for HashiCorp Nomad" />
+  <meta property="og:description" content="Your Nomad jobs, exactly as Git says. Open-source GitOps continuous delivery for Nomad." />
+  <meta name="theme-color" content="#0a0c16" />
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="announce">
+    <span class="pill-mono">v0 · early development</span>
+    Caravan is open source and usable for testing.
+    <a href="https://github.com/CaravanOss/caravan">Star it on GitHub →</a>
+  </div>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="Caravan home">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
+        <span>Caravan</span>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#config">Configuration</a>
+        <a href="#start">Quick start</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-ghost" href="https://github.com/CaravanOss/caravan">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-primary" href="#start">Get started</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ───────────────────────── Hero ───────────────────────── -->
+    <section class="hero">
+      <div class="sky" aria-hidden="true">
+        <span class="star s1"></span><span class="star s2"></span><span class="star s3"></span>
+        <span class="star s4"></span><span class="star s5"></span><span class="star s6"></span>
+        <svg class="route" viewBox="0 0 1200 300" preserveAspectRatio="none">
+          <path d="M-20 250 C 260 250, 420 120, 700 150 S 1060 60, 1240 40" />
+        </svg>
+      </div>
+      <div class="wrap hero-inner">
+        <p class="eyebrow"><span class="dot"></span> GitOps continuous delivery for HashiCorp Nomad</p>
+        <h1>Your Nomad jobs,<br /><em>exactly</em> as Git says.</h1>
+        <p class="lede">
+          Caravan watches your repositories, shows what differs from what is running,
+          and applies the change — when you click <b>Sync</b>, or on its own. Think Argo CD, built for Nomad.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="#start">Get started</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/CaravanOss/caravan">View on GitHub</a>
+        </div>
+        <div class="install">
+          <span class="prompt">$</span>
+          <code id="install-cmd">docker run -d -p 9090:9090 -v caravan-data:/data ghcr.io/caravanoss/caravan</code>
+          <button class="copy" data-copy="install-cmd" aria-label="Copy the command">Copy</button>
+        </div>
+      </div>
+
+      <!-- App window mock -->
+      <div class="wrap">
+        <figure class="window hero-window">
+          <div class="win-bar">
+            <span class="lights"><i></i><i></i><i></i></span>
+            <span class="win-url">localhost:9090/apps/storefront</span>
+          </div>
+          <div class="app">
+            <aside class="app-side">
+              <div class="app-brand">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
+                <div><b>Caravan</b><small>GitOps for Nomad</small></div>
+              </div>
+              <div class="app-search">Search… <kbd>⌘K</kbd></div>
+              <ul class="app-nav">
+                <li class="on">Applications <span>4</span></li>
+                <li>Needs attention</li>
+                <li>Out of sync <span>1</span></li>
+                <li>Deploying</li>
+              </ul>
+              <p class="app-group">Infrastructure</p>
+              <ul class="app-nav"><li>Cluster</li></ul>
+              <div class="app-conn"><i></i><div><b>Connected to Nomad</b><small>eu-west · 3 servers</small></div></div>
+            </aside>
+            <div class="app-main">
+              <div class="app-top">
+                <span class="crumbs">Applications › <b><i class="st st-warn"></i>storefront</b></span>
+                <span class="app-actions"><span class="btn-s">Refresh</span><span class="btn-s btn-s-primary">Sync 2 changes</span></span>
+              </div>
+              <div class="app-body">
+                <h3>storefront</h3>
+                <p class="muted">Deploys <b>apps/storefront</b> from Git to the <b>shop</b> namespace.</p>
+                <div class="banner"><i class="st st-warn"></i>2 jobs differ from Git. Review the changes, then sync.</div>
+                <div class="tabs"><span class="on">Changes <em>2</em></span><span>Jobs <em>2</em></span><span>History</span></div>
+                <div class="diff">
+                  <div class="diff-head"><span class="tag">Modified</span><b>storefront</b><code>apps/storefront/storefront.nomad.hcl</code></div>
+                  <div class="diff-body">
+                    <p class="path">Meta › <b>version</b></p>
+                    <p class="del"><span>-</span>5.1.2<small>In Nomad now</small></p>
+                    <p class="add"><span>+</span>5.2.0<small>In Git</small></p>
+                    <p class="path">Group app › <b>Count</b></p>
+                    <p class="del"><span>-</span>2<small>In Nomad now</small></p>
+                    <p class="add"><span>+</span>3<small>In Git</small></p>
+                    <p class="path">Group app › Task server › <b>Env LOG_LEVEL</b></p>
+                    <p class="del"><span>-</span>info<small>In Nomad now</small></p>
+                    <p class="add"><span>+</span>debug<small>In Git</small></p>
+                  </div>
+                  <p class="impact"><span>What Nomad will do</span>→ app: 1 allocation to start, 2 to update in place</p>
+                </div>
+              </div>
+            </div>
+            <aside class="app-meta">
+              <p class="k">Status</p>
+              <dl>
+                <dt>Sync</dt><dd><span class="chip"><i class="st st-warn"></i>Out of sync</span></dd>
+                <dt>Health</dt><dd><span class="chip"><i class="st st-ok"></i>Healthy</span></dd>
+                <dt>Checked</dt><dd>10 seconds ago</dd>
+              </dl>
+              <p class="k">Source</p>
+              <dl>
+                <dt>Revision</dt><dd class="mono">main</dd>
+                <dt>Path</dt><dd class="mono">apps/storefront</dd>
+                <dt>Variables</dt><dd class="mono">prod.vars.hcl</dd>
+              </dl>
+              <p class="k">Latest in Git</p>
+              <div class="commit"><b>storefront: 5.2.0, one more replica</b><small class="mono">9f1f47a · 4 minutes ago</small></div>
+            </aside>
+          </div>
+        </figure>
+        <figcaption class="fig">[ fig. 1 — a commit is waiting: storefront, two changes, one plan ]</figcaption>
+        <div class="statusline mono">
+          <span><i class="st st-ok"></i>3 synced</span>
+          <span><i class="st st-warn"></i>1 out of sync</span>
+          <span><i class="st st-info"></i>0 deploying</span>
+          <span class="sep">·</span>
+          <span>drift checked every few seconds</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="trail" aria-hidden="true"></div>
+
+    <!-- ───────────────────────── Problem ───────────────────────── -->
+    <section class="section">
+      <div class="wrap">
+        <p class="kicker">[ 00 ] Why</p>
+        <h2>Argo CD and Flux only speak Kubernetes.<br /><em>Nomad deserved its own.</em></h2>
+        <div class="compare">
+          <div class="card compare-col">
+            <p class="compare-title muted">Today, with <code>nomad job run</code> in CI</p>
+            <ul class="x">
+              <li>Nobody notices when a job is changed by hand.</li>
+              <li>No single place shows what is deployed, where, from which commit.</li>
+              <li>The CI pipeline holds a privileged Nomad token.</li>
+              <li>Rolling back means finding the right commit and re-running a pipeline.</li>
+            </ul>
+          </div>
+          <div class="card compare-col good">
+            <p class="compare-title">With Caravan</p>
+            <ul class="check">
+              <li>Drift is detected within seconds, and can be reverted on its own.</li>
+              <li>One interface for every application, its jobs, logs and history.</li>
+              <li>Caravan pulls from Git; only it talks to Nomad.</li>
+              <li>Roll back to any earlier commit from the history, in one click.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── How it works ───────────────────────── -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <p class="kicker">[ 01 ] How it works</p>
+        <h2>Three stops on every journey.</h2>
+        <p class="sub">Every change travels the same route, and you can see where it is at each step.</p>
+        <ol class="route-steps">
+          <li>
+            <span class="stop">Stop 01</span>
+            <h3>Commit</h3>
+            <p>You change a <code>*.nomad.hcl</code> file and push. A webhook from GitHub, GitLab or Gitea tells Caravan right away; polling catches the rest.</p>
+          </li>
+          <li>
+            <span class="stop">Stop 02</span>
+            <h3>Plan</h3>
+            <p>Caravan renders your HCL2 with its variable files, asks Nomad for a <code>plan</code> and shows the difference, field by field, with what Nomad will do to allocations.</p>
+          </li>
+          <li>
+            <span class="stop">Stop 03</span>
+            <h3>Sync</h3>
+            <p>You click <b>Sync</b>, or auto-sync does it. Writes use check-and-set, waves run in order, hooks run around them, and health is followed until it settles.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── Features (numbered) ───────────────────────── -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <p class="kicker">[ 02 ] Principles</p>
+        <h2>GitOps, the Nomad way.</h2>
+        <div class="grid-4">
+          <article class="card layer">
+            <span class="layer-n">01</span>
+            <h3>Git is the source of truth</h3>
+            <p>Every change goes through a commit. Branches, tags or SHAs, over HTTPS or SSH, private repositories included.</p>
+          </article>
+          <article class="card layer">
+            <span class="layer-n">02</span>
+            <h3>See before you apply</h3>
+            <p>Diffs come from Nomad's own <code>plan</code>: exactly what changes, and how many allocations it touches.</p>
+          </article>
+          <article class="card layer">
+            <span class="layer-n">03</span>
+            <h3>Drift and self-heal</h3>
+            <p>A change made directly in Nomad is spotted within seconds and, if you ask for it, reverted.</p>
+          </article>
+          <article class="card layer">
+            <span class="layer-n">04</span>
+            <h3>Safe by default</h3>
+            <p>Auto-sync, prune and self-heal are opt-in. Caravan never takes over a job it didn't create unless you ask.</p>
+          </article>
+        </div>
+
+        <!-- Bento -->
+        <div class="bento">
+          <article class="card b-wide">
+            <div class="b-text">
+              <h3>Changes read like a code review</h3>
+              <p>Each setting with its value in Nomad and in Git, grouped by task, with the plan's impact underneath. No JSON to squint at.</p>
+            </div>
+            <div class="mini-diff mono">
+              <p class="h">~ job "payments-api" (api.nomad.hcl)</p>
+              <p class="m">    ~ Group api › Count: "2" => "4"</p>
+              <p class="m">    ~ Task server › image: "api:1.41" => "api:1.42"</p>
+              <p class="a">    + Task server › Env LEDGER: on</p>
+              <p class="i">    » api: 2 allocations to create, 2 to update</p>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Health that explains itself</h3>
+            <p>Service, batch, system and periodic jobs, deployments and canaries. Failures come with a sentence, not a status code.</p>
+            <div class="health">
+              <div class="bar"><span style="width:25%"></span></div>
+              <p class="mono small">search-api · 0/1 healthy</p>
+              <p class="small muted">Last error: task "server": Exit Code 1</p>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Waves and hooks</h3>
+            <p>Order jobs with sync waves. Run <code>PreSync</code>, <code>PostSync</code> and <code>SyncFail</code> jobs for migrations and smoke tests.</p>
+            <div class="waves mono small">
+              <span class="w">PreSync</span><span class="arr">→</span><span class="w">wave 0</span><span class="arr">→</span><span class="w">wave 1</span><span class="arr">→</span><span class="w">PostSync</span>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Every job has its own page</h3>
+            <p>Allocations with ports, CPU and memory. Live logs with a filter. The definition from the Git file to Nomad. An optional console in running tasks.</p>
+          </article>
+          <article class="card">
+            <h3>Keyboard first</h3>
+            <p>A command menu to jump anywhere, sync, refresh or switch theme.</p>
+            <div class="keys"><kbd>⌘</kbd><kbd>K</kbd> <span class="muted small">menu</span> <kbd>S</kbd> <span class="muted small">sync</span> <kbd>R</kbd> <span class="muted small">refresh</span> <kbd>?</kbd> <span class="muted small">help</span></div>
+          </article>
+          <article class="card b-full">
+            <div>
+              <h3>Tells you when it matters</h3>
+              <p>Notifications when a sync fails or an application drifts, statuses on your commits, and metrics for your dashboards.</p>
+            </div>
+            <div class="chips"><span>Slack</span><span>Discord</span><span>Webhooks</span><span>Commit statuses</span><span>Prometheus</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── Config showcase ───────────────────────── -->
+    <section class="section" id="config">
+      <div class="wrap two-col">
+        <div>
+          <p class="kicker">[ 03 ] Configuration</p>
+          <h2>An application is <em>one block</em> of HCL.</h2>
+          <p class="sub">Configure everything in the web UI, or keep Caravan's own configuration in Git — GitOps for the GitOps tool.</p>
+          <ol class="annot">
+            <li><span>1</span><div><b>Source.</b> A repository, a revision and the folder holding your <code>*.nomad.hcl</code> files.</div></li>
+            <li><span>2</span><div><b>Variables.</b> HCL2 variable files per environment, overridable inline.</div></li>
+            <li><span>3</span><div><b>Destination.</b> A cluster and a namespace, created for you if you want.</div></li>
+            <li><span>4</span><div><b>Automation.</b> Remove this block and every sync is manual.</div></li>
+            <li><span>5</span><div><b>Guard rails.</b> Never prune more than N jobs at once without confirmation.</div></li>
+          </ol>
+        </div>
+        <figure class="window code-window">
+          <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span class="win-url">caravan.hcl</span></div>
+<pre class="code"><code><span class="row"><span class="ln"> 1</span><span class="kw">application</span> <span class="str">"payments-api"</span> {</span><span class="row"><span class="ln"> 2</span>  <span class="at">project</span> = <span class="str">"backend"</span></span><span class="row"><span class="ln"> 3</span></span><span class="row"><span class="ln"> 4</span>  <span class="kw">source</span> {<span class="note">1</span></span><span class="row"><span class="ln"> 5</span>    <span class="at">repo</span>      = <span class="str">"git@github.com:acme/deploy.git"</span></span><span class="row"><span class="ln"> 6</span>    <span class="at">revision</span>  = <span class="str">"main"</span></span><span class="row"><span class="ln"> 7</span>    <span class="at">path</span>      = <span class="str">"apps/payments-api"</span></span><span class="row"><span class="ln"> 8</span>    <span class="at">var_files</span> = [<span class="str">"envs/prod.vars.hcl"</span>]<span class="note">2</span></span><span class="row"><span class="ln"> 9</span>    <span class="at">vars</span>      = { <span class="at">image_tag</span> = <span class="str">"1.42.0"</span> }</span><span class="row"><span class="ln">10</span>  }</span><span class="row"><span class="ln">11</span></span><span class="row"><span class="ln">12</span>  <span class="kw">destination</span> {<span class="note">3</span></span><span class="row"><span class="ln">13</span>    <span class="at">namespace</span> = <span class="str">"payments"</span></span><span class="row"><span class="ln">14</span>  }</span><span class="row"><span class="ln">15</span></span><span class="row"><span class="ln">16</span>  <span class="kw">sync_policy</span> {</span><span class="row"><span class="ln">17</span>    <span class="kw">automated</span> {<span class="note">4</span></span><span class="row"><span class="ln">18</span>      <span class="at">prune</span>     = <span class="num">true</span>   <span class="cm"># stop jobs removed from Git</span></span><span class="row"><span class="ln">19</span>      <span class="at">self_heal</span> = <span class="num">true</span>   <span class="cm"># revert changes made in Nomad</span></span><span class="row"><span class="ln">20</span>    }</span><span class="row"><span class="ln">21</span>    <span class="at">create_namespace</span> = <span class="num">true</span></span><span class="row"><span class="ln">22</span>    <span class="at">max_prune</span>        = <span class="num">3</span><span class="note">5</span></span><span class="row"><span class="ln">23</span>  }</span><span class="row"><span class="ln">24</span>}</span></code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── Interfaces ───────────────────────── -->
+    <section class="section">
+      <div class="wrap">
+        <p class="kicker">[ 04 ] Interfaces</p>
+        <h2>Click, type or script it.</h2>
+        <p class="sub">The web UI, the <code>caravan</code> CLI and the HTTP API do the same things. Use whichever fits the moment.</p>
+        <div class="two-col tight">
+          <figure class="window term">
+            <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span class="win-url">zsh</span></div>
+<pre class="code term-body"><code><span class="p">$</span> caravan app list
+<span class="dim">NAME           SYNC       HEALTH       NAMESPACE  REVISION  AUTO-SYNC</span>
+payments-api   Synced     Healthy      payments   9f1f47a   yes
+search         Synced     Progressing  search     2c81d0e   no
+storefront     <span class="warn">OutOfSync</span>  Healthy      shop       204d378   no
+
+<span class="p">$</span> caravan app diff storefront
+~ job "storefront" (apps/storefront/storefront.nomad.hcl)
+    ~ Meta version: "5.1.2" => "5.2.0"
+    ~ Group app › Count: "2" => "3"
+    <span class="info">» app: 1 allocation to start</span>
+
+<span class="p">$</span> caravan app sync storefront --wait
+Sync started (operation 8a6d1265).
+  <span class="ok">Succeeded</span> update   job/storefront — Job registered.
+<span class="p">$</span> <span class="cursor"></span></code></pre>
+          </figure>
+          <div class="iface-list">
+            <div class="card iface"><h3>Web UI</h3><p>Applications grouped by what needs doing — attention, out of sync, deploying, healthy — in a list or a board. Light, dark and midnight themes.</p></div>
+            <div class="card iface"><h3>CLI</h3><p><code>list</code>, <code>diff</code>, <code>sync --wait</code>, <code>history</code>, <code>rollback</code> and canary promotion, from your terminal or your CI.</p></div>
+            <div class="card iface"><h3>API and webhooks</h3><p>An HTTP API, and webhooks from GitHub, GitLab, Gitea and Forgejo so a push syncs in seconds.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── Spec sheet ───────────────────────── -->
+    <section class="section">
+      <div class="wrap">
+        <p class="kicker">[ 05 ] Spec sheet</p>
+        <h2>Everything in one container.</h2>
+        <dl class="spec">
+          <div><dt>Sources</dt><dd>Git over HTTPS or SSH, with tokens; branches, tags or commits; HCL2 jobs with variable files and inline variables; JSON jobs.</dd></div>
+          <div><dt>Sync</dt><dd>Manual or automatic, dry run, prune, self-heal, retries with backoff, <code>ignore_differences</code> (for the Nomad Autoscaler, for example).</dd></div>
+          <div><dt>Ordering</dt><dd>Sync waves; <code>PreSync</code>, <code>PostSync</code> and <code>SyncFail</code> hook jobs.</dd></div>
+          <div><dt>Health</dt><dd>Per job type — service, batch, system, periodic — with deployments, canaries and readable failure reasons.</dd></div>
+          <div><dt>Feedback</dt><dd>Slack, Discord and webhook notifications, Git commit statuses, Prometheus metrics.</dd></div>
+          <div><dt>Recovery</dt><dd>Full sync history; roll back to any earlier commit.</dd></div>
+          <div><dt>Security</dt><dd>Secrets encrypted at rest and never sent back to the browser; check-and-set writes; a minimal Nomad ACL policy.</dd></div>
+          <div><dt>Licence</dt><dd>Apache-2.0. Self-hosted. Built only on Nomad's public API.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── Quick start ───────────────────────── -->
+    <section class="section" id="start">
+      <div class="wrap">
+        <p class="kicker">[ 06 ] Quick start</p>
+        <h2>From <code class="h-code">docker run</code> to your first sync<br /><em>in a few minutes.</em></h2>
+        <div class="steps">
+          <div class="card step">
+            <span class="stop">01</span>
+            <h3>Run the container</h3>
+            <div class="cmd mono"><code id="cmd-1">docker run -d --name caravan -p 9090:9090 \
+  -v caravan-data:/data ghcr.io/caravanoss/caravan:latest
+docker logs caravan   # prints the API token, once</code><button class="copy" data-copy="cmd-1">Copy</button></div>
+          </div>
+          <div class="card step">
+            <span class="stop">02</span>
+            <h3>Connect to Nomad</h3>
+            <p>Open <code>localhost:9090</code>, paste the token, then give the address of your cluster and an ACL token. <b>Test connection</b> checks the token's rights before saving.</p>
+          </div>
+          <div class="card step">
+            <span class="stop">03</span>
+            <h3>Create an application</h3>
+            <p>A repository, a branch, the folder with your job files, a namespace and a sync policy. Caravan shows the diff — click <b>Sync</b>.</p>
+          </div>
+        </div>
+        <p class="note-line muted">Prefer Compose? <code>docker compose up -d</code> with the file in the repository. Building from source needs Go 1.26+, Node.js 22+ and <code>make build</code>.</p>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── FAQ ───────────────────────── -->
+    <section class="section" id="faq">
+      <div class="wrap faq-wrap">
+        <div>
+          <p class="kicker">[ 07 ] FAQ</p>
+          <h2>Questions, answered.</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Is Caravan ready for production?</summary>
+            <p>Not yet. It is usable for testing, but the configuration format and API may still change before 1.0. The v1 specification in the repository says where the project is going.</p>
+          </details>
+          <details>
+            <summary>Does Caravan modify my jobs?</summary>
+            <p>No. It never rewrites your job definitions to track them, and it never takes over a job that already exists in Nomad unless you set <code>adopt_existing</code>.</p>
+          </details>
+          <details>
+            <summary>What does it need from Nomad?</summary>
+            <p>An address and an ACL token. The repository ships a minimal ACL policy, and <b>Test connection</b> checks that the token can read jobs and Caravan's Nomad Variables.</p>
+          </details>
+          <details>
+            <summary>Will it fight the Nomad Autoscaler?</summary>
+            <p>No. Use <code>ignore_differences</code> to tell Caravan which fields — such as a group's <code>Count</code> — are managed by something else.</p>
+          </details>
+          <details>
+            <summary>Where is my configuration stored?</summary>
+            <p>In Caravan's data volume, with secrets (Nomad token, Git credentials, webhook URLs) encrypted. Or in a <code>caravan.hcl</code> file in Git, in which case the UI shows it read-only.</p>
+          </details>
+          <details>
+            <summary>How is it licensed?</summary>
+            <p>Apache-2.0. Caravan uses only Nomad's public API client, never Nomad's BUSL-licensed core.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── CTA ───────────────────────── -->
+    <section class="cta">
+      <div class="sky" aria-hidden="true"><span class="star s2"></span><span class="star s4"></span><span class="star s6"></span></div>
+      <div class="wrap cta-inner">
+        <svg class="cta-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
+        <h2>Set your jobs on the <em>right path.</em></h2>
+        <p class="sub">Open source, self-hosted, one container.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="#start">Get started</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/CaravanOss/caravan">Star on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a class="brand" href="#top">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
+          <span>Caravan</span>
+        </a>
+        <p class="muted small">GitOps continuous delivery for HashiCorp Nomad.</p>
+      </div>
+      <div class="foot-cols">
+        <div><p>Product</p><a href="#how">How it works</a><a href="#features">Features</a><a href="#start">Quick start</a></div>
+        <div><p>Project</p><a href="https://github.com/CaravanOss/caravan">GitHub</a><a href="https://github.com/CaravanOss/caravan/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/CaravanOss/caravan/blob/main/CONTRIBUTING.md">Contributing</a></div>
+        <div><p>Community</p><a href="https://github.com/CaravanOss/caravan/discussions">Discussions</a><a href="https://github.com/CaravanOss/caravan/issues">Issues</a><a href="https://github.com/CaravanOss/caravan/security/advisories/new">Report a vulnerability</a></div>
+      </div>
+    </div>
+    <div class="wrap foot-legal muted small">
+      <span>Apache-2.0 · © 2026 Caravan contributors</span>
+      <span>Nomad is a trademark of HashiCorp. Caravan is not affiliated with HashiCorp.</span>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
