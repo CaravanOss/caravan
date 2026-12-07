@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docs — Caravan</title>
+  <meta name="description" content="Documentation for Caravan, GitOps continuous delivery for HashiCorp Nomad." />
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    // Apply the saved theme before paint.
+    try { const t = localStorage.getItem("caravan-docs-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="../base.css" />
+  <link rel="stylesheet" href="docs.css" />
+</head>
+<body>
+  <header class="dnav">
+    <div class="dnav-inner">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open the navigation">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <a class="brand" href="../"><img class="logo-dark" src="../assets/logo-dark.png" alt="" width="36" /><img class="logo-light" src="../assets/logo.png" alt="" width="36" />Caravan<span class="tag">Docs</span></a>
+      <button class="search-trigger" id="search-open" aria-label="Search the docs">
+        <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></svg>
+        <span>Search the docs…</span><kbd>⌘</kbd><kbd>K</kbd>
+      </button>
+      <div class="dnav-right">
+        <a class="dlink" href="https://github.com/CaravanOss/caravan/blob/main/CHANGELOG.md">Changelog</a>
+        <a class="dlink" href="https://github.com/CaravanOss/caravan">GitHub</a>
+        <button class="icon-btn" id="theme-btn" aria-label="Switch between light and dark">
+          <svg class="sun-ic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+          <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
+        <a class="btn btn-sand" href="../#install">Install Caravan</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Documentation"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="content" id="content">
+      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+
+      <!-- ════════════════ GETTING STARTED ════════════════ -->
+      <article data-slug="introduction" data-group="Getting started" data-title="Introduction">
+        <h1>Introduction</h1>
+        <p class="intro">Caravan is GitOps continuous delivery for <a href="https://www.nomadproject.io/">HashiCorp Nomad</a>. It keeps your Nomad jobs exactly as they are described in Git: it watches your repositories, shows what differs from what is running, and applies the changes — when you click <b>Sync</b>, or automatically.</p>
+        <div class="cards">
+          <a class="dcard" href="#/quick-start"><span class="dcard-ic">→</span><b>Quick start</b><span>Run Caravan and deploy your first application in a few minutes.</span></a>
+          <a class="dcard" href="#/how-it-works"><span class="dcard-ic">◎</span><b>How it works</b><span>Render, plan, sync: what Caravan does with your job files.</span></a>
+          <a class="dcard" href="#/configuration"><span class="dcard-ic">{}</span><b>Configuration</b><span>Every block of <code>caravan.hcl</code>, with its defaults.</span></a>
+          <a class="dcard" href="#/cli"><span class="dcard-ic">$</span><b>CLI</b><span>List, diff, sync, roll back and promote from your terminal.</span></a>
+        </div>
+
+        <h2>Why Caravan?</h2>
+        <p>Argo CD and Flux only work with Kubernetes. With Nomad, teams usually run <code>nomad job run</code> from a CI pipeline: nothing notices when someone changes a job by hand, there is no single place to see what is deployed, and the CI needs a privileged Nomad token.</p>
+        <p>Caravan brings the GitOps model to Nomad:</p>
+        <ul>
+          <li><b>Git is the source of truth.</b> Every change goes through a commit.</li>
+          <li><b>See before you apply.</b> Caravan uses Nomad's own <code>plan</code> to show exactly what will change and what Nomad will do to your allocations.</li>
+          <li><b>Drift detection and self-heal.</b> Changes made directly in Nomad are detected within seconds and, if you want, reverted.</li>
+          <li><b>Safe by default.</b> Auto-sync, pruning and self-heal are opt-in. Caravan never deletes every job of an application without confirmation, never takes over a job it did not create without being asked, and uses check-and-set writes so it never silently overwrites a concurrent change.</li>
+          <li><b>Nomad-native.</b> Hooks, sync waves, canary promotion, deployments and health are built on Nomad concepts. Caravan never modifies your jobs to track them.</li>
+        </ul>
+
+        <h2>What you get</h2>
+        <table>
+          <tbody>
+            <tr><th>Sources</th><td>Git (HTTPS, SSH, tokens), branches, tags or commits; HCL2 jobs with variable files and inline variables; JSON jobs</td></tr>
+            <tr><th>Sync</th><td>Manual or automatic, dry run, prune, self-heal, retries with backoff, <code>ignore_differences</code></td></tr>
+            <tr><th>Ordering</th><td>Sync waves and <code>PreSync</code> / <code>PostSync</code> / <code>SyncFail</code> hook jobs</td></tr>
+            <tr><th>Health</th><td>Per job type (service, batch, system, periodic), deployments, canaries, readable failure reasons</td></tr>
+            <tr><th>Interfaces</th><td>Web UI, <code>caravan</code> CLI, HTTP API, Git webhooks (GitHub, GitLab, Gitea/Forgejo)</td></tr>
+            <tr><th>Feedback</th><td>Slack, Discord and webhook notifications, commit statuses, Prometheus metrics</td></tr>
+            <tr><th>Recovery</th><td>Roll back to any earlier commit from the history</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout warn"><b>Early development.</b> Caravan is usable for testing, but its configuration format and API may still change before 1.0.</div>
+      </article>
+
+      <article data-slug="quick-start" data-group="Getting started" data-title="Quick start">
+        <h1>Quick start</h1>
+        <p class="intro">Run Caravan in a container, connect it to Nomad and deploy a first application — all from the browser.</p>
+
+        <h2>1. Run Caravan</h2>
+        <pre data-title="Terminal"><code><span class="p">$</span> docker run -d --name caravan -p 9090:9090 \
+    -v caravan-data:/data ghcr.io/caravanoss/caravan:latest
+<span class="p">$</span> docker logs caravan        <span class="c"># shows the API token, once</span></code></pre>
+        <p>Open <a href="http://localhost:9090">http://localhost:9090</a> and paste the token.</p>
+        <div class="callout"><b>Nomad on the same machine?</b> From inside the container, use <code>http://host.docker.internal:4646</code> as Nomad's address. The Compose file maps that name to the host.</div>
+
+        <h2>2. Connect to Nomad</h2>
+        <p>Give the address of your cluster and an ACL token. <b>Test connection</b> checks that the token can read jobs and Caravan's Nomad Variables before saving. See <a href="#/acl-policy">Nomad permissions</a> for a ready-made policy.</p>
+
+        <h2>3. Add a private repository</h2>
+        <p>Optional. Give an HTTPS token or an SSH key for the repository that holds your job files. Public repositories need nothing.</p>
+
+        <h2>4. Create an application</h2>
+        <p>An application is a repository, a branch, the folder holding your <code>*.nomad.hcl</code> files, a namespace and a sync policy. Caravan renders the jobs, plans them with Nomad and shows the difference. Review it, then click <b>Sync</b>.</p>
+
+        <h2>Where the configuration lives</h2>
+        <p>Caravan keeps this configuration in its data volume. Secrets — the Nomad token, Git credentials, webhook URLs — are encrypted there and never sent back to the browser.</p>
+        <p>To keep it in Git instead, write a <a href="#/configuration"><code>caravan.hcl</code></a> and pass it with <code>--config</code>. The interface then shows the configuration read-only.</p>
+
+        <h2>Lost the token?</h2>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan token reset --data-dir &lt;dir&gt;</code></pre>
+        <p>prints a new one. You can also create one in <b>Settings › Agent &amp; security</b>.</p>
+      </article>
+
+      <article data-slug="installation" data-group="Getting started" data-title="Installation">
+        <h1>Installation</h1>
+        <p class="intro">Caravan is a single binary, shipped as a container image: <code>ghcr.io/caravanoss/caravan</code>. It needs Nomad 1.4 or later (it uses Nomad Variables) and is tested with Nomad 2.1.</p>
+
+        <h2>Docker</h2>
+        <pre data-title="Terminal"><code><span class="p">$</span> docker run -d --name caravan -p 9090:9090 \
+    -v caravan-data:/data ghcr.io/caravanoss/caravan:latest</code></pre>
+        <p>In the image, Caravan listens on <code>0.0.0.0:9090</code> and keeps its data in <code>/data</code>.</p>
+
+        <h2>Docker Compose</h2>
+        <p>The repository has a <code>docker-compose.yml</code> that does the same:</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> docker compose up -d
+<span class="p">$</span> docker compose logs caravan</code></pre>
+
+        <h2>On Nomad</h2>
+        <p><code>deploy/nomad/caravan.nomad.hcl</code> runs Caravan on Nomad itself, configured by a file stored in the Nomad Variable <code>nomad/jobs/caravan</code> (key <code>config</code>). The Nomad token Caravan uses is read from the key <code>nomad_token</code>.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> nomad acl policy apply -description "Caravan GitOps agent" caravan deploy/nomad/caravan.policy.hcl
+<span class="p">$</span> nomad acl token create -name caravan -policy caravan
+<span class="p">$</span> nomad var put nomad/jobs/caravan config=@caravan.hcl nomad_token=&lt;secret-id&gt;
+<span class="p">$</span> nomad job run deploy/nomad/caravan.nomad.hcl</code></pre>
+        <p>Inside <code>caravan.hcl</code>, listen on all interfaces and read the token from the environment:</p>
+        <pre data-title="caravan.hcl"><code><span class="k">agent</span>   { <span class="a">listen</span> = <span class="s">"0.0.0.0:9090"</span> }
+<span class="k">cluster</span> <span class="s">"nomad"</span> { <span class="a">token</span> = <span class="f">env</span>(<span class="s">"NOMAD_TOKEN"</span>) }</code></pre>
+        <div class="callout">To configure Caravan in the web interface instead, drop the two templates and the <code>--config</code> argument from the job, and give the task a persistent volume mounted on <code>/data</code> (host volume or CSI): the configuration and its encryption key live there.</div>
+
+        <h2>From source</h2>
+        <p>You need Go 1.26+, Node.js 22+ and <code>git</code>.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> git clone https://github.com/CaravanOss/caravan.git && cd caravan
+<span class="p">$</span> make build                 <span class="c"># produces bin/caravan</span>
+<span class="p">$</span> ./bin/caravan agent --config examples/caravan.hcl</code></pre>
+      </article>
+
+      <!-- ════════════════ CONCEPTS ════════════════ -->
+      <article data-slug="how-it-works" data-group="Concepts" data-title="How it works">
+        <h1>How it works</h1>
+        <p class="intro">Caravan is one agent next to one Nomad cluster. For each application, it compares what Git says with what Nomad runs, and closes the gap when you ask it to.</p>
+        <ol class="steps">
+          <li><b>Render.</b> Caravan fetches the repository and renders each job file with the <b>Nomad cluster's own parser</b> (<code>/v1/jobs/parse</code>), so the result is exactly what <code>nomad job run</code> would submit.</li>
+          <li><b>Plan.</b> It asks Nomad to <b>plan</b> each job: the plan's diff decides whether the job is in sync, and says what Nomad would do to the allocations.</li>
+          <li><b>Sync.</b> A sync registers changed jobs wave by wave, with a check-and-set on the job version that was planned, runs hooks, and stops jobs removed from Git if pruning is enabled.</li>
+          <li><b>Track.</b> Which jobs belong to which application is recorded in Nomad Variables (<code>caravan/apps/&lt;application&gt;</code>), never inside the jobs.</li>
+        </ol>
+
+        <h2>When Caravan looks</h2>
+        <p>Caravan polls each repository every <code>poll_interval</code> (3 minutes by default). A <a href="#/webhooks">Git webhook</a> makes it refresh right away instead. It compares Nomad with Git every few seconds, which is how drift is detected quickly.</p>
+
+        <h2>Statuses</h2>
+        <h3>Sync</h3>
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>Synced</code></td><td>Nomad runs exactly what Git describes.</td></tr>
+            <tr><td><code>OutOfSync</code></td><td>At least one job differs from Git, is missing, or was removed from Git.</td></tr>
+            <tr><td><code>Unknown</code></td><td>Caravan could not compare, for example because the repository or Nomad cannot be reached.</td></tr>
+          </tbody>
+        </table>
+        <h3>Health</h3>
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>Healthy</code></td><td>Every job runs as expected.</td></tr>
+            <tr><td><code>Progressing</code></td><td>A deployment is in progress.</td></tr>
+            <tr><td><code>Suspended</code></td><td>A deployment is paused, or its canaries are healthy and waiting to be promoted.</td></tr>
+            <tr><td><code>Missing</code></td><td>A job does not exist in Nomad, or is stopped.</td></tr>
+            <tr><td><code>Degraded</code></td><td>Something failed. Caravan says what, in a sentence.</td></tr>
+            <tr><td><code>Unknown</code></td><td>Health could not be read.</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article data-slug="applications" data-group="Concepts" data-title="Applications">
+        <h1>Applications</h1>
+        <p class="intro">An application is a folder of job files in a Git repository, deployed to a namespace of your Nomad cluster.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">application</span> <span class="s">"payments-api"</span> {
+  <span class="a">project</span> = <span class="s">"backend"</span>
+
+  <span class="k">source</span> {
+    <span class="a">repo</span>      = <span class="s">"git@github.com:acme/deploy.git"</span>
+    <span class="a">revision</span>  = <span class="s">"main"</span>                    <span class="c"># branch, tag, commit SHA or HEAD</span>
+    <span class="a">path</span>      = <span class="s">"apps/payments-api"</span>
+    <span class="a">include</span>   = [<span class="s">"*.nomad.hcl"</span>]           <span class="c"># default: *.nomad.hcl, *.nomad, *.nomad.json</span>
+    <span class="a">var_files</span> = [<span class="s">"envs/prod.vars.hcl"</span>]    <span class="c"># relative to path</span>
+    <span class="a">vars</span>      = { <span class="a">image_tag</span> = <span class="s">"1.42.0"</span> }  <span class="c"># override the variable files</span>
+  }
+
+  <span class="k">destination</span> {
+    <span class="a">namespace</span> = <span class="s">"payments"</span>
+  }
+}</code></pre>
+
+        <h2>Source</h2>
+        <table>
+          <thead><tr><th>Field</th><th>Default</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>repo</code></td><td>—</td><td>URL of the Git repository, over HTTPS or SSH.</td></tr>
+            <tr><td><code>revision</code></td><td><code>HEAD</code></td><td>Branch, tag or commit SHA to follow.</td></tr>
+            <tr><td><code>path</code></td><td><code>.</code></td><td>Folder holding the job files.</td></tr>
+            <tr><td><code>include</code></td><td><code>*.nomad.hcl</code>, <code>*.nomad</code>, <code>*.nomad.json</code></td><td>Which files in <code>path</code> are jobs.</td></tr>
+            <tr><td><code>var_files</code></td><td>—</td><td>HCL2 variable files, relative to <code>path</code>.</td></tr>
+            <tr><td><code>vars</code></td><td>—</td><td>Variables set inline. They override the variable files.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Destination</h2>
+        <p><code>namespace</code> is where the jobs are deployed; it defaults to <code>default</code>. The cluster is the one the agent is connected to. Set <code>create_namespace</code> in the <a href="#/sync-policy">sync policy</a> to create the namespace if it does not exist.</p>
+
+        <h2>Projects</h2>
+        <p><code>project</code> groups applications in the interface. It has no effect on how they are deployed.</p>
+
+        <h2>Ownership</h2>
+        <p>Caravan only manages jobs it created. A job with the same name that already exists in Nomad is left alone, unless you set <code>adopt_existing = true</code>. Caravan records which jobs belong to which application in Nomad Variables, not in the jobs, so your job definitions stay exactly as written.</p>
+      </article>
+
+      <article data-slug="sync-policy" data-group="Concepts" data-title="Sync, prune and self-heal">
+        <h1>Sync, prune and self-heal</h1>
+        <p class="intro">By default every sync is manual. The <code>sync_policy</code> block turns on automation, one application at a time.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">application</span> <span class="s">"payments-api"</span> {
+  <span class="c"># source and destination…</span>
+
+  <span class="k">sync_policy</span> {
+    <span class="k">automated</span> {            <span class="c"># remove this block for manual syncs only</span>
+      <span class="a">prune</span>     = <span class="n">true</span>     <span class="c"># stop jobs removed from Git</span>
+      <span class="a">self_heal</span> = <span class="n">true</span>     <span class="c"># revert changes made directly in Nomad</span>
+    }
+    <span class="a">create_namespace</span> = <span class="n">true</span>
+    <span class="a">adopt_existing</span>   = <span class="n">false</span>   <span class="c"># take over jobs that already exist in Nomad</span>
+    <span class="a">max_prune</span>        = <span class="n">3</span>       <span class="c"># never prune more jobs at once without confirmation</span>
+    <span class="a">health_timeout</span>   = <span class="s">"10m"</span>
+    <span class="k">retry</span> {
+      <span class="a">limit</span>   = <span class="n">5</span>
+      <span class="a">backoff</span> = <span class="s">"10s"</span>
+      <span class="a">factor</span>  = <span class="n">2</span>
+      <span class="a">max</span>     = <span class="s">"5m"</span>
+    }
+  }
+
+  <span class="c"># Changes Caravan must not report or revert, here counts managed by the autoscaler.</span>
+  <span class="k">ignore_differences</span> {
+    <span class="a">paths</span> = [<span class="s">"TaskGroups[*].Count"</span>]
+  }
+}</code></pre>
+
+        <h2>Automated sync</h2>
+        <p>With an <code>automated</code> block, Caravan syncs every new commit on its own. Without it, it shows the difference and waits for you.</p>
+
+        <h2>Prune</h2>
+        <p>With <code>prune = true</code>, jobs removed from Git are stopped. Caravan never deletes every job of an application without confirmation, and <code>max_prune</code> caps how many jobs one sync may stop. From the CLI, <code>--prune</code> prunes for one sync and <code>--confirm-prune</code> allows going past the limits.</p>
+        <p>To protect one job, add <code># caravan:prune = false</code> at the top of its file. See <a href="#/waves-and-hooks">annotations</a>.</p>
+
+        <h2>Self-heal</h2>
+        <p>With <code>self_heal = true</code>, a change made directly in Nomad — <code>nomad job scale</code>, an edit in the Nomad UI — is reverted to the version in Git. Without it, Caravan marks the application <code>OutOfSync</code> and, if you subscribed to it, sends a <code>drift.detected</code> notification.</p>
+
+        <h2>Ignoring differences</h2>
+        <p><code>ignore_differences</code> lists fields Caravan must neither report nor revert — typically <code>TaskGroups[*].Count</code> when the Nomad Autoscaler owns the counts.</p>
+
+        <h2>Health timeout and retries</h2>
+        <p>After a sync, Caravan follows the deployment until it is healthy or <code>health_timeout</code> passes (10 minutes by default). A failed sync is retried up to <code>limit</code> times, waiting <code>backoff</code>, multiplied by <code>factor</code> each time, up to <code>max</code>.</p>
+
+        <h2>Safe writes</h2>
+        <p>Every job is registered with a check-and-set on the job version that was planned. If someone changed the job between the plan and the sync, the write fails instead of silently overwriting their change.</p>
+      </article>
+
+      <article data-slug="health" data-group="Concepts" data-title="Health">
+        <h1>Health</h1>
+        <p class="intro">Caravan reads health the way Nomad defines it, per job type, and explains failures in a sentence.</p>
+        <ul>
+          <li><b>Service and system jobs</b> are healthy when their allocations run and their latest deployment succeeded. A running deployment is <code>Progressing</code>.</li>
+          <li><b>Batch and periodic jobs</b> are judged on their runs.</li>
+          <li><b>Canaries</b>: when a deployment's canaries are healthy and wait for promotion, the application is <code>Suspended</code>. Promote them in the interface, or with <code>caravan app promote &lt;application&gt; &lt;job&gt;</code>.</li>
+        </ul>
+        <p>When a job fails, Caravan shows why — for example <i>“Deployment in progress: 0/1 allocations healthy. Last error: task "server": Exit Code: 1”</i> — on the application and on the job's own page, next to its allocations, events and live logs.</p>
+        <p>To wait for health in a pipeline:</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan app wait storefront --synced --healthy --timeout 10m</code></pre>
+      </article>
+
+      <!-- ════════════════ GUIDES ════════════════ -->
+      <article data-slug="waves-and-hooks" data-group="Guides" data-title="Sync waves and hooks">
+        <h1>Sync waves and hooks</h1>
+        <p class="intro">Comments at the top of a job file control how Caravan handles it: in which order it is deployed, whether it is a hook, and whether it may be pruned.</p>
+        <pre data-title="migrate.nomad.hcl"><code><span class="c"># caravan:sync-wave = -1                    # deploy before wave 0 (default), after wave -2</span>
+<span class="c"># caravan:hook = PreSync                    # PreSync, PostSync or SyncFail (batch jobs only)</span>
+<span class="c"># caravan:hook-delete-policy = HookSucceeded</span>
+<span class="c"># caravan:prune = false                     # never delete this job automatically</span>
+<span class="k">job</span> <span class="s">"migrate"</span> {
+  <span class="a">type</span> = <span class="s">"batch"</span>
+  <span class="c"># ...</span>
+}</code></pre>
+
+        <h2>Sync waves</h2>
+        <p>Jobs are deployed wave by wave, lowest first. The default wave is <code>0</code>. Put a database or a cache in wave <code>-1</code> to have it running before the services that need it.</p>
+
+        <h2>Hooks</h2>
+        <table>
+          <thead><tr><th>Hook</th><th>Runs</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td><code>PreSync</code></td><td>Before the first wave</td><td>Database migrations</td></tr>
+            <tr><td><code>PostSync</code></td><td>After the last wave is healthy</td><td>Smoke tests</td></tr>
+            <tr><td><code>SyncFail</code></td><td>When the sync fails</td><td>Clean-up, alerts</td></tr>
+          </tbody>
+        </table>
+        <p>Hooks must be batch jobs. <code>hook-delete-policy = HookSucceeded</code> removes the hook job once it has succeeded.</p>
+      </article>
+
+      <article data-slug="webhooks" data-group="Guides" data-title="Git webhooks">
+        <h1>Git webhooks</h1>
+        <p class="intro">Without a webhook, Caravan sees a new commit at the next poll. With one, it refreshes right away.</p>
+        <ol class="steps">
+          <li>Set a <code>webhook_secret</code> in the <a href="#/configuration">agent block</a>, or in <b>Settings › Agent &amp; security</b>.</li>
+          <li>In GitHub, GitLab, Gitea or Forgejo, add a push webhook to <code>https://&lt;caravan&gt;/api/v1/webhooks/git</code> with that secret. <b>Settings › Agent &amp; security</b> shows the URL.</li>
+        </ol>
+        <div class="callout">When <code>webhook_secret</code> is not set and API authentication is enabled, the endpoint requires the API bearer token instead.</div>
+      </article>
+
+      <article data-slug="notifications" data-group="Guides" data-title="Notifications">
+        <h1>Notifications</h1>
+        <p class="intro">Send sync results, health changes and drift to Slack, Discord, or any HTTP endpoint.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">notification</span> <span class="s">"team"</span> {
+  <span class="a">type</span>         = <span class="s">"slack"</span>                  <span class="c"># slack, discord or webhook</span>
+  <span class="a">url</span>          = <span class="f">env</span>(<span class="s">"SLACK_WEBHOOK_URL"</span>)
+  <span class="a">events</span>       = [<span class="s">"sync.failed"</span>, <span class="s">"health.degraded"</span>, <span class="s">"health.recovered"</span>]
+  <span class="a">applications</span> = [<span class="s">"payments"</span>]             <span class="c"># all applications when omitted</span>
+}</code></pre>
+
+        <h2>Events</h2>
+        <table>
+          <thead><tr><th>Event</th><th>When</th></tr></thead>
+          <tbody>
+            <tr><td><code>sync.started</code></td><td>A sync begins.</td></tr>
+            <tr><td><code>sync.succeeded</code></td><td>A sync finished.</td></tr>
+            <tr><td><code>sync.failed</code></td><td>A sync failed.</td></tr>
+            <tr><td><code>health.degraded</code></td><td>An application became unhealthy.</td></tr>
+            <tr><td><code>health.recovered</code></td><td>It is healthy again.</td></tr>
+            <tr><td><code>drift.detected</code></td><td>A job was changed in Nomad by hand.</td></tr>
+          </tbody>
+        </table>
+        <p>By default Caravan sends the sync results and health changes.</p>
+
+        <h2>Webhook payloads</h2>
+        <p>A <code>webhook</code> notification receives each event as JSON. With a <code>secret</code>, Caravan signs the body with HMAC-SHA256 in the <code>X-Caravan-Signature: sha256=&lt;hex&gt;</code> header.</p>
+        <p>Set <code>external_url</code> in the agent block so messages link back to your Caravan.</p>
+      </article>
+
+      <article data-slug="commit-statuses" data-group="Guides" data-title="Commit statuses">
+        <h1>Commit statuses</h1>
+        <p class="intro">Caravan can mark each commit as deploying, deployed or failed in GitHub, GitLab, Gitea or Forgejo, under the context <code>caravan/&lt;application&gt;</code>.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">repository</span> <span class="s">"deploy"</span> {
+  <span class="a">url</span>      = <span class="s">"https://github.com/acme/deploy.git"</span>
+  <span class="a">password</span> = <span class="f">env</span>(<span class="s">"GITHUB_TOKEN"</span>)
+
+  <span class="k">commit_status</span> {
+    <span class="a">token</span> = <span class="f">env</span>(<span class="s">"GITHUB_STATUS_TOKEN"</span>)   <span class="c"># GitHub: "Commit statuses: write"</span>
+    <span class="c"># provider   = "gitea"               # detected for github.com, gitlab.com and codeberg.org</span>
+    <span class="c"># api_url    = "https://git.example.com/api/v1"</span>
+    <span class="c"># repository = "acme/deploy"         # read from the URL by default</span>
+  }
+}</code></pre>
+      </article>
+
+      <article data-slug="rollback" data-group="Guides" data-title="Rollback">
+        <h1>Rollback</h1>
+        <p class="intro"><b>History</b> lists every sync. <b>Roll back to this commit</b> deploys an earlier commit again.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan app history storefront
+<span class="p">$</span> caravan app rollback storefront 3f2a9c1</code></pre>
+        <p>The application then stays on that commit: auto-sync does not deploy newer commits and self-heal keeps the old one in place, until someone syncs the latest commit again (<b>Deploy the latest commit</b>).</p>
+      </article>
+
+      <article data-slug="private-repositories" data-group="Guides" data-title="Private repositories">
+        <h1>Private repositories</h1>
+        <p class="intro">Credentials are attached to a repository URL and used by every application that reads from it.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">repository</span> <span class="s">"deploy"</span> {
+  <span class="a">url</span>      = <span class="s">"https://github.com/acme/deploy.git"</span>
+  <span class="a">username</span> = <span class="s">"caravan"</span>
+  <span class="a">password</span> = <span class="f">env</span>(<span class="s">"GITHUB_TOKEN"</span>)
+}
+
+<span class="k">repository</span> <span class="s">"infra"</span> {
+  <span class="a">url</span>          = <span class="s">"git@gitlab.example.com:ops/infra.git"</span>
+  <span class="a">ssh_key_file</span> = <span class="s">"/etc/caravan/ssh/id_ed25519"</span>
+}</code></pre>
+        <p>In the web interface, credentials are encrypted in the data volume and never sent back to the browser.</p>
+      </article>
+
+      <article data-slug="console" data-group="Guides" data-title="Console">
+        <h1>Console</h1>
+        <p class="intro">An optional shell in the running tasks, from the job pages. It works like <code>nomad alloc exec</code>.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">agent</span> {
+  <span class="a">console</span> = <span class="n">true</span>
+}</code></pre>
+        <div class="callout warn">Anyone with the API token can then run commands in the applications' containers, so the console is off by default. Nomad's token also needs the <code>alloc-exec</code> capability. Caravan logs every session.</div>
+      </article>
+
+      <!-- ════════════════ REFERENCE ════════════════ -->
+      <article data-slug="configuration" data-group="Reference" data-title="Configuration file">
+        <h1>Configuration file</h1>
+        <p class="intro">Everything can be set in the web interface. To keep Caravan's configuration in Git instead — GitOps for the GitOps tool — write a <code>caravan.hcl</code> and start the agent with <code>--config</code>. Secrets are read with <code>env("NAME")</code> so they never need to be written in the file.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan agent --config caravan.hcl
+<span class="p">$</span> caravan agent validate --config caravan.hcl   <span class="c"># check a file without starting</span></code></pre>
+
+        <h2>agent</h2>
+        <pre data-title="caravan.hcl"><code><span class="k">agent</span> {
+  <span class="a">listen</span>          = <span class="s">"127.0.0.1:9090"</span>
+  <span class="a">data_dir</span>        = <span class="s">"/var/lib/caravan"</span>
+  <span class="a">poll_interval</span>   = <span class="s">"3m"</span>
+  <span class="a">api_token</span>       = <span class="f">env</span>(<span class="s">"CARAVAN_API_TOKEN"</span>)      <span class="c"># required by the UI, CLI and API when set</span>
+  <span class="a">webhook_secret</span>  = <span class="f">env</span>(<span class="s">"CARAVAN_WEBHOOK_SECRET"</span>) <span class="c"># verifies Git webhooks</span>
+  <span class="a">state_namespace</span> = <span class="s">"default"</span>                  <span class="c"># where Caravan stores its Nomad Variables</span>
+  <span class="a">external_url</span>    = <span class="s">"https://caravan.example.com"</span> <span class="c"># links in notifications and commit statuses</span>
+  <span class="a">metrics_token</span>   = <span class="f">env</span>(<span class="s">"CARAVAN_METRICS_TOKEN"</span>)  <span class="c"># optional bearer token for /metrics</span>
+  <span class="a">console</span>         = <span class="n">false</span>                      <span class="c"># a shell in the running tasks</span>
+}</code></pre>
+        <table>
+          <thead><tr><th>Field</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>listen</code></td><td><code>127.0.0.1:9090</code></td></tr>
+            <tr><td><code>data_dir</code></td><td><code>.caravan</code></td></tr>
+            <tr><td><code>poll_interval</code></td><td><code>3m</code></td></tr>
+            <tr><td><code>state_namespace</code></td><td><code>default</code></td></tr>
+            <tr><td><code>console</code></td><td><code>false</code></td></tr>
+          </tbody>
+        </table>
+
+        <h2>cluster</h2>
+        <p>The Nomad cluster managed by this agent. Unset values fall back to the standard <code>NOMAD_ADDR</code>, <code>NOMAD_TOKEN</code>, <code>NOMAD_REGION</code>… environment variables.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">cluster</span> <span class="s">"local"</span> {
+  <span class="a">address</span>         = <span class="s">"http://127.0.0.1:4646"</span>
+  <span class="a">token</span>           = <span class="f">env</span>(<span class="s">"NOMAD_TOKEN"</span>)
+  <span class="a">ca_cert</span>         = <span class="s">"/etc/caravan/nomad-ca.pem"</span>  <span class="c"># with TLS</span>
+  <span class="a">tls_server_name</span> = <span class="s">"server.global.nomad"</span>       <span class="c"># when the address is not in the certificate</span>
+}</code></pre>
+
+        <h2>repository</h2>
+        <p>Credentials and <a href="#/commit-statuses">commit statuses</a> for a repository URL. See <a href="#/private-repositories">Private repositories</a>.</p>
+
+        <h2>application</h2>
+        <p>See <a href="#/applications">Applications</a> for <code>source</code> and <code>destination</code>, and <a href="#/sync-policy">Sync, prune and self-heal</a> for <code>sync_policy</code> and <code>ignore_differences</code>.</p>
+
+        <h2>notification</h2>
+        <p>See <a href="#/notifications">Notifications</a>.</p>
+
+        <div class="callout">A complete, commented example lives in <a href="https://github.com/CaravanOss/caravan/blob/main/examples/caravan.hcl"><code>examples/caravan.hcl</code></a>.</div>
+      </article>
+
+      <article data-slug="cli" data-group="Reference" data-title="CLI">
+        <h1>CLI</h1>
+        <p class="intro">The <code>caravan</code> binary is both the agent and a client for it.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> export CARAVAN_ADDR=http://127.0.0.1:9090 CARAVAN_TOKEN=&lt;token&gt;
+<span class="p">$</span> caravan app list
+<span class="p">$</span> caravan app diff hello
+<span class="p">$</span> caravan app sync hello --wait</code></pre>
+        <p>Every client command accepts <code>--addr</code> (env <code>CARAVAN_ADDR</code>, default <code>http://127.0.0.1:9090</code>) and <code>--token</code> (env <code>CARAVAN_TOKEN</code>).</p>
+
+        <h2>Applications</h2>
+        <table>
+          <thead><tr><th>Command</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>caravan app list</code></td><td>List applications. <code>--json</code> prints JSON.</td></tr>
+            <tr><td><code>caravan app get &lt;app&gt;</code></td><td>Show the status of an application. <code>--json</code> prints JSON.</td></tr>
+            <tr><td><code>caravan app diff &lt;app&gt;</code></td><td>Show what differs between Git and Nomad.</td></tr>
+            <tr><td><code>caravan app sync &lt;app&gt;</code></td><td>Apply the Git state of an application to Nomad.</td></tr>
+            <tr><td><code>caravan app refresh &lt;app&gt;</code></td><td>Compare Git and Nomad now.</td></tr>
+            <tr><td><code>caravan app wait &lt;app&gt;</code></td><td>Wait until an application is synced and/or healthy.</td></tr>
+            <tr><td><code>caravan app history &lt;app&gt;</code></td><td>Show past syncs.</td></tr>
+            <tr><td><code>caravan app rollback &lt;app&gt; &lt;commit&gt;</code></td><td>Deploy an older commit and stay on it.</td></tr>
+            <tr><td><code>caravan app promote &lt;app&gt; &lt;job&gt;</code></td><td>Promote the canaries of a job.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>sync</h3>
+        <table>
+          <thead><tr><th>Flag</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>--prune</code></td><td>Delete jobs that were removed from Git.</td></tr>
+            <tr><td><code>--dry-run</code></td><td>Show what would be done without changing anything.</td></tr>
+            <tr><td><code>--confirm-prune</code></td><td>Allow deleting more jobs than the safety limits.</td></tr>
+            <tr><td><code>--revision</code></td><td>Sync this commit, branch or tag instead of the latest commit (an older commit is a rollback).</td></tr>
+            <tr><td><code>--wait</code></td><td>Wait for the sync to finish.</td></tr>
+            <tr><td><code>--timeout</code></td><td>Maximum time to wait. Default <code>15m</code>.</td></tr>
+          </tbody>
+        </table>
+        <h3>wait</h3>
+        <p><code>--synced</code>, <code>--healthy</code>, and <code>--timeout</code> (default <code>10m</code>).</p>
+
+        <h2>Agent</h2>
+        <table>
+          <thead><tr><th>Command</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>caravan agent</code></td><td>Run the Caravan agent. Flags: <code>--config</code>, <code>--listen</code>, <code>--data-dir</code>, <code>--log-level</code>, <code>--log-format</code>.</td></tr>
+            <tr><td><code>caravan agent validate</code></td><td>Check a configuration file.</td></tr>
+            <tr><td><code>caravan token reset</code></td><td>Create a new API token, replacing the current one.</td></tr>
+            <tr><td><code>caravan version</code></td><td>Print the version.</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article data-slug="environment-variables" data-group="Reference" data-title="Environment variables">
+        <h1>Environment variables</h1>
+        <table>
+          <thead><tr><th>Variable</th><th>Default</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>CARAVAN_LISTEN</code></td><td><code>127.0.0.1:9090</code> (<code>0.0.0.0:9090</code> in the image)</td><td>Address of the UI and API.</td></tr>
+            <tr><td><code>CARAVAN_DATA_DIR</code></td><td><code>.caravan</code> (<code>/data</code> in the image)</td><td>Git cache and, without a file, the configuration.</td></tr>
+            <tr><td><code>CARAVAN_CONFIG</code></td><td>—</td><td>Configuration file; <code>./caravan.hcl</code> is used when present.</td></tr>
+            <tr><td><code>CARAVAN_API_TOKEN</code></td><td>generated</td><td>Fixes the API token instead of generating one.</td></tr>
+            <tr><td><code>CARAVAN_SECRET_KEY</code></td><td>generated in the data directory</td><td>Passphrase hashed with SHA-256 to encrypt stored secrets. Use a long random string.</td></tr>
+            <tr><td><code>CARAVAN_LOG_LEVEL</code></td><td><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td></tr>
+            <tr><td><code>CARAVAN_LOG_FORMAT</code></td><td><code>text</code></td><td><code>text</code> or <code>json</code>.</td></tr>
+            <tr><td><code>CARAVAN_ADDR</code></td><td><code>http://127.0.0.1:9090</code></td><td>Agent address used by the CLI.</td></tr>
+            <tr><td><code>CARAVAN_TOKEN</code></td><td>—</td><td>API token used by the CLI.</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article data-slug="metrics" data-group="Reference" data-title="Metrics">
+        <h1>Metrics</h1>
+        <p class="intro"><code>/metrics</code> serves Prometheus metrics. Set <code>metrics_token</code> in the agent block to require a bearer token.</p>
+        <table>
+          <thead><tr><th>Metric</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>caravan_sync_total</code></td><td>Number of syncs.</td></tr>
+            <tr><td><code>caravan_sync_duration_seconds</code></td><td>How long syncs take.</td></tr>
+            <tr><td><code>caravan_refresh_duration_seconds</code></td><td>How long comparing Git and Nomad takes.</td></tr>
+            <tr><td><code>caravan_refresh_errors_total</code></td><td>Failed refreshes.</td></tr>
+            <tr><td><code>caravan_notifications_total</code></td><td>Notifications sent.</td></tr>
+            <tr><td><code>caravan_app_info</code></td><td>Sync and health status of each application.</td></tr>
+            <tr><td><code>caravan_app_out_of_sync_resources</code></td><td>Jobs that differ from Git, per application.</td></tr>
+            <tr><td><code>caravan_nomad_up</code></td><td>Whether Nomad can be reached.</td></tr>
+            <tr><td><code>caravan_build_info</code></td><td>Version and commit of the agent.</td></tr>
+          </tbody>
+        </table>
+        <pre data-title="prometheus.yml"><code><span class="a">scrape_configs</span>:
+  - <span class="a">job_name</span>: <span class="s">caravan</span>
+    <span class="a">static_configs</span>: [{ <span class="a">targets</span>: [<span class="s">"caravan:9090"</span>] }]
+    <span class="c"># authorization: { credentials: &lt;metrics_token&gt; }</span></code></pre>
+      </article>
+
+      <article data-slug="acl-policy" data-group="Reference" data-title="Nomad permissions">
+        <h1>Nomad permissions</h1>
+        <p class="intro">Caravan needs a Nomad token allowed to read and write jobs in the managed namespaces, and to read and write variables under <code>caravan/</code> in the state namespace.</p>
+        <pre data-title="deploy/nomad/caravan.policy.hcl"><code><span class="k">namespace</span> <span class="s">"*"</span> {
+  <span class="c"># Read, plan, register and stop jobs; follow their allocations and</span>
+  <span class="c"># deployments; read their logs on the job pages.</span>
+  <span class="c"># Add "alloc-exec" to use the console.</span>
+  <span class="a">capabilities</span> = [<span class="s">"list-jobs"</span>, <span class="s">"parse-job"</span>, <span class="s">"read-job"</span>, <span class="s">"submit-job"</span>, <span class="s">"read-logs"</span>]
+
+  <span class="k">variables</span> {
+    <span class="k">path</span> <span class="s">"caravan/*"</span> {
+      <span class="a">capabilities</span> = [<span class="s">"list"</span>, <span class="s">"read"</span>, <span class="s">"write"</span>, <span class="s">"destroy"</span>]
+    }
+  }
+}
+
+<span class="k">node</span>  { <span class="a">policy</span> = <span class="s">"read"</span> }
+<span class="k">agent</span> { <span class="a">policy</span> = <span class="s">"read"</span> }</code></pre>
+        <pre data-title="Terminal"><code><span class="p">$</span> nomad acl policy apply -description "Caravan GitOps agent" caravan deploy/nomad/caravan.policy.hcl
+<span class="p">$</span> nomad acl token create -name caravan -policy caravan    <span class="c"># give Caravan the Secret ID</span></code></pre>
+        <p>Replace <code>"*"</code> with the namespaces Caravan deploys to, to limit it to them. The variables rule must cover the state namespace (<code>default</code> unless <code>state_namespace</code> is set).</p>
+        <div class="callout warn">Creating namespaces (<code>create_namespace</code>) needs a management token. Create them yourself instead to keep the token minimal.</div>
+
+        <h2>TLS</h2>
+        <p>Give Caravan the CA certificate that signed Nomad's certificate (<code>ca_cert</code>). If the address is not listed in that certificate — a container reaching the host, an IP that changed — set <code>tls_server_name</code>: certificates made by <code>nomad tls cert create</code> are valid for <code>server.&lt;region&gt;.nomad</code>, so usually <code>server.global.nomad</code>.</p>
+      </article>
+
+      <footer class="page-foot">
+        <div class="pager" id="pager"></div>
+        <div class="foot-meta">
+          <a href="https://github.com/CaravanOss/caravan/issues/new/choose">Something wrong on this page? Open an issue</a>
+          <span>Apache-2.0 · Caravan contributors</span>
+        </div>
+      </footer>
+    </main>
+
+    <aside class="toc" id="toc" aria-label="On this page">
+      <p class="toc-h">On this page</p>
+      <ul id="toc-list"></ul>
+      <div class="toc-actions">
+        <button id="copy-page"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></g></svg><span>Copy page</span></button>
+        <a href="https://github.com/CaravanOss/caravan/edit/main/site/docs/index.html"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Edit on GitHub</a>
+      </div>
+      <a class="toc-cta" href="https://github.com/CaravanOss/caravan">
+        <img src="../assets/logo-dark.png" alt="" width="64" />
+        <b>Star Caravan on GitHub</b>
+        <span>Help the project grow.</span>
+      </a>
+    </aside>
+  </div>
+
+  <!-- search -->
+  <div class="search" id="search" hidden>
+    <div class="search-box" role="dialog" aria-label="Search the docs">
+      <div class="search-in">
+        <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></svg>
+        <input id="search-input" type="text" placeholder="Search the docs…" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="results" id="results"></ul>
+      <div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span></div>
+    </div>
+  </div>
+
+  <script src="docs.js" defer></script>
+</body>
+</html>

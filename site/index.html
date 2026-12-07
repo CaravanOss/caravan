@@ -4,464 +4,499 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Caravan — GitOps for HashiCorp Nomad</title>
-  <meta name="description" content="Caravan keeps your Nomad jobs exactly as they are described in Git. Diff, sync, drift detection and self-heal for HashiCorp Nomad. Open source, one container." />
+  <meta name="description" content="Caravan keeps every Nomad job in step with Git: it plans each change with Nomad, syncs it by click or on its own, and reverts drift. Open source, one container." />
   <meta property="og:title" content="Caravan — GitOps for HashiCorp Nomad" />
-  <meta property="og:description" content="Your Nomad jobs, exactly as Git says. Open-source GitOps continuous delivery for Nomad." />
-  <meta name="theme-color" content="#0a0c16" />
-  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <meta property="og:description" content="Keep every Nomad job in step with Git. Open-source GitOps continuous delivery for Nomad." />
+  <meta name="theme-color" content="#0b0a12" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="landing.css" />
 </head>
 <body>
-  <div class="announce">
-    <span class="pill-mono">v0 · early development</span>
-    Caravan is open source and usable for testing.
-    <a href="https://github.com/CaravanOss/caravan">Star it on GitHub →</a>
-  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></g></symbol>
+    <symbol id="i-diff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8M8 7h8M8 17h8"/><rect x="3" y="3" width="18" height="18" rx="3"/></g></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.4-8 9.5C7.4 20.4 4 17 4 12V6z"/><path d="M9 12l2 2 4-4"/></g></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></g></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></g></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></g></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></g></symbol>
+    <symbol id="i-hook" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V13a5 5 0 0 0 5 5h4.5"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-commit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M2 12h6.5M15.5 12H22"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></symbol>
+  </svg>
 
-  <header class="nav">
+  <header class="nav" id="nav">
     <div class="wrap nav-inner">
-      <a class="brand" href="#top" aria-label="Caravan home">
-        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
-        <span>Caravan</span>
-      </a>
+      <a class="brand" href="./"><img src="assets/logo-dark.png" alt="" width="38" height="26" />Caravan</a>
       <nav class="nav-links" aria-label="Main">
-        <a href="#how">How it works</a>
-        <a href="#features">Features</a>
-        <a href="#config">Configuration</a>
-        <a href="#start">Quick start</a>
-        <a href="#faq">FAQ</a>
+        <a href="#product">Product</a>
+        <a href="#drift">Self-heal</a>
+        <a href="#code">Configuration</a>
+        <a href="#install">Install</a>
+        <a href="docs/">Docs</a>
       </nav>
-      <div class="nav-cta">
-        <a class="btn btn-ghost" href="https://github.com/CaravanOss/caravan">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          GitHub
-        </a>
-        <a class="btn btn-primary" href="#start">Get started</a>
+      <div class="nav-right">
+        <a class="gh-btn" href="https://github.com/CaravanOss/caravan"><svg><use href="#i-github" /></svg><span>GitHub</span></a>
+        <a class="btn btn-light" href="docs/#/quick-start">Get started</a>
       </div>
     </div>
   </header>
 
-  <main id="top">
-    <!-- ───────────────────────── Hero ───────────────────────── -->
-    <section class="hero">
-      <div class="sky" aria-hidden="true">
-        <span class="star s1"></span><span class="star s2"></span><span class="star s3"></span>
-        <span class="star s4"></span><span class="star s5"></span><span class="star s6"></span>
-        <svg class="route" viewBox="0 0 1200 300" preserveAspectRatio="none">
-          <path d="M-20 250 C 260 250, 420 120, 700 150 S 1060 60, 1240 40" />
-        </svg>
-      </div>
-      <div class="wrap hero-inner">
-        <p class="eyebrow"><span class="dot"></span> GitOps continuous delivery for HashiCorp Nomad</p>
-        <h1>Your Nomad jobs,<br /><em>exactly</em> as Git says.</h1>
-        <p class="lede">
-          Caravan watches your repositories, shows what differs from what is running,
-          and applies the change — when you click <b>Sync</b>, or on its own. Think Argo CD, built for Nomad.
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="#start">Get started</a>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/CaravanOss/caravan">View on GitHub</a>
+  <main>
+    <!-- ═══════════════════ HERO ═══════════════════ -->
+    <section class="hero-shell">
+      <div class="hero-frame" id="hero">
+        <div class="scene" aria-hidden="true">
+          <div class="sky"></div>
+          <canvas class="stars" id="stars"></canvas>
+          <div class="moon"></div>
+          <svg class="dune d4" data-depth="6" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 250 C 220 170 380 210 560 190 S 900 120 1100 170 S 1350 210 1440 180 V400 H0z"/></svg>
+          <div class="walkers" data-depth="10"><img src="assets/camels.png" alt="" /></div>
+          <svg class="dune d3" data-depth="14" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 290 C 260 230 480 300 720 260 S 1150 200 1440 250 V400 H0z"/></svg>
+          <svg class="dune d2" data-depth="22" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 320 C 300 280 520 340 820 300 S 1260 280 1440 300 V400 H0z"/></svg>
+          <svg class="dune d1" data-depth="32" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 350 C 360 320 700 380 1000 345 S 1320 330 1440 340 V400 H0z"/></svg>
+          <div class="haze"></div>
         </div>
-        <div class="install">
-          <span class="prompt">$</span>
-          <code id="install-cmd">docker run -d -p 9090:9090 -v caravan-data:/data ghcr.io/caravanoss/caravan</code>
-          <button class="copy" data-copy="install-cmd" aria-label="Copy the command">Copy</button>
-        </div>
-      </div>
 
-      <!-- App window mock -->
-      <div class="wrap">
-        <figure class="window hero-window">
-          <div class="win-bar">
-            <span class="lights"><i></i><i></i><i></i></span>
-            <span class="win-url">localhost:9090/apps/storefront</span>
+        <div class="hero-copy">
+          <a class="hero-chip fade" style="--d:.1s" href="https://github.com/CaravanOss/caravan">
+            <span class="chip-dot"></span> Open source · early development <span class="arrow">→</span>
+          </a>
+          <h1 class="split">Keep every Nomad job<br />in step with Git</h1>
+          <p class="hero-sub fade" style="--d: 0.55s">
+            Caravan watches your repositories, plans each change with Nomad, and syncs it —
+            on a click or on its own. GitOps, built for Nomad.
+          </p>
+          <div class="hero-cta fade" style="--d: 0.7s">
+            <a class="btn btn-sand btn-lg" href="docs/#/quick-start">Get started <span class="arrow">→</span></a>
+            <a class="btn btn-dark btn-lg" href="docs/">Read the docs</a>
           </div>
-          <div class="app">
-            <aside class="app-side">
-              <div class="app-brand">
-                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
-                <div><b>Caravan</b><small>GitOps for Nomad</small></div>
+        </div>
+
+        <div class="stage fade" style="--d: 0.9s">
+          <div class="appwin" id="appwin">
+            <div class="appbar">
+              <div class="appbar-l">
+                <img src="assets/logo-dark.png" alt="" width="26" />
+                <span class="sep">/</span><b>acme</b><span class="sep">/</span><span>production</span>
               </div>
-              <div class="app-search">Search… <kbd>⌘K</kbd></div>
-              <ul class="app-nav">
-                <li class="on">Applications <span>4</span></li>
-                <li>Needs attention</li>
-                <li>Out of sync <span>1</span></li>
-                <li>Deploying</li>
-              </ul>
-              <p class="app-group">Infrastructure</p>
-              <ul class="app-nav"><li>Cluster</li></ul>
-              <div class="app-conn"><i></i><div><b>Connected to Nomad</b><small>eu-west · 3 servers</small></div></div>
-            </aside>
-            <div class="app-main">
-              <div class="app-top">
-                <span class="crumbs">Applications › <b><i class="st st-warn"></i>storefront</b></span>
-                <span class="app-actions"><span class="btn-s">Refresh</span><span class="btn-s btn-s-primary">Sync 2 changes</span></span>
-              </div>
-              <div class="app-body">
-                <h3>storefront</h3>
-                <p class="muted">Deploys <b>apps/storefront</b> from Git to the <b>shop</b> namespace.</p>
-                <div class="banner"><i class="st st-warn"></i>2 jobs differ from Git. Review the changes, then sync.</div>
-                <div class="tabs"><span class="on">Changes <em>2</em></span><span>Jobs <em>2</em></span><span>History</span></div>
-                <div class="diff">
-                  <div class="diff-head"><span class="tag">Modified</span><b>storefront</b><code>apps/storefront/storefront.nomad.hcl</code></div>
-                  <div class="diff-body">
-                    <p class="path">Meta › <b>version</b></p>
-                    <p class="del"><span>-</span>5.1.2<small>In Nomad now</small></p>
-                    <p class="add"><span>+</span>5.2.0<small>In Git</small></p>
-                    <p class="path">Group app › <b>Count</b></p>
-                    <p class="del"><span>-</span>2<small>In Nomad now</small></p>
-                    <p class="add"><span>+</span>3<small>In Git</small></p>
-                    <p class="path">Group app › Task server › <b>Env LOG_LEVEL</b></p>
-                    <p class="del"><span>-</span>info<small>In Nomad now</small></p>
-                    <p class="add"><span>+</span>debug<small>In Git</small></p>
-                  </div>
-                  <p class="impact"><span>What Nomad will do</span>→ app: 1 allocation to start, 2 to update in place</p>
+              <div class="appbar-tabs"><span class="on">Applications</span><span>Cluster</span><span>History</span><span>Settings</span></div>
+              <div class="appbar-r"><span class="kbd-hint"><kbd>⌘</kbd><kbd>K</kbd></span><span class="mini-btn"><svg><use href="#i-sync" /></svg>Refresh</span></div>
+            </div>
+            <div class="canvas-outer" id="canvas-outer">
+              <div class="canvas" id="canvas" data-scene="detect">
+                <svg class="edges" viewBox="0 0 1000 560" aria-hidden="true">
+                  <path id="e-repo" class="edge e-repo" d="M282 118 C 340 118, 330 270, 392 270" />
+                  <path id="e-a" class="edge e-a" d="M612 262 C 650 262, 640 130, 690 130" />
+                  <path id="e-b" class="edge e-b" d="M612 280 C 650 280, 650 286, 690 286" />
+                  <path id="e-c" class="edge e-c" d="M612 298 C 650 298, 640 442, 690 442" />
+                  <circle class="pkt p-repo" r="3.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#e-repo" /></animateMotion></circle>
+                  <circle class="pkt p-a" r="3.5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#e-a" /></animateMotion></circle>
+                  <circle class="pkt p-b" r="3.5"><animateMotion dur="1.1s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#e-b" /></animateMotion></circle>
+                  <circle class="pkt p-b2" r="3.5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#e-b" /></animateMotion></circle>
+                </svg>
+
+                <div class="node n-repo" style="left:40px;top:62px">
+                  <div class="node-h"><svg class="ni"><use href="#i-github" /></svg><b>acme/deploy</b></div>
+                  <div class="node-row mono"><svg class="ni sm"><use href="#i-commit" /></svg>main · <span id="sha">204d378</span></div>
+                  <p class="node-msg" id="commit-msg">Deploy the shop</p>
+                  <span class="new-commit">New commit</span>
+                </div>
+
+                <div class="node n-hub" style="left:392px;top:222px">
+                  <div class="hub-glow"></div>
+                  <div class="node-h"><img src="assets/logo-dark.png" alt="" width="30" /><b>Caravan</b></div>
+                  <div class="node-row"><span class="spin"></span><span id="hub-status">Watching 3 applications</span></div>
+                </div>
+
+                <div class="group" style="left:668px;top:40px">
+                  <div class="group-label"><span class="nomad-dot"></span>nomad · eu-west</div>
+                </div>
+                <div class="node n-app a-store" style="left:690px;top:82px">
+                  <div class="node-h"><svg class="ni"><use href="#i-box" /></svg><b>storefront</b><span class="ns">shop</span></div>
+                  <div class="node-row"><span class="pill" id="st-store"><i></i><span>Synced</span></span><span class="alloc mono" id="al-store">2/2</span></div>
+                </div>
+                <div class="node n-app a-pay" style="left:690px;top:238px">
+                  <div class="node-h"><svg class="ni"><use href="#i-box" /></svg><b>payments-api</b><span class="ns">payments</span></div>
+                  <div class="node-row"><span class="pill" id="st-pay"><i></i><span>Synced</span></span><span class="alloc mono" id="al-pay">4/4</span></div>
+                </div>
+                <div class="node n-app a-search" style="left:690px;top:394px">
+                  <div class="node-h"><svg class="ni"><use href="#i-box" /></svg><b>search</b><span class="ns">search</span></div>
+                  <div class="node-row"><span class="pill ok"><i></i><span>Synced</span></span><span class="alloc mono">1/1</span></div>
+                </div>
+
+                <div class="inspector" id="inspector" style="left:40px;top:236px"></div>
+
+                <div class="activity" style="left:392px;top:352px">
+                  <div class="act-h"><svg class="ni sm"><use href="#i-pulse" /></svg>Activity</div>
+                  <ul id="activity"></ul>
                 </div>
               </div>
             </div>
-            <aside class="app-meta">
-              <p class="k">Status</p>
-              <dl>
-                <dt>Sync</dt><dd><span class="chip"><i class="st st-warn"></i>Out of sync</span></dd>
-                <dt>Health</dt><dd><span class="chip"><i class="st st-ok"></i>Healthy</span></dd>
-                <dt>Checked</dt><dd>10 seconds ago</dd>
-              </dl>
-              <p class="k">Source</p>
-              <dl>
-                <dt>Revision</dt><dd class="mono">main</dd>
-                <dt>Path</dt><dd class="mono">apps/storefront</dd>
-                <dt>Variables</dt><dd class="mono">prod.vars.hcl</dd>
-              </dl>
-              <p class="k">Latest in Git</p>
-              <div class="commit"><b>storefront: 5.2.0, one more replica</b><small class="mono">9f1f47a · 4 minutes ago</small></div>
-            </aside>
           </div>
-        </figure>
-        <figcaption class="fig">[ fig. 1 — a commit is waiting: storefront, two changes, one plan ]</figcaption>
-        <div class="statusline mono">
-          <span><i class="st st-ok"></i>3 synced</span>
-          <span><i class="st st-warn"></i>1 out of sync</span>
-          <span><i class="st st-info"></i>0 deploying</span>
-          <span class="sep">·</span>
-          <span>drift checked every few seconds</span>
+
+          <div class="dock" role="tablist" aria-label="What Caravan does">
+            <button role="tab" data-scene="detect" class="on"><svg><use href="#i-radar" /></svg>Detect<i></i></button>
+            <button role="tab" data-scene="plan"><svg><use href="#i-diff" /></svg>Plan<i></i></button>
+            <button role="tab" data-scene="sync"><svg><use href="#i-sync" /></svg>Sync<i></i></button>
+            <button role="tab" data-scene="heal"><svg><use href="#i-shield" /></svg>Self-heal<i></i></button>
+            <button role="tab" data-scene="rollback"><svg><use href="#i-undo" /></svg>Roll back<i></i></button>
+          </div>
+        </div>
+
+        <div class="works">
+          <p>Works with the tools you already run</p>
+          <div class="works-grid">
+            <span><svg><use href="#i-github" /></svg>GitHub</span>
+            <span><b class="glyph">◆</b>GitLab</span>
+            <span><b class="glyph">◎</b>Gitea</span>
+            <span><b class="glyph">⬡</b>Forgejo</span>
+            <span><b class="glyph">#</b>Slack</span>
+            <span><b class="glyph">◐</b>Discord</span>
+            <span><svg><use href="#i-pulse" /></svg>Prometheus</span>
+            <span><svg><use href="#i-box" /></svg>Docker</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <div class="trail" aria-hidden="true"></div>
+    <!-- ═══════════════════ STATEMENT ═══════════════════ -->
+    <section class="statement wrap">
+      <p class="big" id="statement">
+        Argo CD and Flux only speak Kubernetes. Caravan is GitOps built for Nomad.
+        <span class="dim">It renders jobs with Nomad's own parser, plans them with Nomad's own planner,
+        and never rewrites them to track them. No adapter, no translation layer — just your jobs, as Git says.</span>
+      </p>
+      <div class="stats">
+        <div class="reveal"><b>1</b><span>container to run</span></div>
+        <div class="reveal" style="--d:.08s"><b>0</b><span>changes to your job files</span></div>
+        <div class="reveal" style="--d:.16s"><b>3</b><span>ways in: UI, CLI and API</span></div>
+        <div class="reveal" style="--d:.24s"><b>Apache-2.0</b><span>open source</span></div>
+      </div>
+    </section>
 
-    <!-- ───────────────────────── Problem ───────────────────────── -->
-    <section class="section">
-      <div class="wrap">
-        <p class="kicker">[ 00 ] Why</p>
-        <h2>Argo CD and Flux only speak Kubernetes.<br /><em>Nomad deserved its own.</em></h2>
-        <div class="compare">
-          <div class="card compare-col">
-            <p class="compare-title muted">Today, with <code>nomad job run</code> in CI</p>
-            <ul class="x">
-              <li>Nobody notices when a job is changed by hand.</li>
-              <li>No single place shows what is deployed, where, from which commit.</li>
-              <li>The CI pipeline holds a privileged Nomad token.</li>
-              <li>Rolling back means finding the right commit and re-running a pipeline.</li>
+    <!-- ═══════════════════ RAIL SECTIONS ═══════════════════ -->
+    <div class="rail-wrap wrap" id="product">
+      <div class="rail" aria-hidden="true"><div class="rail-fill" id="rail-fill"></div></div>
+
+      <section class="chapter">
+        <span class="rail-node"></span>
+        <div class="chapter-head">
+          <h2 class="reveal">See every change<br /><span class="dim">before it ships.</span></h2>
+          <p class="lead reveal">Caravan asks Nomad to <code>plan</code> each job and shows the result like a code review: every setting with its value in Nomad and in Git, and what Nomad will do to your allocations.</p>
+        </div>
+        <div class="chapter-visual reveal">
+          <div class="review card-glass">
+            <div class="review-head">
+              <span class="tagm">Modified</span><b>storefront</b><code>apps/storefront/storefront.nomad.hcl</code>
+              <span class="review-cta">Sync 2 changes</span>
+            </div>
+            <div class="review-body" id="review">
+              <p class="path">Meta › <b>version</b></p>
+              <p class="del"><span>−</span>5.1.2<em>In Nomad now</em></p>
+              <p class="add"><span>+</span>5.2.0<em>In Git</em></p>
+              <p class="path">Group app › <b>Count</b></p>
+              <p class="del"><span>−</span>2<em>In Nomad now</em></p>
+              <p class="add"><span>+</span>3<em>In Git</em></p>
+              <p class="path">Group app › Task server › <b>Env LOG_LEVEL</b></p>
+              <p class="del"><span>−</span>info<em>In Nomad now</em></p>
+              <p class="add"><span>+</span>debug<em>In Git</em></p>
+              <div class="impact"><span>What Nomad will do</span><b>app</b> · 1 allocation to start · 2 to update in place</div>
+            </div>
+          </div>
+        </div>
+        <div class="features3">
+          <div class="reveal"><svg><use href="#i-eye" /></svg><h3>Nomad's own plan</h3><p>Diffs come from Nomad's job plan, so what you review is exactly what Nomad will do.</p></div>
+          <div class="reveal" style="--d:.08s"><svg><use href="#i-layers" /></svg><h3>Rendered like <code>nomad job run</code></h3><p>HCL2 jobs, variable files and inline variables, parsed by your cluster's own parser.</p></div>
+          <div class="reveal" style="--d:.16s"><svg><use href="#i-term" /></svg><h3>The same diff everywhere</h3><p>In the UI, with <code>caravan app diff</code>, or through the API from your pipeline.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="drift">
+        <span class="rail-node"></span>
+        <div class="chapter-split">
+          <div>
+            <h2 class="reveal">Drift doesn't<br /><span class="dim">stand a chance.</span></h2>
+            <p class="lead reveal">Someone ran <code>nomad job scale</code> at 3 a.m.? Caravan notices within seconds. Turn on self-heal and it puts Git's version back — or leave it off and just get told.</p>
+            <ul class="checks reveal">
+              <li><svg><use href="#i-check" /></svg><span>Drift detected within seconds, with a <code>drift.detected</code> notification</span></li>
+              <li><svg><use href="#i-check" /></svg><span>Self-heal and prune are opt-in, per application</span></li>
+              <li><svg><use href="#i-check" /></svg><span><code>ignore_differences</code> for fields the Autoscaler owns</span></li>
+              <li><svg><use href="#i-check" /></svg><span>Check-and-set writes: never overwrites a concurrent change</span></li>
             </ul>
           </div>
-          <div class="card compare-col good">
-            <p class="compare-title">With Caravan</p>
-            <ul class="check">
-              <li>Drift is detected within seconds, and can be reverted on its own.</li>
-              <li>One interface for every application, its jobs, logs and history.</li>
-              <li>Caravan pulls from Git; only it talks to Nomad.</li>
-              <li>Roll back to any earlier commit from the history, in one click.</li>
+          <div class="drift reveal" aria-hidden="true">
+            <div class="drift-card git">
+              <div class="dc-h"><svg><use href="#i-github" /></svg>In Git <span class="mono">payments.nomad.hcl</span></div>
+              <div class="dc-v mono">count = <b>4</b></div>
+            </div>
+            <div class="drift-link"><span class="drift-badge">Drift detected</span><span class="heal-badge"><svg><use href="#i-shield" /></svg>Self-healed</span></div>
+            <div class="drift-card nomad">
+              <div class="dc-h"><span class="nomad-dot"></span>In Nomad <span class="mono">payments-api</span></div>
+              <div class="dc-v mono">Count = <b class="flip"><span>4</span><span>1</span><span>4</span></b></div>
+              <div class="allocs"><i></i><i></i><i></i><i></i></div>
+            </div>
+            <p class="drift-foot mono"><span class="t1">03:12:41 · scaled by hand to 1</span><span class="t2">03:12:44 · reverted to Git · 9f1f47a</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter">
+        <span class="rail-node"></span>
+        <div class="chapter-head">
+          <h2 class="reveal">Ship in order.<br /><span class="dim">Roll back in one click.</span></h2>
+          <p class="lead reveal">Sync waves deploy jobs in the order you choose. Hook jobs run migrations before and smoke tests after. And every sync stays in the history, ready to deploy again.</p>
+        </div>
+        <div class="order reveal">
+          <div class="waves card-glass">
+            <div class="wave-track">
+              <div class="wline"><i></i></div>
+              <div class="wstep"><span class="wdot"></span><b>PreSync</b><small>migrate</small></div>
+              <div class="wstep"><span class="wdot"></span><b>Wave −1</b><small>redis</small></div>
+              <div class="wstep"><span class="wdot"></span><b>Wave 0</b><small>api · web</small></div>
+              <div class="wstep"><span class="wdot"></span><b>PostSync</b><small>smoke-test</small></div>
+            </div>
+<pre class="annot-code"><code><span class="c"># caravan:sync-wave = -1</span>
+<span class="c"># caravan:hook = PreSync</span>
+<span class="k">job</span> <span class="s">"migrate"</span> { <span class="a">type</span> = <span class="s">"batch"</span> }</code></pre>
+          </div>
+          <div class="history card-glass">
+            <div class="hist-h">History <span class="muted">storefront</span></div>
+            <ul>
+              <li class="cur"><span class="dot ok"></span><div><b>storefront: 5.2.0, one more replica</b><small class="mono">9f1f47a · 4 min ago</small></div><span class="hb">Current</span></li>
+              <li class="pick"><span class="dot ok"></span><div><b>Deploy the shop</b><small class="mono">204d378 · yesterday</small></div><span class="hb ghost">Roll back</span></li>
+              <li><span class="dot err"></span><div><b>Try the new cache</b><small class="mono">3f2a9c1 · 2 days ago</small></div><span class="hb ghost">Roll back</span></li>
+              <li><span class="dot ok"></span><div><b>Initial import</b><small class="mono">a71c0e4 · 5 days ago</small></div><span class="hb ghost">Roll back</span></li>
             </ul>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ───────────────────────── How it works ───────────────────────── -->
-    <section class="section" id="how">
-      <div class="wrap">
-        <p class="kicker">[ 01 ] How it works</p>
-        <h2>Three stops on every journey.</h2>
-        <p class="sub">Every change travels the same route, and you can see where it is at each step.</p>
-        <ol class="route-steps">
-          <li>
-            <span class="stop">Stop 01</span>
-            <h3>Commit</h3>
-            <p>You change a <code>*.nomad.hcl</code> file and push. A webhook from GitHub, GitLab or Gitea tells Caravan right away; polling catches the rest.</p>
-          </li>
-          <li>
-            <span class="stop">Stop 02</span>
-            <h3>Plan</h3>
-            <p>Caravan renders your HCL2 with its variable files, asks Nomad for a <code>plan</code> and shows the difference, field by field, with what Nomad will do to allocations.</p>
-          </li>
-          <li>
-            <span class="stop">Stop 03</span>
-            <h3>Sync</h3>
-            <p>You click <b>Sync</b>, or auto-sync does it. Writes use check-and-set, waves run in order, hooks run around them, and health is followed until it settles.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── Features (numbered) ───────────────────────── -->
-    <section class="section" id="features">
-      <div class="wrap">
-        <p class="kicker">[ 02 ] Principles</p>
-        <h2>GitOps, the Nomad way.</h2>
-        <div class="grid-4">
-          <article class="card layer">
-            <span class="layer-n">01</span>
-            <h3>Git is the source of truth</h3>
-            <p>Every change goes through a commit. Branches, tags or SHAs, over HTTPS or SSH, private repositories included.</p>
-          </article>
-          <article class="card layer">
-            <span class="layer-n">02</span>
-            <h3>See before you apply</h3>
-            <p>Diffs come from Nomad's own <code>plan</code>: exactly what changes, and how many allocations it touches.</p>
-          </article>
-          <article class="card layer">
-            <span class="layer-n">03</span>
-            <h3>Drift and self-heal</h3>
-            <p>A change made directly in Nomad is spotted within seconds and, if you ask for it, reverted.</p>
-          </article>
-          <article class="card layer">
-            <span class="layer-n">04</span>
-            <h3>Safe by default</h3>
-            <p>Auto-sync, prune and self-heal are opt-in. Caravan never takes over a job it didn't create unless you ask.</p>
-          </article>
+      <section class="chapter">
+        <span class="rail-node"></span>
+        <div class="chapter-split rev">
+          <div class="notifs reveal" aria-hidden="true">
+            <div class="notif n1">
+              <div class="nh"><span class="app-ic">#</span><b>deploys</b><small>Caravan · now</small></div>
+              <p><span class="dot ok"></span><b>storefront</b> synced to <code>9f1f47a</code> — healthy, 3/3 allocations.</p>
+            </div>
+            <div class="notif n2">
+              <div class="nh"><svg class="app-ic"><use href="#i-github" /></svg><b>acme/deploy</b><small>commit 9f1f47a</small></div>
+              <p class="status"><span class="ck"><svg><use href="#i-check" /></svg></span><code>caravan/storefront</code> Deployed</p>
+            </div>
+            <div class="notif n3">
+              <div class="nh"><svg class="app-ic"><use href="#i-pulse" /></svg><b>caravan_sync_duration_seconds</b><small>Prometheus</small></div>
+              <svg class="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 48 L30 44 L60 46 L90 30 L120 36 L150 22 L180 28 L210 14 L240 20 L270 10 L300 16" /></svg>
+            </div>
+          </div>
+          <div>
+            <h2 class="reveal">Hear about it<br /><span class="dim">where you already are.</span></h2>
+            <p class="lead reveal">Sync results and health changes go to Slack, Discord or any webhook, signed with HMAC. Commits get a deploy status in GitHub, GitLab, Gitea or Forgejo. Everything is in Prometheus.</p>
+            <ul class="checks reveal">
+              <li><svg><use href="#i-check" /></svg><span>Health per job type: service, batch, system, periodic</span></li>
+              <li><svg><use href="#i-check" /></svg><span>Deployments and canaries, with readable failure reasons</span></li>
+              <li><svg><use href="#i-check" /></svg><span>Sync started, succeeded or failed; health degraded or recovered; drift</span></li>
+            </ul>
+          </div>
         </div>
+      </section>
+    </div>
 
-        <!-- Bento -->
-        <div class="bento">
-          <article class="card b-wide">
-            <div class="b-text">
-              <h3>Changes read like a code review</h3>
-              <p>Each setting with its value in Nomad and in Git, grouped by task, with the plan's impact underneath. No JSON to squint at.</p>
-            </div>
-            <div class="mini-diff mono">
-              <p class="h">~ job "payments-api" (api.nomad.hcl)</p>
-              <p class="m">    ~ Group api › Count: "2" => "4"</p>
-              <p class="m">    ~ Task server › image: "api:1.41" => "api:1.42"</p>
-              <p class="a">    + Task server › Env LEDGER: on</p>
-              <p class="i">    » api: 2 allocations to create, 2 to update</p>
-            </div>
-          </article>
-          <article class="card">
-            <h3>Health that explains itself</h3>
-            <p>Service, batch, system and periodic jobs, deployments and canaries. Failures come with a sentence, not a status code.</p>
-            <div class="health">
-              <div class="bar"><span style="width:25%"></span></div>
-              <p class="mono small">search-api · 0/1 healthy</p>
-              <p class="small muted">Last error: task "server": Exit Code 1</p>
-            </div>
-          </article>
-          <article class="card">
-            <h3>Waves and hooks</h3>
-            <p>Order jobs with sync waves. Run <code>PreSync</code>, <code>PostSync</code> and <code>SyncFail</code> jobs for migrations and smoke tests.</p>
-            <div class="waves mono small">
-              <span class="w">PreSync</span><span class="arr">→</span><span class="w">wave 0</span><span class="arr">→</span><span class="w">wave 1</span><span class="arr">→</span><span class="w">PostSync</span>
-            </div>
-          </article>
-          <article class="card">
-            <h3>Every job has its own page</h3>
-            <p>Allocations with ports, CPU and memory. Live logs with a filter. The definition from the Git file to Nomad. An optional console in running tasks.</p>
-          </article>
-          <article class="card">
-            <h3>Keyboard first</h3>
-            <p>A command menu to jump anywhere, sync, refresh or switch theme.</p>
-            <div class="keys"><kbd>⌘</kbd><kbd>K</kbd> <span class="muted small">menu</span> <kbd>S</kbd> <span class="muted small">sync</span> <kbd>R</kbd> <span class="muted small">refresh</span> <kbd>?</kbd> <span class="muted small">help</span></div>
-          </article>
-          <article class="card b-full">
-            <div>
-              <h3>Tells you when it matters</h3>
-              <p>Notifications when a sync fails or an application drifts, statuses on your commits, and metrics for your dashboards.</p>
-            </div>
-            <div class="chips"><span>Slack</span><span>Discord</span><span>Webhooks</span><span>Commit statuses</span><span>Prometheus</span></div>
-          </article>
+    <!-- ═══════════════════ CONFIG AS CODE ═══════════════════ -->
+    <section class="code-sec wrap" id="code">
+      <div class="center-head">
+        <h2 class="reveal">Click it, type it,<br /><span class="dim">or commit it.</span></h2>
+        <p class="lead reveal">Set everything up in the web interface, or keep Caravan's own configuration in Git. The UI, the CLI and the API do the same things.</p>
+      </div>
+      <div class="code-grid">
+        <div class="editor card-glass reveal">
+          <div class="ed-tabs" role="tablist">
+            <button class="on" data-file="f-app">caravan.hcl</button>
+            <button data-file="f-job">migrate.nomad.hcl</button>
+            <button data-file="f-notif">notifications.hcl</button>
+          </div>
+<pre class="ed-body on" id="f-app"><code><span class="k">application</span> <span class="s">"payments-api"</span> {
+  <span class="a">project</span> = <span class="s">"backend"</span>
+
+  <span class="k">source</span> {
+    <span class="a">repo</span>      = <span class="s">"git@github.com:acme/deploy.git"</span>
+    <span class="a">revision</span>  = <span class="s">"main"</span>
+    <span class="a">path</span>      = <span class="s">"apps/payments-api"</span>
+    <span class="a">var_files</span> = [<span class="s">"envs/prod.vars.hcl"</span>]
+  }
+
+  <span class="k">destination</span> { <span class="a">namespace</span> = <span class="s">"payments"</span> }
+
+  <span class="k">sync_policy</span> {
+    <span class="k">automated</span> {
+      <span class="a">prune</span>     = <span class="n">true</span>   <span class="c"># stop jobs removed from Git</span>
+      <span class="a">self_heal</span> = <span class="n">true</span>   <span class="c"># revert changes made in Nomad</span>
+    }
+    <span class="a">max_prune</span> = <span class="n">3</span>
+  }
+}</code></pre>
+<pre class="ed-body" id="f-job"><code><span class="c"># caravan:sync-wave = -1</span>
+<span class="c"># caravan:hook = PreSync</span>
+<span class="c"># caravan:hook-delete-policy = HookSucceeded</span>
+<span class="k">job</span> <span class="s">"migrate"</span> {
+  <span class="a">type</span> = <span class="s">"batch"</span>
+
+  <span class="k">group</span> <span class="s">"db"</span> {
+    <span class="k">task</span> <span class="s">"migrate"</span> {
+      <span class="a">driver</span> = <span class="s">"docker"</span>
+      <span class="k">config</span> {
+        <span class="a">image</span> = <span class="s">"acme/payments:${var.image_tag}"</span>
+        <span class="a">args</span>  = [<span class="s">"migrate"</span>, <span class="s">"up"</span>]
+      }
+    }
+  }
+}</code></pre>
+<pre class="ed-body" id="f-notif"><code><span class="k">notification</span> <span class="s">"team"</span> {
+  <span class="a">type</span>         = <span class="s">"slack"</span>   <span class="c"># slack, discord or webhook</span>
+  <span class="a">url</span>          = <span class="f">env</span>(<span class="s">"SLACK_WEBHOOK_URL"</span>)
+  <span class="a">events</span>       = [<span class="s">"sync.failed"</span>, <span class="s">"health.degraded"</span>]
+  <span class="a">applications</span> = [<span class="s">"payments-api"</span>]
+}
+
+<span class="k">repository</span> <span class="s">"deploy"</span> {
+  <span class="a">url</span>      = <span class="s">"https://github.com/acme/deploy.git"</span>
+  <span class="a">password</span> = <span class="f">env</span>(<span class="s">"GITHUB_TOKEN"</span>)
+
+  <span class="k">commit_status</span> {
+    <span class="a">token</span> = <span class="f">env</span>(<span class="s">"GITHUB_STATUS_TOKEN"</span>)
+  }
+}</code></pre>
+        </div>
+        <div class="terminal card-glass reveal" style="--d:.1s">
+          <div class="term-bar"><span class="lights"><i></i><i></i><i></i></span><span>caravan — zsh</span></div>
+          <pre class="term-body" id="term"><code></code></pre>
         </div>
       </div>
     </section>
 
-    <!-- ───────────────────────── Config showcase ───────────────────────── -->
-    <section class="section" id="config">
-      <div class="wrap two-col">
-        <div>
-          <p class="kicker">[ 03 ] Configuration</p>
-          <h2>An application is <em>one block</em> of HCL.</h2>
-          <p class="sub">Configure everything in the web UI, or keep Caravan's own configuration in Git — GitOps for the GitOps tool.</p>
-          <ol class="annot">
-            <li><span>1</span><div><b>Source.</b> A repository, a revision and the folder holding your <code>*.nomad.hcl</code> files.</div></li>
-            <li><span>2</span><div><b>Variables.</b> HCL2 variable files per environment, overridable inline.</div></li>
-            <li><span>3</span><div><b>Destination.</b> A cluster and a namespace, created for you if you want.</div></li>
-            <li><span>4</span><div><b>Automation.</b> Remove this block and every sync is manual.</div></li>
-            <li><span>5</span><div><b>Guard rails.</b> Never prune more than N jobs at once without confirmation.</div></li>
+    <!-- ═══════════════════ BENTO ═══════════════════ -->
+    <section class="bento-sec wrap">
+      <div class="center-head">
+        <h2 class="reveal">Everything a deploy needs.<br /><span class="dim">Nothing it doesn't.</span></h2>
+      </div>
+      <div class="bento" id="bento">
+        <article class="tile t-logs reveal">
+          <div class="tile-txt"><h3>Every job has its own page</h3><p>Allocations with ports, CPU and memory, Nomad's events, live logs with a filter, and the definition from the Git file to the job in Nomad.</p></div>
+          <div class="logs mono" id="logs" aria-hidden="true"></div>
+        </article>
+        <article class="tile t-cmd reveal" style="--d:.06s">
+          <div class="tile-txt"><h3>Keyboard first</h3><p>A command menu to jump to an application, sync, refresh or change theme.</p></div>
+          <div class="cmdk" aria-hidden="true">
+            <div class="cmdk-in"><svg><use href="#i-search" /></svg><span id="cmdk-typed"></span><span class="caret"></span></div>
+            <ul><li class="on"><svg><use href="#i-sync" /></svg>Sync storefront<kbd>S</kbd></li><li><svg><use href="#i-radar" /></svg>Refresh storefront<kbd>R</kbd></li><li><svg><use href="#i-eye" /></svg>Open payments-api</li></ul>
+          </div>
+        </article>
+        <article class="tile reveal" style="--d:.12s"><svg class="tile-ic"><use href="#i-lock" /></svg><h3>Secrets stay secret</h3><p>Nomad tokens, Git credentials and webhook URLs are encrypted at rest and never sent back to the browser.</p></article>
+        <article class="tile reveal"><svg class="tile-ic"><use href="#i-hook" /></svg><h3>Webhooks, not waiting</h3><p>A push to GitHub, GitLab, Gitea or Forgejo refreshes the application right away.</p></article>
+        <article class="tile reveal" style="--d:.06s"><svg class="tile-ic"><use href="#i-term" /></svg><h3>A console when you need it</h3><p>A shell in running tasks, like <code>nomad alloc exec</code>. Off by default, and every session is logged.</p></article>
+        <article class="tile reveal" style="--d:.12s"><svg class="tile-ic"><use href="#i-shield" /></svg><h3>Least privilege</h3><p>A ready-made Nomad ACL policy. <b>Test connection</b> checks the token before saving.</p></article>
+        <article class="tile t-themes reveal">
+          <div class="tile-txt"><h3>Yours to tune</h3><p>Light, dark and midnight themes, seven accent colours and a compact density.</p></div>
+          <div class="swatches" aria-hidden="true"><i style="--c:#ecc76b"></i><i style="--c:#d9683f"></i><i style="--c:#4fd18b"></i><i style="--c:#69b4ff"></i><i style="--c:#9a8cff"></i><i style="--c:#f472b6"></i><i style="--c:#e5e7eb"></i></div>
+        </article>
+        <article class="tile t-one reveal" style="--d:.06s">
+          <div class="tile-txt"><h3>One container. That's the install.</h3><p>No database to run, no cluster add-on. Caravan keeps its state in a volume and in Nomad Variables.</p></div>
+          <div class="one-box" aria-hidden="true"><svg><use href="#i-box" /></svg><span class="mono">ghcr.io/caravanoss/caravan</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ INSTALL ═══════════════════ -->
+    <section class="install-sec wrap" id="install">
+      <div class="install-card card-glass reveal">
+        <div class="install-l">
+          <h2>Up and running<br /><span class="dim">before your coffee cools.</span></h2>
+          <ol class="steps">
+            <li><span><b>Run Caravan</b> and open <code>localhost:9090</code>.</span></li>
+            <li><span><b>Connect to Nomad</b> with an address and an ACL token.</span></li>
+            <li><span><b>Add an application</b>: a repository, a folder, a namespace. Review the diff, then sync.</span></li>
           </ol>
+          <a class="btn btn-quiet" href="docs/#/quick-start">Read the quick start <span class="arrow">→</span></a>
         </div>
-        <figure class="window code-window">
-          <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span class="win-url">caravan.hcl</span></div>
-<pre class="code"><code><span class="row"><span class="ln"> 1</span><span class="kw">application</span> <span class="str">"payments-api"</span> {</span><span class="row"><span class="ln"> 2</span>  <span class="at">project</span> = <span class="str">"backend"</span></span><span class="row"><span class="ln"> 3</span></span><span class="row"><span class="ln"> 4</span>  <span class="kw">source</span> {<span class="note">1</span></span><span class="row"><span class="ln"> 5</span>    <span class="at">repo</span>      = <span class="str">"git@github.com:acme/deploy.git"</span></span><span class="row"><span class="ln"> 6</span>    <span class="at">revision</span>  = <span class="str">"main"</span></span><span class="row"><span class="ln"> 7</span>    <span class="at">path</span>      = <span class="str">"apps/payments-api"</span></span><span class="row"><span class="ln"> 8</span>    <span class="at">var_files</span> = [<span class="str">"envs/prod.vars.hcl"</span>]<span class="note">2</span></span><span class="row"><span class="ln"> 9</span>    <span class="at">vars</span>      = { <span class="at">image_tag</span> = <span class="str">"1.42.0"</span> }</span><span class="row"><span class="ln">10</span>  }</span><span class="row"><span class="ln">11</span></span><span class="row"><span class="ln">12</span>  <span class="kw">destination</span> {<span class="note">3</span></span><span class="row"><span class="ln">13</span>    <span class="at">namespace</span> = <span class="str">"payments"</span></span><span class="row"><span class="ln">14</span>  }</span><span class="row"><span class="ln">15</span></span><span class="row"><span class="ln">16</span>  <span class="kw">sync_policy</span> {</span><span class="row"><span class="ln">17</span>    <span class="kw">automated</span> {<span class="note">4</span></span><span class="row"><span class="ln">18</span>      <span class="at">prune</span>     = <span class="num">true</span>   <span class="cm"># stop jobs removed from Git</span></span><span class="row"><span class="ln">19</span>      <span class="at">self_heal</span> = <span class="num">true</span>   <span class="cm"># revert changes made in Nomad</span></span><span class="row"><span class="ln">20</span>    }</span><span class="row"><span class="ln">21</span>    <span class="at">create_namespace</span> = <span class="num">true</span></span><span class="row"><span class="ln">22</span>    <span class="at">max_prune</span>        = <span class="num">3</span><span class="note">5</span></span><span class="row"><span class="ln">23</span>  }</span><span class="row"><span class="ln">24</span>}</span></code></pre>
-        </figure>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── Interfaces ───────────────────────── -->
-    <section class="section">
-      <div class="wrap">
-        <p class="kicker">[ 04 ] Interfaces</p>
-        <h2>Click, type or script it.</h2>
-        <p class="sub">The web UI, the <code>caravan</code> CLI and the HTTP API do the same things. Use whichever fits the moment.</p>
-        <div class="two-col tight">
-          <figure class="window term">
-            <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span class="win-url">zsh</span></div>
-<pre class="code term-body"><code><span class="p">$</span> caravan app list
-<span class="dim">NAME           SYNC       HEALTH       NAMESPACE  REVISION  AUTO-SYNC</span>
-payments-api   Synced     Healthy      payments   9f1f47a   yes
-search         Synced     Progressing  search     2c81d0e   no
-storefront     <span class="warn">OutOfSync</span>  Healthy      shop       204d378   no
-
-<span class="p">$</span> caravan app diff storefront
-~ job "storefront" (apps/storefront/storefront.nomad.hcl)
-    ~ Meta version: "5.1.2" => "5.2.0"
-    ~ Group app › Count: "2" => "3"
-    <span class="info">» app: 1 allocation to start</span>
-
-<span class="p">$</span> caravan app sync storefront --wait
-Sync started (operation 8a6d1265).
-  <span class="ok">Succeeded</span> update   job/storefront — Job registered.
-<span class="p">$</span> <span class="cursor"></span></code></pre>
-          </figure>
-          <div class="iface-list">
-            <div class="card iface"><h3>Web UI</h3><p>Applications grouped by what needs doing — attention, out of sync, deploying, healthy — in a list or a board. Light, dark and midnight themes.</p></div>
-            <div class="card iface"><h3>CLI</h3><p><code>list</code>, <code>diff</code>, <code>sync --wait</code>, <code>history</code>, <code>rollback</code> and canary promotion, from your terminal or your CI.</p></div>
-            <div class="card iface"><h3>API and webhooks</h3><p>An HTTP API, and webhooks from GitHub, GitLab, Gitea and Forgejo so a push syncs in seconds.</p></div>
+        <div class="install-r">
+          <div class="itabs" role="tablist">
+            <button class="on" data-inst="i-docker">Docker</button>
+            <button data-inst="i-compose">Compose</button>
+            <button data-inst="i-nomad">On Nomad</button>
+            <button data-inst="i-src">From source</button>
+          </div>
+          <div class="ipanes">
+<pre class="ipane on" id="i-docker"><code><span class="p">$</span> docker run -d --name caravan -p 9090:9090 \
+    -v caravan-data:/data ghcr.io/caravanoss/caravan:latest
+<span class="p">$</span> docker logs caravan   <span class="c"># prints the API token, once</span></code></pre>
+<pre class="ipane" id="i-compose"><code><span class="p">$</span> git clone https://github.com/CaravanOss/caravan.git
+<span class="p">$</span> cd caravan && docker compose up -d
+<span class="p">$</span> docker compose logs caravan</code></pre>
+<pre class="ipane" id="i-nomad"><code><span class="p">$</span> nomad acl policy apply caravan deploy/nomad/caravan.policy.hcl
+<span class="p">$</span> nomad acl token create -name caravan -policy caravan
+<span class="p">$</span> nomad var put nomad/jobs/caravan \
+    config=@caravan.hcl nomad_token=&lt;secret-id&gt;
+<span class="p">$</span> nomad job run deploy/nomad/caravan.nomad.hcl</code></pre>
+<pre class="ipane" id="i-src"><code><span class="p">$</span> git clone https://github.com/CaravanOss/caravan.git
+<span class="p">$</span> cd caravan && make build   <span class="c"># Go 1.26+, Node.js 22+</span>
+<span class="p">$</span> ./bin/caravan agent --config examples/caravan.hcl</code></pre>
+            <button class="copy-btn" id="copy-inst" aria-label="Copy"><svg><use href="#i-copy" /></svg><span>Copy</span></button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ───────────────────────── Spec sheet ───────────────────────── -->
-    <section class="section">
-      <div class="wrap">
-        <p class="kicker">[ 05 ] Spec sheet</p>
-        <h2>Everything in one container.</h2>
-        <dl class="spec">
-          <div><dt>Sources</dt><dd>Git over HTTPS or SSH, with tokens; branches, tags or commits; HCL2 jobs with variable files and inline variables; JSON jobs.</dd></div>
-          <div><dt>Sync</dt><dd>Manual or automatic, dry run, prune, self-heal, retries with backoff, <code>ignore_differences</code> (for the Nomad Autoscaler, for example).</dd></div>
-          <div><dt>Ordering</dt><dd>Sync waves; <code>PreSync</code>, <code>PostSync</code> and <code>SyncFail</code> hook jobs.</dd></div>
-          <div><dt>Health</dt><dd>Per job type — service, batch, system, periodic — with deployments, canaries and readable failure reasons.</dd></div>
-          <div><dt>Feedback</dt><dd>Slack, Discord and webhook notifications, Git commit statuses, Prometheus metrics.</dd></div>
-          <div><dt>Recovery</dt><dd>Full sync history; roll back to any earlier commit.</dd></div>
-          <div><dt>Security</dt><dd>Secrets encrypted at rest and never sent back to the browser; check-and-set writes; a minimal Nomad ACL policy.</dd></div>
-          <div><dt>Licence</dt><dd>Apache-2.0. Self-hosted. Built only on Nomad's public API.</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── Quick start ───────────────────────── -->
-    <section class="section" id="start">
-      <div class="wrap">
-        <p class="kicker">[ 06 ] Quick start</p>
-        <h2>From <code class="h-code">docker run</code> to your first sync<br /><em>in a few minutes.</em></h2>
-        <div class="steps">
-          <div class="card step">
-            <span class="stop">01</span>
-            <h3>Run the container</h3>
-            <div class="cmd mono"><code id="cmd-1">docker run -d --name caravan -p 9090:9090 \
-  -v caravan-data:/data ghcr.io/caravanoss/caravan:latest
-docker logs caravan   # prints the API token, once</code><button class="copy" data-copy="cmd-1">Copy</button></div>
-          </div>
-          <div class="card step">
-            <span class="stop">02</span>
-            <h3>Connect to Nomad</h3>
-            <p>Open <code>localhost:9090</code>, paste the token, then give the address of your cluster and an ACL token. <b>Test connection</b> checks the token's rights before saving.</p>
-          </div>
-          <div class="card step">
-            <span class="stop">03</span>
-            <h3>Create an application</h3>
-            <p>A repository, a branch, the folder with your job files, a namespace and a sync policy. Caravan shows the diff — click <b>Sync</b>.</p>
-          </div>
+    <!-- ═══════════════════ CTA ═══════════════════ -->
+    <section class="cta-shell">
+      <div class="cta-frame">
+        <div class="scene dawn" aria-hidden="true">
+          <div class="sky"></div>
+          <div class="sun"></div>
+          <svg class="dune d3" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 260 C 260 200 480 280 720 240 S 1150 190 1440 230 V400 H0z"/></svg>
+          <div class="walkers slow"><img src="assets/camels.png" alt="" /></div>
+          <svg class="dune d2" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 320 C 300 280 520 340 820 300 S 1260 280 1440 300 V400 H0z"/></svg>
+          <svg class="dune d1" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 360 C 360 330 700 390 1000 355 S 1320 340 1440 350 V400 H0z"/></svg>
         </div>
-        <p class="note-line muted">Prefer Compose? <code>docker compose up -d</code> with the file in the repository. Building from source needs Go 1.26+, Node.js 22+ and <code>make build</code>.</p>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── FAQ ───────────────────────── -->
-    <section class="section" id="faq">
-      <div class="wrap faq-wrap">
-        <div>
-          <p class="kicker">[ 07 ] FAQ</p>
-          <h2>Questions, answered.</h2>
-        </div>
-        <div class="faq">
-          <details>
-            <summary>Is Caravan ready for production?</summary>
-            <p>Not yet. It is usable for testing, but the configuration format and API may still change before 1.0. The v1 specification in the repository says where the project is going.</p>
-          </details>
-          <details>
-            <summary>Does Caravan modify my jobs?</summary>
-            <p>No. It never rewrites your job definitions to track them, and it never takes over a job that already exists in Nomad unless you set <code>adopt_existing</code>.</p>
-          </details>
-          <details>
-            <summary>What does it need from Nomad?</summary>
-            <p>An address and an ACL token. The repository ships a minimal ACL policy, and <b>Test connection</b> checks that the token can read jobs and Caravan's Nomad Variables.</p>
-          </details>
-          <details>
-            <summary>Will it fight the Nomad Autoscaler?</summary>
-            <p>No. Use <code>ignore_differences</code> to tell Caravan which fields — such as a group's <code>Count</code> — are managed by something else.</p>
-          </details>
-          <details>
-            <summary>Where is my configuration stored?</summary>
-            <p>In Caravan's data volume, with secrets (Nomad token, Git credentials, webhook URLs) encrypted. Or in a <code>caravan.hcl</code> file in Git, in which case the UI shows it read-only.</p>
-          </details>
-          <details>
-            <summary>How is it licensed?</summary>
-            <p>Apache-2.0. Caravan uses only Nomad's public API client, never Nomad's BUSL-licensed core.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────────────────────── CTA ───────────────────────── -->
-    <section class="cta">
-      <div class="sky" aria-hidden="true"><span class="star s2"></span><span class="star s4"></span><span class="star s6"></span></div>
-      <div class="wrap cta-inner">
-        <svg class="cta-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
-        <h2>Set your jobs on the <em>right path.</em></h2>
-        <p class="sub">Open source, self-hosted, one container.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="#start">Get started</a>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/CaravanOss/caravan">Star on GitHub</a>
+        <div class="cta-copy">
+          <img class="cta-logo reveal" src="assets/logo-dark.png" alt="Caravan" width="132" />
+          <h2 class="reveal">Your jobs know the way.</h2>
+          <p class="reveal">Open source, self-hosted, one container.</p>
+          <div class="hero-cta reveal">
+            <a class="btn btn-sand btn-lg" href="docs/#/quick-start">Get started <span class="arrow">→</span></a>
+            <a class="btn btn-dark btn-lg" href="https://github.com/CaravanOss/caravan"><svg><use href="#i-github" /></svg>Star on GitHub</a>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="wrap footer-inner">
-      <div>
-        <a class="brand" href="#top">
-          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.6 10.8L29 16l-10.4 3.2L16 30l-2.6-10.8L3 16l10.4-3.2z" fill="currentColor"/></svg>
-          <span>Caravan</span>
-        </a>
-        <p class="muted small">GitOps continuous delivery for HashiCorp Nomad.</p>
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <a class="brand" href="./"><img src="assets/logo-dark.png" alt="" width="38" />Caravan</a>
+          <p>GitOps continuous delivery for HashiCorp Nomad.</p>
+        </div>
+        <div><h4>Product</h4><ul><li><a href="#product">Overview</a></li><li><a href="#drift">Self-heal</a></li><li><a href="#code">Configuration</a></li><li><a href="#install">Install</a></li></ul></div>
+        <div><h4>Docs</h4><ul><li><a href="docs/#/quick-start">Quick start</a></li><li><a href="docs/#/configuration">Configuration</a></li><li><a href="docs/#/cli">CLI</a></li><li><a href="docs/#/metrics">Metrics</a></li></ul></div>
+        <div><h4>Project</h4><ul><li><a href="https://github.com/CaravanOss/caravan">GitHub</a></li><li><a href="https://github.com/CaravanOss/caravan/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/CaravanOss/caravan/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/CaravanOss/caravan/security/advisories/new">Security</a></li></ul></div>
       </div>
-      <div class="foot-cols">
-        <div><p>Product</p><a href="#how">How it works</a><a href="#features">Features</a><a href="#start">Quick start</a></div>
-        <div><p>Project</p><a href="https://github.com/CaravanOss/caravan">GitHub</a><a href="https://github.com/CaravanOss/caravan/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/CaravanOss/caravan/blob/main/CONTRIBUTING.md">Contributing</a></div>
-        <div><p>Community</p><a href="https://github.com/CaravanOss/caravan/discussions">Discussions</a><a href="https://github.com/CaravanOss/caravan/issues">Issues</a><a href="https://github.com/CaravanOss/caravan/security/advisories/new">Report a vulnerability</a></div>
-      </div>
+      <div class="footer-legal"><span>Apache-2.0 · © 2026 Caravan contributors</span><span>Nomad is a trademark of HashiCorp. Caravan is not affiliated with HashiCorp.</span></div>
     </div>
-    <div class="wrap foot-legal muted small">
-      <span>Apache-2.0 · © 2026 Caravan contributors</span>
-      <span>Nomad is a trademark of HashiCorp. Caravan is not affiliated with HashiCorp.</span>
-    </div>
+    <div class="footer-word" aria-hidden="true">caravan</div>
   </footer>
 
-  <script src="main.js" defer></script>
+  <script src="landing.js" defer></script>
 </body>
 </html>
