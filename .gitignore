@@ -23,3 +23,5 @@ node_modules/
 
 
 specification.md
+# Personal agent settings
+.claude/settings.local.json
