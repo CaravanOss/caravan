@@ -29,12 +29,12 @@ import type { IconType } from "./ui";
 import { useShell } from "./shell-context";
 
 export function Logo({ className }: { className?: string }) {
+  // The caravan mark: the light variant for light themes, the other one (with a light star) for dark ones.
   return (
-    <svg viewBox="0 0 32 32" className={cx("size-7 shrink-0", className)} aria-hidden>
-      <rect width="32" height="32" rx="8" className="fill-accent-500" />
-      <path d="M16 6l8 3v6c0 5.5-3.4 9.6-8 11-4.6-1.4-8-5.5-8-11V9l8-3z" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M12.5 16l2.5 2.5 4.5-5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className={cx("relative inline-flex h-7 w-10 shrink-0 items-center justify-center", className)} aria-hidden>
+      <img src="/logo.png" alt="" draggable={false} className="max-h-full max-w-full object-contain dark:hidden" />
+      <img src="/logo-dark.png" alt="" draggable={false} className="hidden max-h-full max-w-full object-contain dark:block" />
+    </span>
   );
 }
 
@@ -238,7 +238,7 @@ export function Sidebar({ mobile = false, onClose }: { mobile?: boolean; onClose
         {/* Workspace header and collapse control */}
         <div className={cx("flex", collapsed ? "flex-col-reverse items-start gap-3" : "items-center justify-between")}>
           <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-            <Logo className={collapsed ? "size-8" : undefined} />
+            <Logo className={collapsed ? "h-6 w-8" : undefined} />
             <Collapsible collapsed={collapsed} className="flex-col items-start">
               <span className="whitespace-nowrap text-body-semibold leading-tight text-text-primary">Caravan</span>
               <span className="whitespace-nowrap text-caption-2-medium text-text-tertiary">GitOps for Nomad</span>

@@ -209,3 +209,42 @@ html.theme-switching * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-separator-border-strong) transparent;
 }
+
+/* ---------------------------------------------------------------------------
+ * The map (pages/ApplicationsMap.tsx): dotted canvas, animated edges.
+ * --------------------------------------------------------------------------- */
+.caravan-map {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--color-text-tertiary) 28%, transparent) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+.caravan-map-edge path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-text-tertiary) 45%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+  transition: stroke 0.3s, opacity 0.3s, stroke-width 0.3s;
+}
+.caravan-map-edge circle { fill: currentColor; }
+.caravan-map-edge[data-tone="hot"] { color: var(--color-accent-500); }
+.caravan-map-edge[data-tone="info"] { color: var(--color-info); }
+.caravan-map-edge[data-tone="warn"] { color: var(--color-warn); }
+.caravan-map-edge[data-tone="error"] { color: var(--color-error); }
+.caravan-map-edge:not([data-tone="idle"]) path {
+  stroke: currentColor;
+  stroke-dasharray: 6 6;
+  animation: caravan-map-dash 0.9s linear infinite;
+}
+.caravan-map-edge[data-tone="warn"] path { animation-duration: 2.2s; }
+.caravan-map-edge[data-tone="error"] path { animation-direction: reverse; animation-duration: 1.6s; }
+.caravan-map-edge.is-dim { opacity: 0.2; }
+.caravan-map-edge.is-focus path { stroke-width: 2.25; }
+.caravan-map-edge.is-focus[data-tone="idle"] path { stroke: var(--color-accent-500); }
+@keyframes caravan-map-dash { to { stroke-dashoffset: -24; } }
+
+.caravan-map-row { animation: caravan-map-in 0.35s ease-out; }
+@keyframes caravan-map-in { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .caravan-map-edge path, .caravan-map-row { animation: none !important; }
+  .caravan-map-edge circle { display: none; }
+}

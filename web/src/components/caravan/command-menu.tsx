@@ -4,23 +4,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   RiAddLine,
-  RiGitRepositoryLine,
-  RiNotification3Line,
-  RiShieldKeyholeLine,
   RiAlertLine,
   RiApps2Line,
   RiBookOpenLine,
   RiComputerLine,
   RiGitPullRequestLine,
+  RiGitRepositoryLine,
   RiKeyboardLine,
   RiLayoutColumnLine,
   RiLineHeight,
   RiMoonClearLine,
   RiMoonLine,
+  RiNodeTree,
+  RiNotification3Line,
   RiPaletteLine,
   RiRefreshLine,
   RiServerLine,
   RiSettings4Line,
+  RiShieldKeyholeLine,
   RiSunLine,
   RiUploadCloud2Line,
 } from "@remixicon/react";
@@ -130,6 +131,9 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
       <CommandPaletteSection title="Go to">
         <CommandPaletteItem id="go:/" icon={RiApps2Line} shortcut="G A">
           All applications
+        </CommandPaletteItem>
+        <CommandPaletteItem id="go:/?layout=map" icon={RiNodeTree}>
+          Map of the applications
         </CommandPaletteItem>
         <CommandPaletteItem id="go:/?view=attention" icon={RiAlertLine}>
           Applications that need attention

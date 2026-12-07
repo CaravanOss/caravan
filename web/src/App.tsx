@@ -89,7 +89,7 @@ function TokenForm({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background-secondary-default px-4">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-separator-border bg-background-full p-7 shadow-card">
-        <Logo className="size-10" />
+        <Logo className="h-12 w-[4.5rem]" />
         <h1 className="mt-5 text-title-3-semibold text-text-primary">Sign in to Caravan</h1>
         <p className="mt-1 text-body-2-regular text-text-secondary">This agent requires its API token.</p>
         <label className="mt-6 block text-body-2-medium text-text-primary" htmlFor="token">

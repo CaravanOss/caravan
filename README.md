@@ -8,7 +8,7 @@
 
 Caravan keeps your Nomad jobs exactly as they are described in Git. It watches your
 repositories, shows what differs from what is running, and applies the changes —
-when you click *Sync*, or automatically. Think of it as Argo CD, built for Nomad.
+when you click *Sync*, or automatically.
 
 [![CI](https://github.com/CaravanOss/caravan/actions/workflows/ci.yml/badge.svg)](https://github.com/CaravanOss/caravan/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -21,7 +21,7 @@ when you click *Sync*, or automatically. Think of it as Argo CD, built for Nomad
 
 ## Why Caravan?
 
-Argo CD and Flux only work with Kubernetes. With Nomad, teams usually run
+With Nomad, teams usually run
 `nomad job run` from a CI pipeline: nothing notices when someone changes a job by
 hand, there is no single place to see what is deployed, and the CI needs a
 privileged Nomad token.

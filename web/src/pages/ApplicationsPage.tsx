@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   RiAddLine,
   RiApps2Line,
+  RiNodeTree,
   RiFlashlightFill,
   RiFolder3Line,
   RiGitCommitLine,
@@ -22,6 +23,7 @@ import { useHotkeys } from "@/lib/hotkeys";
 import { Link, useRouter, useSearchParam } from "@/lib/router";
 import { summarize } from "@/lib/summary";
 import { cx } from "@/utils/cx";
+import { ApplicationsMap } from "./ApplicationsMap";
 import { ErrorPanel } from "./ErrorPanel";
 
 type View = "all" | "attention" | "outOfSync" | "deploying" | "healthy";
@@ -126,6 +128,7 @@ export function ApplicationsPage() {
                 {[
                   { id: "list", label: "List", Icon: RiListUnordered },
                   { id: "board", label: "Board", Icon: RiKanbanView },
+                  { id: "map", label: "Map", Icon: RiNodeTree },
                 ].map(({ id, label, Icon }) => (
                   <button
                     key={id}
@@ -205,6 +208,8 @@ export function ApplicationsPage() {
             </EmptyState>
           ) : layout === "board" ? (
             <Board groups={groups} />
+          ) : layout === "map" ? (
+            <ApplicationsMap apps={visible} status={status.data} />
           ) : (
             <div role="list" aria-label="Applications">
               {(() => {
