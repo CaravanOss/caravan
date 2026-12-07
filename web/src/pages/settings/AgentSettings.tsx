@@ -75,7 +75,7 @@ function AgentForm({ view }: { view: ConfigView }) {
           label="Webhook secret"
           value={s.webhookSecret}
           onChange={(v) => set("webhookSecret", v)}
-          hint="Set the same secret in the Git provider. Ward then rejects webhooks that are not signed with it."
+          hint="Set the same secret in the Git provider. Without a webhook secret, the endpoint requires the API token."
           isDisabled={readOnly}
         />
         <Input

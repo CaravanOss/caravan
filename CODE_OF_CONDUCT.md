@@ -28,6 +28,6 @@ guidelines, is available at
 ## Reporting
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to
-the project maintainers at **conduct@TODO-set-a-contact-address**. All complaints will be
+the project maintainers at **contact@useward.dev**. All complaints will be
 reviewed and investigated promptly and fairly, and the privacy of the reporter will be
 respected.

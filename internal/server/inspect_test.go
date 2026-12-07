@@ -1,8 +1,13 @@
 package server
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/Ward-Oss/ward/internal/reconcile"
 )
 
 func TestConsoleTickets(t *testing.T) {
@@ -30,5 +35,20 @@ func TestConsoleTickets(t *testing.T) {
 	}
 	if _, ok := ts.take("bogus"); ok {
 		t.Fatal("an unknown ticket was accepted")
+	}
+}
+
+func TestInspectFailEmptyMessage(t *testing.T) {
+	s := &Server{}
+	for _, err := range []error{
+		reconcile.ErrJobNotFound,
+		fmt.Errorf("%w: ", reconcile.ErrJobNotFound),
+		fmt.Errorf("%w: missing job", reconcile.ErrJobNotFound),
+	} {
+		rec := httptest.NewRecorder()
+		s.inspectFail(rec, err)
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("err=%v status=%d, want 404", err, rec.Code)
+		}
 	}
 }

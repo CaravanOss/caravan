@@ -151,7 +151,7 @@ ward app rollback hello 3f2a9c1      # deploy an earlier commit again
 | `WARD_DATA_DIR` | `.ward` (`/data` in the image) | Git cache and, without a file, the configuration |
 | `WARD_CONFIG` | | Configuration file; `./ward.hcl` is used when present |
 | `WARD_API_TOKEN` | generated | Fixes the API token instead of generating one |
-| `WARD_SECRET_KEY` | generated in the data directory | Key that encrypts stored secrets (32 bytes, base64) |
+| `WARD_SECRET_KEY` | generated in the data directory | Passphrase hashed with SHA-256 to encrypt stored secrets (use a long random string) |
 | `WARD_LOG_LEVEL`, `WARD_LOG_FORMAT` | `info`, `text` | `debug`…`error`; `text` or `json` |
 
 Lost the token? `ward token reset --data-dir <dir>` prints a new one, or create one
@@ -316,7 +316,9 @@ job "migrate" {
 ### Webhooks
 
 Point your Git provider's push webhook to `https://<ward>/api/v1/webhooks/git`
-with the `webhook_secret` as secret (*Settings › Agent & security* shows the URL). Ward refreshes immediately instead of waiting
+with the `webhook_secret` as secret (*Settings › Agent & security* shows the URL).
+When `webhook_secret` is not set and API authentication is enabled, the endpoint
+requires the API bearer token instead. Ward refreshes immediately instead of waiting
 for the next poll.
 
 ## How it works

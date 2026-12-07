@@ -28,3 +28,11 @@ Ward handles credentials (Nomad tokens, Git credentials) and can change what run
 your clusters. Issues of particular interest include authentication bypasses on the API
 or webhooks, leaks of credentials in logs, the UI or the API, and ways to make Ward deploy
 or delete jobs outside the configured applications.
+
+## Trust model
+
+Ward is single-tenant: anyone holding the API token is an administrator of the instance
+and can configure cluster connections, repositories (including local `file://` URLs),
+outbound notification/webhook URLs, and—if `console` is explicitly enabled—run commands
+inside managed tasks. Keep the API token restricted to trusted operators and terminate TLS
+in front of Ward when exposing it over a network.

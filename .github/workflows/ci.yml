@@ -19,6 +19,12 @@ jobs:
           go-version-file: go.mod
       - name: Check formatting
         run: test -z "$(gofmt -l cmd internal test)" || (gofmt -l cmd internal test; exit 1)
+      - name: Check license boundary
+        run: |
+          if go list -deps -f '{{if .Module}}{{.Module.Path}}{{end}}' ./... | grep -qx 'github.com/hashicorp/nomad'; then
+            echo "Error: github.com/hashicorp/nomad must not be imported; use github.com/hashicorp/nomad/api only."
+            exit 1
+          fi
       - name: Vet
         run: go vet ./... && go vet -tags e2e ./test/...
       - name: Test

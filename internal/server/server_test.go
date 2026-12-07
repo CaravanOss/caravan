@@ -93,4 +93,38 @@ func TestAPI(t *testing.T) {
 	if rec := do(h, "POST", "/api/v1/webhooks/git", body, map[string]string{"X-Gitlab-Token": "hook"}); rec.Code != http.StatusAccepted {
 		t.Errorf("gitlab webhook: %d", rec.Code)
 	}
+
+	// Bearer prefix is required (case-insensitive).
+	if rec := do(h, "GET", "/api/v1/applications", "", map[string]string{"Authorization": "s3cret"}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("missing Bearer scheme: %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/v1/applications", "", map[string]string{"Authorization": "bearer s3cret"}); rec.Code != http.StatusOK {
+		t.Errorf("lowercase bearer scheme: %d", rec.Code)
+	}
+}
+
+func TestWebhookWithoutSecretAndMetricsAuth(t *testing.T) {
+	ctrl := &fakeCtrl{}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	h := Static(config.Agent{APIToken: "s3cret", MetricsToken: "m3tric"}, ctrl, log)
+
+	if rec := do(h, "POST", "/api/v1/webhooks/git", `{}`, nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("unauthenticated webhook without secret: %d", rec.Code)
+	}
+	if rec := do(h, "POST", "/api/v1/webhooks/git", `{}`, map[string]string{"Authorization": "Bearer s3cret"}); rec.Code != http.StatusAccepted {
+		t.Errorf("authenticated webhook without secret: %d", rec.Code)
+	}
+	if ctrl.refreshed != 1 {
+		t.Errorf("refreshed = %d, want 1", ctrl.refreshed)
+	}
+
+	if rec := do(h, "GET", "/metrics", "", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("metrics without token: %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/metrics", "", map[string]string{"Authorization": "m3tric"}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("metrics without Bearer scheme: %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/metrics", "", map[string]string{"Authorization": "Bearer m3tric"}); rec.Code != http.StatusOK {
+		t.Errorf("metrics with token: %d", rec.Code)
+	}
 }

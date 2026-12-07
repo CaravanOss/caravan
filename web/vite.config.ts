@@ -1,11 +1,23 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+// Keep internal/ui/dist/.gitkeep intact after emptyOutDir clears dist/.
+function keepGitkeep(): Plugin {
+  return {
+    name: "keep-gitkeep",
+    closeBundle() {
+      writeFileSync(resolve(fileURLToPath(new URL("../internal/ui/dist/.gitkeep", import.meta.url))), "");
+    },
+  };
+}
 
 // The built UI is embedded in the Go binary (internal/ui/dist).
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), keepGitkeep()],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

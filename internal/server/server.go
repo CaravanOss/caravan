@@ -148,7 +148,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 	s.mux.ServeHTTP(w, r)
 }
 
@@ -157,8 +157,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.opts.Auth.AuthRequired() {
-			got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !s.opts.Auth.CheckToken(got) {
+			got, ok := bearerToken(r)
+			if !ok || !s.opts.Auth.CheckToken(got) {
 				writeError(w, http.StatusUnauthorized, "unauthorized", "A valid API token is required.")
 				return
 			}
@@ -316,9 +316,16 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_request", "Cannot read the request body.")
 		return
 	}
-	if secret := s.opts.Agent().WebhookSecret; secret != "" && !verifyWebhook(r, body, secret) {
-		writeError(w, http.StatusUnauthorized, "unauthorized", "Invalid webhook signature.")
-		return
+	if secret := s.opts.Agent().WebhookSecret; secret != "" {
+		if !verifyWebhook(r, body, secret) {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "Invalid webhook signature.")
+			return
+		}
+	} else if s.opts.Auth.AuthRequired() {
+		if got, ok := bearerToken(r); !ok || !s.opts.Auth.CheckToken(got) {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "Configure a webhook secret or authenticate with the API token.")
+			return
+		}
 	}
 	if ctrl := s.opts.Controller(); ctrl != nil {
 		ctrl.RefreshAll()
@@ -330,13 +337,25 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 // is set.
 func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 	if tok := s.opts.Agent().MetricsToken; tok != "" {
-		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if subtle.ConstantTimeCompare([]byte(got), []byte(tok)) != 1 {
+		got, ok := bearerToken(r)
+		if !ok || subtle.ConstantTimeCompare([]byte(got), []byte(tok)) != 1 {
 			writeError(w, http.StatusUnauthorized, "unauthorized", "A valid metrics token is required.")
 			return
 		}
 	}
 	metrics.Handler().ServeHTTP(w, r)
+}
+
+func bearerToken(r *http.Request) (string, bool) {
+	scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		return "", false
+	}
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return "", false
+	}
+	return token, true
 }
 
 func verifyWebhook(r *http.Request, body []byte, secret string) bool {

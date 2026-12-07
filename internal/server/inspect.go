@@ -56,7 +56,12 @@ func (s *Server) inspectFail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, reconcile.ErrJobNotFound):
 		msg := strings.TrimPrefix(err.Error(), reconcile.ErrJobNotFound.Error()+": ")
-		writeError(w, http.StatusNotFound, "not_found", strings.ToUpper(msg[:1])+msg[1:]+".")
+		if msg == "" || msg == reconcile.ErrJobNotFound.Error() {
+			msg = "Not found."
+		} else {
+			msg = capitalize(msg) + "."
+		}
+		writeError(w, http.StatusNotFound, "not_found", msg)
 	case errors.Is(err, reconcile.ErrNotFound):
 		s.fail(w, err)
 	case errors.Is(err, context.Canceled):
