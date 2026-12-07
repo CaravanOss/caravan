@@ -27,7 +27,7 @@ guidelines, is available at
 
 ## Reporting
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to
-the project maintainers at **contact@useward.dev**. All complaints will be
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported
+privately to the project maintainers through GitHub. All complaints will be
 reviewed and investigated promptly and fairly, and the privacy of the reporter will be
 respected.
