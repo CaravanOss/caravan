@@ -1,4 +1,4 @@
-// Types and client for the Ward HTTP API (internal/server).
+// Types and client for the Caravan HTTP API (internal/server).
 
 export type SyncStatus = "Synced" | "OutOfSync" | "Unknown";
 export type HealthStatus = "Healthy" | "Progressing" | "Suspended" | "Unknown" | "Missing" | "Degraded";
@@ -249,7 +249,7 @@ export interface ClusterTest {
   leader: string;
 }
 
-const TOKEN_KEY = "ward.token";
+const TOKEN_KEY = "caravan.token";
 
 export function getToken(): string {
   return localStorage.getItem(TOKEN_KEY) ?? "";
@@ -284,7 +284,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
     });
   } catch {
-    throw new ApiError(0, "network", "Cannot reach the Ward agent. Is it running?");
+    throw new ApiError(0, "network", "Cannot reach the Caravan agent. Is it running?");
   }
   if (!res.ok) {
     let code = "error";
@@ -403,7 +403,7 @@ export async function streamLogs(
     res = await fetch(`${alloc(name, ns, allocId)}/logs?${params}`, { headers, signal });
   } catch (e) {
     if (signal.aborted) return;
-    throw new ApiError(0, "network", e instanceof Error ? e.message : "Cannot reach the Ward agent.");
+    throw new ApiError(0, "network", e instanceof Error ? e.message : "Cannot reach the Caravan agent.");
   }
   if (!res.ok || !res.body) {
     let message = res.statusText;

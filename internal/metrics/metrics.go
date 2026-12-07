@@ -1,4 +1,4 @@
-// Package metrics exposes Ward's Prometheus metrics.
+// Package metrics exposes Caravan's Prometheus metrics.
 package metrics
 
 import (
@@ -9,44 +9,44 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/Ward-Oss/ward/internal/version"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
-// Registry holds every Ward metric. A dedicated registry keeps tests
+// Registry holds every Caravan metric. A dedicated registry keeps tests
 // independent and avoids collisions with libraries that register globally.
 var Registry = prometheus.NewRegistry()
 
 var (
 	syncs = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "ward_sync_total",
+		Name: "caravan_sync_total",
 		Help: "Syncs that finished, by application and result (succeeded or failed). Dry runs are not counted.",
 	}, []string{"application", "result"})
 
 	syncDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "ward_sync_duration_seconds",
+		Name:    "caravan_sync_duration_seconds",
 		Help:    "Duration of syncs, including the wait for the jobs to become healthy.",
 		Buckets: []float64{1, 5, 15, 30, 60, 120, 300, 600, 1200},
 	}, []string{"application"})
 
 	refreshDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
-		Name:    "ward_refresh_duration_seconds",
+		Name:    "caravan_refresh_duration_seconds",
 		Help:    "Duration of a comparison of Git with Nomad.",
 		Buckets: prometheus.DefBuckets,
 	}, []string{"application"})
 
 	refreshErrors = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "ward_refresh_errors_total",
+		Name: "caravan_refresh_errors_total",
 		Help: "Comparisons that failed because Git or Nomad could not be read.",
 	}, []string{"application"})
 
 	notifications = prometheus.NewCounterVec(prometheus.CounterOpts{
-		Name: "ward_notifications_total",
+		Name: "caravan_notifications_total",
 		Help: "Notifications and commit statuses sent, by kind and result (sent or failed).",
 	}, []string{"kind", "result"})
 
 	buildInfo = prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Name: "ward_build_info",
-		Help: "Version of the Ward agent.",
+		Name: "caravan_build_info",
+		Help: "Version of the Caravan agent.",
 	}, []string{"version", "commit"})
 )
 
@@ -83,7 +83,7 @@ func NotificationSent(kind string, ok bool) {
 	notifications.WithLabelValues(kind, result).Inc()
 }
 
-// AppState is the state of an application, for the ward_app_* gauges.
+// AppState is the state of an application, for the caravan_app_* gauges.
 type AppState struct {
 	Name, Project, Namespace string
 	Sync, Health             string
@@ -91,13 +91,13 @@ type AppState struct {
 }
 
 var (
-	appInfo = prometheus.NewDesc("ward_app_info",
+	appInfo = prometheus.NewDesc("caravan_app_info",
 		"Always 1; the labels give the sync and health status of each application.",
 		[]string{"application", "project", "namespace", "sync_status", "health_status"}, nil)
-	appOutOfSync = prometheus.NewDesc("ward_app_out_of_sync_resources",
+	appOutOfSync = prometheus.NewDesc("caravan_app_out_of_sync_resources",
 		"Number of jobs of an application that differ from Git.",
 		[]string{"application"}, nil)
-	nomadUp = prometheus.NewDesc("ward_nomad_up",
+	nomadUp = prometheus.NewDesc("caravan_nomad_up",
 		"1 when the Nomad cluster answered the last check, 0 otherwise.", nil, nil)
 )
 

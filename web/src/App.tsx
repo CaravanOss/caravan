@@ -2,9 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RiCompass3Line, RiKey2Line } from "@remixicon/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/base/buttons/button";
-import { Layout, PageBody, TopBar } from "@/components/ward/layout";
-import { Logo } from "@/components/ward/sidebar";
-import { Code, EmptyState } from "@/components/ward/ui";
+import { Layout, PageBody, TopBar } from "@/components/caravan/layout";
+import { Logo } from "@/components/caravan/sidebar";
+import { Code, EmptyState } from "@/components/caravan/ui";
 import { ApiError, setToken } from "@/lib/api";
 import { Link, match, useRouter } from "@/lib/router";
 import { ApplicationPage } from "@/pages/ApplicationPage";
@@ -90,7 +90,7 @@ function TokenForm({ onDone }: { onDone: () => void }) {
     <div className="flex min-h-dvh items-center justify-center bg-background-secondary-default px-4">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-separator-border bg-background-full p-7 shadow-card">
         <Logo className="size-10" />
-        <h1 className="mt-5 text-title-3-semibold text-text-primary">Sign in to Ward</h1>
+        <h1 className="mt-5 text-title-3-semibold text-text-primary">Sign in to Caravan</h1>
         <p className="mt-1 text-body-2-regular text-text-secondary">This agent requires its API token.</p>
         <label className="mt-6 block text-body-2-medium text-text-primary" htmlFor="token">
           API token
@@ -108,7 +108,7 @@ function TokenForm({ onDone }: { onDone: () => void }) {
           />
         </div>
         <p className="mt-2 text-caption-1-regular text-text-tertiary">
-          Ward prints it in its logs when it starts for the first time (<Code>docker logs ward</Code>). Lost it? Run <Code>ward token reset</Code> where
+          Caravan prints it in its logs when it starts for the first time (<Code>docker logs caravan</Code>). Lost it? Run <Code>caravan token reset</Code> where
           the agent runs. With a configuration file, it is its <Code>api_token</Code>. The token is kept in this browser only.
         </p>
         <Button type="submit" className="mt-6 w-full">

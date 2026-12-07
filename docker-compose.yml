@@ -1,29 +1,29 @@
-# Runs Ward in a container. Start it, read the API token in the logs, then
-# open http://localhost:9090 and connect Ward to your Nomad cluster:
+# Runs Caravan in a container. Start it, read the API token in the logs, then
+# open http://localhost:9090 and connect Caravan to your Nomad cluster:
 #
 #   docker compose up -d
-#   docker compose logs ward
+#   docker compose logs caravan
 #
 # Nomad running on this machine is reachable from the container at
 # http://host.docker.internal:4646 (Nomad must listen on an address the
 # container can reach, not only 127.0.0.1).
 services:
-  ward:
-    image: ghcr.io/ward-oss/ward:latest
+  caravan:
+    image: ghcr.io/caravanoss/caravan:latest
     build: .
     restart: unless-stopped
     ports:
       - "9090:9090"
     volumes:
-      - ward-data:/data
+      - caravan-data:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      WARD_LOG_FORMAT: json
+      CARAVAN_LOG_FORMAT: json
       # Uncomment to choose the API token instead of the generated one:
-      # WARD_API_TOKEN: change-me
+      # CARAVAN_API_TOKEN: change-me
       # Uncomment to keep the encryption key outside the data volume:
-      # WARD_SECRET_KEY: a-long-random-string
+      # CARAVAN_SECRET_KEY: a-long-random-string
 
 volumes:
-  ward-data:
+  caravan-data:

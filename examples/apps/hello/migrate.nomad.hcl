@@ -1,5 +1,5 @@
-# ward:hook = PreSync
-# ward:hook-delete-policy = HookSucceeded
+# caravan:hook = PreSync
+# caravan:hook-delete-policy = HookSucceeded
 #
 # Runs before every sync, for example to migrate a database schema.
 job "hello-migrate" {

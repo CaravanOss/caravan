@@ -8,14 +8,14 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/nomadx"
 )
 
 // ErrNotInspectable is returned when the cluster client cannot read
 // allocations (only test fakes).
 var ErrNotInspectable = errors.New("this cluster cannot be inspected")
 
-// JobSpec is what Ward knows about one job of an application: the file in
+// JobSpec is what Caravan knows about one job of an application: the file in
 // Git, the job rendered from it, and the job registered in Nomad.
 type JobSpec struct {
 	Namespace string `json:"namespace"`
@@ -72,7 +72,7 @@ func (c *Controller) inspector() (nomadx.Inspector, error) {
 }
 
 // ownsJob reports whether the job is one of the application's jobs that
-// Ward manages or may manage: never a job owned by another application.
+// Caravan manages or may manage: never a job owned by another application.
 func (c *Controller) ownsJob(app, namespace, job string) bool {
 	r, ok := c.runner(app)
 	if !ok {

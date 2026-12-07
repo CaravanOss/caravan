@@ -1,4 +1,4 @@
-module github.com/Ward-Oss/ward
+module github.com/CaravanOss/caravan
 
 go 1.26.0
 

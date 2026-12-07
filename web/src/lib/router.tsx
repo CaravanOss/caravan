@@ -1,4 +1,4 @@
-// A minimal client-side router: Ward only has a handful of pages, so a
+// A minimal client-side router: Caravan only has a handful of pages, so a
 // dependency is not worth it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 

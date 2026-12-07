@@ -1,10 +1,10 @@
 bin/
 dist/
-.ward/
+.caravan/
 web/node_modules/
 internal/ui/dist/
 .git/
-ward.hcl
+caravan.hcl
 *.local.hcl
 .env
 specification.md

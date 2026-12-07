@@ -4,9 +4,9 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Textarea } from "@/components/base/textarea/textarea";
-import { FormFooter, FormSection, SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/ward/form";
-import { StatusGlyph } from "@/components/ward/status";
-import { Code, Notice } from "@/components/ward/ui";
+import { FormFooter, FormSection, SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/caravan/form";
+import { StatusGlyph } from "@/components/caravan/status";
+import { Code, Notice } from "@/components/caravan/ui";
 import { api, configApi, type ClusterDoc, type ConfigView } from "@/lib/api";
 import { SettingsLayout } from "./SettingsLayout";
 
@@ -39,15 +39,15 @@ function NomadForm({ view }: { view: ConfigView }) {
                 Connected to Nomad {status.data.cluster.version} at <Code>{status.data.cluster.address}</Code>, region {status.data.cluster.region}.
               </>
             ) : status.data.setupNeeded ? (
-              "Ward is not connected yet: enter the address of your Nomad cluster below."
+              "Caravan is not connected yet: enter the address of your Nomad cluster below."
             ) : (
-              <>Ward cannot reach Nomad: {status.data.cluster.error}</>
+              <>Caravan cannot reach Nomad: {status.data.cluster.error}</>
             )}
           </p>
         </div>
       )}
 
-      <FormSection title="Connection" description="The Nomad HTTP API. Ward only uses the API, like the nomad command does.">
+      <FormSection title="Connection" description="The Nomad HTTP API. Caravan only uses the API, like the nomad command does.">
         <Input
           label="Address"
           isRequired
@@ -66,7 +66,7 @@ function NomadForm({ view }: { view: ConfigView }) {
           hint={
             <>
               Leave empty if ACLs are disabled. The token needs to read and submit jobs in the namespaces of your applications, and to read
-              and write Nomad Variables under <Code>ward/</Code>.
+              and write Nomad Variables under <Code>caravan/</Code>.
             </>
           }
           isDisabled={readOnly}

@@ -1,6 +1,6 @@
 # Code of Conduct
 
-Ward follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+Caravan follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
 ## Our pledge
 

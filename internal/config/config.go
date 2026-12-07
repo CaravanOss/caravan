@@ -1,4 +1,4 @@
-// Package config loads and validates Ward configuration files.
+// Package config loads and validates Caravan configuration files.
 //
 // A configuration file is written in HCL and declares the agent settings, the
 // Nomad cluster to manage, Git repository credentials and the applications to
@@ -22,7 +22,7 @@ type Config struct {
 	Notifications []Notification
 }
 
-// Agent holds the settings of the Ward process itself.
+// Agent holds the settings of the Caravan process itself.
 type Agent struct {
 	// Listen is the address of the HTTP API and web UI.
 	Listen string
@@ -35,12 +35,12 @@ type Agent struct {
 	APIToken string
 	// WebhookSecret, when set, is used to verify Git webhooks.
 	WebhookSecret string
-	// StateNamespace is the Nomad namespace where Ward stores its ownership
+	// StateNamespace is the Nomad namespace where Caravan stores its ownership
 	// records (as Nomad Variables).
 	StateNamespace string
 	// UI enables the embedded web interface.
 	UI bool
-	// ExternalURL is the address users open Ward at, used for links in
+	// ExternalURL is the address users open Caravan at, used for links in
 	// notifications and commit statuses.
 	ExternalURL string
 	// MetricsToken, when set, is required to read /metrics.
@@ -68,7 +68,7 @@ type Repository struct {
 	Username   string
 	Password   string
 	SSHKeyFile string
-	// CommitStatus, when set, makes Ward report each sync on the commit in
+	// CommitStatus, when set, makes Caravan report each sync on the commit in
 	// the Git hosting service.
 	CommitStatus *CommitStatus
 }
@@ -80,7 +80,7 @@ const (
 	ProviderGitea  = "gitea"
 )
 
-// CommitStatus configures the statuses Ward posts on synced commits.
+// CommitStatus configures the statuses Caravan posts on synced commits.
 type CommitStatus struct {
 	// Provider is github, gitlab or gitea (also used for Forgejo).
 	Provider string
@@ -122,7 +122,7 @@ type Notification struct {
 	// Type is slack, discord or webhook.
 	Type string
 	URL  string
-	// Secret signs the body of generic webhooks (X-Ward-Signature).
+	// Secret signs the body of generic webhooks (X-Caravan-Signature).
 	Secret string
 	Events []string
 	// Applications restricts the notification to some applications. Empty
@@ -159,7 +159,7 @@ type Application struct {
 	IgnoreDifferences []IgnoreDifferences
 }
 
-// Source tells Ward where the desired state of an application lives.
+// Source tells Caravan where the desired state of an application lives.
 type Source struct {
 	Repo     string
 	Revision string
@@ -178,7 +178,7 @@ type Destination struct {
 	Region    string
 }
 
-// SyncPolicy controls when and how Ward applies changes.
+// SyncPolicy controls when and how Caravan applies changes.
 type SyncPolicy struct {
 	Automated       *Automated
 	Retry           Retry
@@ -218,7 +218,7 @@ type IgnoreDifferences struct {
 // Defaults used when a value is not set in the configuration file.
 const (
 	DefaultListen         = "127.0.0.1:9090"
-	DefaultDataDir        = ".ward"
+	DefaultDataDir        = ".caravan"
 	DefaultPollInterval   = 3 * time.Minute
 	DefaultStateNamespace = "default"
 	DefaultRevision       = "HEAD"

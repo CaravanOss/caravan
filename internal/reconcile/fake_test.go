@@ -14,9 +14,9 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/gitsrc"
-	"github.com/Ward-Oss/ward/internal/nomadx"
-	"github.com/Ward-Oss/ward/internal/render"
+	"github.com/CaravanOss/caravan/internal/gitsrc"
+	"github.com/CaravanOss/caravan/internal/nomadx"
+	"github.com/CaravanOss/caravan/internal/render"
 )
 
 // fakeGit is an in-memory Git repository: every call to commit creates a new

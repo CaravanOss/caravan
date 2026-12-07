@@ -2,9 +2,9 @@ import { RiArrowRightSLine, RiFileCodeLine, RiFileTextLine, RiLayoutGridLine, Ri
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
-import { TopBar } from "@/components/ward/layout";
-import { HealthBadge, StatusGlyph, SyncBadge, healthStyles } from "@/components/ward/status";
-import { PageLoading } from "@/components/ward/ui";
+import { TopBar } from "@/components/caravan/layout";
+import { HealthBadge, StatusGlyph, SyncBadge, healthStyles } from "@/components/caravan/status";
+import { PageLoading } from "@/components/caravan/ui";
 import { api } from "@/lib/api";
 import { useHotkeys } from "@/lib/hotkeys";
 import { Link, useRouter } from "@/lib/router";

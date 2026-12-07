@@ -1,4 +1,4 @@
-// Package client is a small client for the Ward HTTP API, used by the CLI.
+// Package client is a small client for the Caravan HTTP API, used by the CLI.
 package client
 
 import (
@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/reconcile"
-	"github.com/Ward-Oss/ward/internal/version"
+	"github.com/CaravanOss/caravan/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
-// Client talks to a Ward agent.
+// Client talks to a Caravan agent.
 type Client struct {
 	base  string
 	token string
@@ -57,7 +57,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "ward-cli/"+version.Version)
+	req.Header.Set("User-Agent", "caravan-cli/"+version.Version)
 	req.Header.Set("Accept", "application/json")
 	if body != nil || method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/json")
@@ -67,7 +67,7 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("cannot reach Ward at %s: %w", c.base, err)
+		return fmt.Errorf("cannot reach Caravan at %s: %w", c.base, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {

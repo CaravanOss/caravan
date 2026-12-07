@@ -1,0 +1,7 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = true
+[remote "origin"]
+	url = file:///home/moussa/projects/nomad-gitops
+	fetch = +refs/heads/*:refs/remotes/origin/*

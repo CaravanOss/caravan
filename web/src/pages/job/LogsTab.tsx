@@ -2,7 +2,7 @@ import { RiDeleteBin6Line, RiDownload2Line, RiPauseLine, RiPlayLine, RiSearchLin
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
-import { Notice } from "@/components/ward/ui";
+import { Notice } from "@/components/caravan/ui";
 import { streamLogs } from "@/lib/api";
 import { cx } from "@/utils/cx";
 import { useJobParams } from "../JobPage";

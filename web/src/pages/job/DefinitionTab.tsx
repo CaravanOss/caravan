@@ -5,7 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { toast } from "@/components/base/toast/toast";
-import { Notice } from "@/components/ward/ui";
+import { Notice } from "@/components/caravan/ui";
 import { api, type Resource } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { cx } from "@/utils/cx";

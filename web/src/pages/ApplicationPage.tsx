@@ -15,9 +15,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { toast } from "@/components/base/toast/toast";
 import { Button } from "@/components/base/buttons/button";
-import { PageBody, TopBar } from "@/components/ward/layout";
-import { HealthBadge, StatusGlyph, SyncBadge, appState, appStates, phaseStyles, type Glyph } from "@/components/ward/status";
-import { Eyebrow, Notice, PageLoading, Time } from "@/components/ward/ui";
+import { PageBody, TopBar } from "@/components/caravan/layout";
+import { HealthBadge, StatusGlyph, SyncBadge, appState, appStates, phaseStyles, type Glyph } from "@/components/caravan/status";
+import { Eyebrow, Notice, PageLoading, Time } from "@/components/caravan/ui";
 import { api, ApiError, type Application, type Commit, type Operation } from "@/lib/api";
 import { duration, initiator, shortSha } from "@/lib/format";
 import { useHotkeys } from "@/lib/hotkeys";
@@ -194,7 +194,7 @@ export function ApplicationPage({ name }: { name: string }) {
                   </Button>
                 }
               >
-                Ward keeps this commit deployed and does not deploy newer ones
+                Caravan keeps this commit deployed and does not deploy newer ones
                 {a.sync.latest ? ` (latest: ${shortSha(a.sync.latest.sha)}, “${a.sync.latest.message}”)` : ""}.
               </Notice>
             )}

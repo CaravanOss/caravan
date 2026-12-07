@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Select, SelectItem } from "@/components/base/select/select";
-import type { Glyph } from "@/components/ward/status";
+import type { Glyph } from "@/components/caravan/status";
 import { api, type AllocationInfo } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 

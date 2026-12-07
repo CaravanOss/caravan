@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/reconcile"
 )
 
 func TestConsoleTickets(t *testing.T) {

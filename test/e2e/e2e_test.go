@@ -1,18 +1,18 @@
 //go:build e2e
 
-// Package e2e tests Ward against a real Nomad agent, through the same HTTP
+// Package e2e tests Caravan against a real Nomad agent, through the same HTTP
 // API the web interface uses.
 //
 // It needs a disposable Nomad dev agent with the raw_exec driver enabled, and
-// its address in WARD_E2E_NOMAD_ADDR (never NOMAD_ADDR, so a real cluster is
+// its address in CARAVAN_E2E_NOMAD_ADDR (never NOMAD_ADDR, so a real cluster is
 // never used by mistake):
 //
 //	nomad agent -dev -config test/e2e/nomad.hcl &
-//	WARD_E2E_NOMAD_ADDR=http://127.0.0.1:4646 go test -tags e2e ./test/e2e/
+//	CARAVAN_E2E_NOMAD_ADDR=http://127.0.0.1:4646 go test -tags e2e ./test/e2e/
 //
-// With ACLs enabled, WARD_E2E_NOMAD_TOKEN is the token Ward uses (one with
-// deploy/nomad/ward.policy.hcl checks that policy) and
-// WARD_E2E_NOMAD_MANAGEMENT_TOKEN the one the test uses to inspect Nomad.
+// With ACLs enabled, CARAVAN_E2E_NOMAD_TOKEN is the token Caravan uses (one with
+// deploy/nomad/caravan.policy.hcl checks that policy) and
+// CARAVAN_E2E_NOMAD_MANAGEMENT_TOKEN the one the test uses to inspect Nomad.
 package e2e
 
 import (
@@ -34,14 +34,14 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/agent"
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/metrics"
-	"github.com/Ward-Oss/ward/internal/reconcile"
-	"github.com/Ward-Oss/ward/internal/server"
+	"github.com/CaravanOss/caravan/internal/agent"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/metrics"
+	"github.com/CaravanOss/caravan/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/server"
 )
 
-const jobID = "ward-e2e-web"
+const jobID = "caravan-e2e-web"
 
 func jobFile(count int) string {
 	return fmt.Sprintf(`job %q {
@@ -181,11 +181,11 @@ func (e *events) has(t string) bool {
 }
 
 func TestEndToEnd(t *testing.T) {
-	nomadAddr := os.Getenv("WARD_E2E_NOMAD_ADDR")
+	nomadAddr := os.Getenv("CARAVAN_E2E_NOMAD_ADDR")
 	if nomadAddr == "" {
-		t.Skip("WARD_E2E_NOMAD_ADDR is not set")
+		t.Skip("CARAVAN_E2E_NOMAD_ADDR is not set")
 	}
-	nomad, err := api.NewClient(&api.Config{Address: nomadAddr, SecretID: os.Getenv("WARD_E2E_NOMAD_MANAGEMENT_TOKEN")})
+	nomad, err := api.NewClient(&api.Config{Address: nomadAddr, SecretID: os.Getenv("CARAVAN_E2E_NOMAD_MANAGEMENT_TOKEN")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestEndToEnd(t *testing.T) {
 	hookSrv := httptest.NewServer(hooks)
 	t.Cleanup(hookSrv.Close)
 
-	cluster := config.ClusterDoc{Address: nomadAddr, Token: os.Getenv("WARD_E2E_NOMAD_TOKEN")}
+	cluster := config.ClusterDoc{Address: nomadAddr, Token: os.Getenv("CARAVAN_E2E_NOMAD_TOKEN")}
 	c.must("POST", "/api/v1/config/cluster/test", cluster, nil)
 	c.must("PUT", "/api/v1/config/cluster", cluster, nil)
 	if code, raw := c.call("POST", "/api/v1/config/repositories/test", config.RepositoryDoc{Name: "deploy", URL: r.dir}, nil); code != 200 {
@@ -309,7 +309,7 @@ func TestEndToEnd(t *testing.T) {
 	}
 	body, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	for _, want := range []string{`ward_app_info{application="web"`, `ward_sync_total{application="web",result="succeeded"}`, "ward_nomad_up 1"} {
+	for _, want := range []string{`caravan_app_info{application="web"`, `caravan_sync_total{application="web",result="succeeded"}`, "caravan_nomad_up 1"} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("metrics do not contain %s", want)
 		}
@@ -343,7 +343,7 @@ func TestEndToEnd(t *testing.T) {
 	if code, _ := c.call("POST", allocPath+"/exec", map[string]string{"task": "sleep"}, nil); code != http.StatusForbidden {
 		t.Errorf("console while turned off: got %d, want 403", code)
 	}
-	if code, _ := c.call("GET", "/api/v1/applications/web/jobs/default/not-ward-job/allocations", nil, nil); code != http.StatusNotFound {
+	if code, _ := c.call("GET", "/api/v1/applications/web/jobs/default/not-caravan-job/allocations", nil, nil); code != http.StatusNotFound {
 		t.Errorf("allocations of a job outside the application: got %d, want 404", code)
 	}
 

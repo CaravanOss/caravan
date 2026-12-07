@@ -5,8 +5,8 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { toast } from "@/components/base/toast/toast";
-import { FormFooter, FormSection, SecretInput, ToggleRow, errorMessage, useConfigChange } from "@/components/ward/form";
-import { Code, Notice } from "@/components/ward/ui";
+import { FormFooter, FormSection, SecretInput, ToggleRow, errorMessage, useConfigChange } from "@/components/caravan/form";
+import { Code, Notice } from "@/components/caravan/ui";
 import { configApi, setToken, type ConfigView, type SettingsDoc } from "@/lib/api";
 import { SettingsLayout } from "./SettingsLayout";
 
@@ -50,7 +50,7 @@ function AgentForm({ view }: { view: ConfigView }) {
 
   return (
     <form onSubmit={submit}>
-      <FormSection title="Address" description="Where people open Ward. Used for links in notifications and commit statuses.">
+      <FormSection title="Address" description="Where people open Caravan. Used for links in notifications and commit statuses.">
         <Input
           label="External URL"
           value={s.externalUrl}
@@ -64,7 +64,7 @@ function AgentForm({ view }: { view: ConfigView }) {
 
       <FormSection
         title="Git webhooks"
-        description="Without webhooks, Ward checks Git every few minutes. With them, a push is deployed within seconds."
+        description="Without webhooks, Caravan checks Git every few minutes. With them, a push is deployed within seconds."
       >
         <CopyField
           label="Payload URL"
@@ -83,7 +83,7 @@ function AgentForm({ view }: { view: ConfigView }) {
           value={s.pollInterval}
           onChange={(v) => set("pollInterval", v.trim())}
           placeholder="3m"
-          hint="How often Ward compares Git with Nomad without a webhook. At least 10s; examples: 30s, 3m, 1h."
+          hint="How often Caravan compares Git with Nomad without a webhook. At least 10s; examples: 30s, 3m, 1h."
           isDisabled={readOnly}
         />
       </FormSection>
@@ -97,7 +97,7 @@ function AgentForm({ view }: { view: ConfigView }) {
           hint={
             <>
               Optional. When set, Prometheus must send it as a bearer token (<Code>authorization: {"{"} credentials: … {"}"}</Code>). Without it, anyone
-              who can reach Ward can read the metrics, which include application names.
+              who can reach Caravan can read the metrics, which include application names.
             </>
           }
           isDisabled={readOnly}
@@ -114,7 +114,7 @@ function AgentForm({ view }: { view: ConfigView }) {
         />
       </FormSection>
 
-      <FormSection title="API token" description="Needed to sign in to this interface and to use the ward command and the API.">
+      <FormSection title="API token" description="Needed to sign in to this interface and to use the caravan command and the API.">
         <TokenRotation view={view} />
       </FormSection>
 
@@ -124,12 +124,12 @@ function AgentForm({ view }: { view: ConfigView }) {
           value={s.stateNamespace}
           onChange={(v) => set("stateNamespace", v.trim())}
           placeholder="default"
-          hint="Nomad namespace where Ward records which jobs it manages, as Nomad Variables under ward/apps/."
+          hint="Nomad namespace where Caravan records which jobs it manages, as Nomad Variables under caravan/apps/."
           isDisabled={readOnly}
         />
         {nsChanged && (
           <Notice tone="warning">
-            Ward will no longer find the records kept in the previous namespace: existing jobs will appear as not managed. Move the Variables
+            Caravan will no longer find the records kept in the previous namespace: existing jobs will appear as not managed. Move the Variables
             first if applications are already deployed.
           </Notice>
         )}
@@ -162,7 +162,7 @@ function TokenRotation({ view }: { view: ConfigView }) {
   if (view.tokenFixed) {
     return (
       <p className="text-body-2-regular text-text-secondary">
-        Set by the <Code>WARD_API_TOKEN</Code> environment variable of the agent. Change it there.
+        Set by the <Code>CARAVAN_API_TOKEN</Code> environment variable of the agent. Change it there.
       </p>
     );
   }
@@ -171,13 +171,13 @@ function TokenRotation({ view }: { view: ConfigView }) {
       {token ? (
         <>
           <Notice tone="warning" title="Copy the new token now">
-            It is shown only once. The previous token no longer works: update the ward command (<Code>WARD_TOKEN</Code>) and your CI.
+            It is shown only once. The previous token no longer works: update the caravan command (<Code>CARAVAN_TOKEN</Code>) and your CI.
           </Notice>
           <CopyField label="New API token" value={token} />
         </>
       ) : (
         <p className="text-body-2-regular text-text-secondary">
-          The token was shown in the agent logs when it first started. Lost it? Create a new one here, or run <Code>ward token reset</Code> where the
+          The token was shown in the agent logs when it first started. Lost it? Create a new one here, or run <Code>caravan token reset</Code> where the
           agent runs.
         </p>
       )}

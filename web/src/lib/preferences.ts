@@ -39,7 +39,7 @@ export const accents: { id: Accent; label: string; swatch: string }[] = [
   { id: "slate", label: "Slate", swatch: "var(--color-slate-500)" },
 ];
 
-const KEY = "ward.preferences";
+const KEY = "caravan.preferences";
 const listeners = new Set<() => void>();
 let current: Preferences = load();
 
@@ -55,7 +55,7 @@ function load(): Preferences {
 
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-/** Applies the preferences to <html>. See styles/ward.css. */
+/** Applies the preferences to <html>. See styles/caravan.css. */
 function apply(p: Preferences, animate: boolean) {
   const root = document.documentElement;
   const dark = p.theme === "dark" || p.theme === "midnight" || (p.theme === "system" && darkQuery.matches);

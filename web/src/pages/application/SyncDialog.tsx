@@ -5,7 +5,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { toast } from "@/components/base/toast/toast";
-import { Notice, type IconType } from "@/components/ward/ui";
+import { Notice, type IconType } from "@/components/caravan/ui";
 import { api, type Application } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { cx } from "@/utils/cx";
@@ -51,7 +51,7 @@ export function SyncDialog({ app, open, onClose }: { app: Application; open: boo
         title={`Sync ${app.name}`}
         description={
           <>
-            Ward will apply the latest commit of <strong className="text-text-primary">{app.source.revision}</strong> to the{" "}
+            Caravan will apply the latest commit of <strong className="text-text-primary">{app.source.revision}</strong> to the{" "}
             <strong className="text-text-primary">{app.destination.namespace}</strong> namespace
             {app.sync.pinned && app.sync.target ? <>, ending the rollback to {app.sync.target.sha.slice(0, 7)}</> : null}.
           </>

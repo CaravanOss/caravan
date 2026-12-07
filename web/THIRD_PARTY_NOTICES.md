@@ -10,7 +10,7 @@ The files under `src/components/base`, `src/components/foundations`,
 `src/components/application`, `src/styles/theme.css`, `src/styles/typography.css`,
 `src/styles/globals.css` and `src/utils` come from BoardUI
 (<https://github.com/BoardUI/boardui>), some of them modified.
-`src/components/ward/sidebar.tsx` and `src/components/ward/settings-dialog.tsx`
+`src/components/caravan/sidebar.tsx` and `src/components/caravan/settings-dialog.tsx`
 are adapted from BoardUI's sidebar and settings modal.
 
 ```text
@@ -42,7 +42,7 @@ SOFTWARE.
 - Inter and JetBrains Mono, bundled through `@fontsource-variable`, are licensed
   under the SIL Open Font License 1.1.
 - Remix Icon (`@remixicon/react`) is licensed under the Remix Icon License 1.0,
-  which allows its use in software products such as Ward.
+  which allows its use in software products such as Caravan.
 
 ## Libraries bundled in the interface
 

@@ -17,7 +17,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/reconcile"
 )
 
 // Inspector is implemented by controllers that can look inside jobs.
@@ -68,7 +68,7 @@ func (s *Server) inspectFail(w http.ResponseWriter, err error) {
 	default:
 		msg := err.Error()
 		if strings.Contains(msg, "403") || strings.Contains(msg, "Permission denied") {
-			msg += ". The Nomad token needs the read-logs capability for logs and alloc-exec for the console (see deploy/nomad/ward.policy.hcl)."
+			msg += ". The Nomad token needs the read-logs capability for logs and alloc-exec for the console (see deploy/nomad/caravan.policy.hcl)."
 		}
 		writeError(w, http.StatusBadGateway, "nomad_error", msg)
 	}
@@ -510,7 +510,7 @@ func (s *Server) console(w http.ResponseWriter, r *http.Request) {
 	if err != nil && !errors.Is(err, context.Canceled) {
 		msg := err.Error()
 		if strings.Contains(msg, "403") || strings.Contains(msg, "Permission denied") {
-			msg = "Nomad refused: the token needs the alloc-exec capability (see deploy/nomad/ward.policy.hcl)."
+			msg = "Nomad refused: the token needs the alloc-exec capability (see deploy/nomad/caravan.policy.hcl)."
 		}
 		send(map[string]any{"type": "error", "message": msg})
 	} else {

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/CaravanOss/caravan/internal/config"
 )
 
 // The certificate of httptest is valid for example.com and 127.0.0.1, not

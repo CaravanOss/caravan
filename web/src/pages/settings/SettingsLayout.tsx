@@ -1,9 +1,9 @@
 import { RiGitRepositoryLine, RiNotification3Line, RiPaletteLine, RiServerLine, RiSettings4Line, RiShieldKeyholeLine } from "@remixicon/react";
 import type { ReactNode } from "react";
-import { PageBody, TopBar } from "@/components/ward/layout";
-import { useShell } from "@/components/ward/shell-context";
-import { ReadOnlyNotice, useConfig } from "@/components/ward/form";
-import { PageLoading, type IconType } from "@/components/ward/ui";
+import { PageBody, TopBar } from "@/components/caravan/layout";
+import { useShell } from "@/components/caravan/shell-context";
+import { ReadOnlyNotice, useConfig } from "@/components/caravan/form";
+import { PageLoading, type IconType } from "@/components/caravan/ui";
 import type { ConfigView } from "@/lib/api";
 import { Link, useRouter } from "@/lib/router";
 import { cx } from "@/utils/cx";
@@ -12,7 +12,7 @@ import { ErrorPanel } from "../ErrorPanel";
 export type SettingsSection = "nomad" | "repositories" | "notifications" | "agent";
 
 export const settingsSections: { id: SettingsSection; label: string; icon: IconType; description: string }[] = [
-  { id: "nomad", label: "Nomad cluster", icon: RiServerLine, description: "Address and token Ward uses to manage Nomad." },
+  { id: "nomad", label: "Nomad cluster", icon: RiServerLine, description: "Address and token Caravan uses to manage Nomad." },
   { id: "repositories", label: "Repositories", icon: RiGitRepositoryLine, description: "Git credentials and commit statuses." },
   { id: "notifications", label: "Notifications", icon: RiNotification3Line, description: "Slack, Discord and webhooks." },
   { id: "agent", label: "Agent & security", icon: RiShieldKeyholeLine, description: "API token, webhooks, metrics and polling." },

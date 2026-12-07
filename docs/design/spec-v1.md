@@ -1,8 +1,8 @@
-# Ward v1 — Spécification
+# Caravan v1 — Spécification
 
-> Plateforme GitOps native pour HashiCorp Nomad. Self-hosted en v1, conçue dès le départ pour pouvoir devenir un service cloud (Ward Cloud) sans réécriture.
+> Plateforme GitOps native pour HashiCorp Nomad. Self-hosted en v1, conçue dès le départ pour pouvoir devenir un service cloud (Caravan Cloud) sans réécriture.
 
-Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécificités Nomad) et `specification.md` (vision produit NomadCD), et tranche les choix techniques.
+Document de référence pour la v1. Il fusionne `SPEC.md` (vision Caravan, spécificités Nomad) et `specification.md` (vision produit NomadCD), et tranche les choix techniques.
 
 ---
 
@@ -23,7 +23,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 | Rollback | GitOps + opérationnel | `revert` + PR de revert | Les deux ; PR de revert en v1.1 |
 | Environment promotion | Oui | ApplicationSets | **v1.1** (avec ApplicationSets) |
 | Écrans UI | Overview, Apps, Détails (10 onglets), Clusters, Activity, Settings | Arbre, diff annoté | **Union des deux** |
-| CLI | dont `app wait --healthy` | `ward …` | **Union des deux** |
+| CLI | dont `app wait --healthy` | `caravan …` | **Union des deux** |
 
 ---
 
@@ -41,7 +41,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 8. Santé par type de job, causes d'échec lisibles.
 9. Déploiements : suivi des deployments Nomad, promotion manuelle des canaries, rollback (révision Git précédente ou `job revert`).
 10. Garde-fous : restrictions de projet, fenêtres de sync, règles CEL.
-11. UI web complète, CLI `ward`, API publique.
+11. UI web complète, CLI `caravan`, API publique.
 12. Notifications (Slack, Teams, Discord, email, webhook) et statuts de commit Git.
 13. Journal d'audit, métriques Prometheus, traces OpenTelemetry.
 14. Export/import de la configuration.
@@ -53,7 +53,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 | v1.1 | ApplicationSets (générateurs list, clusters, Git, PR, matrix), promotion entre environnements, SOPS, Nomad Variables et ACL comme ressources gérées, PR de revert, GitHub App |
 | v1.2 | Nomad Pack, volumes CSI et host volumes, node pools, Image Updater |
 | v2 | Progressive delivery par analyse de métriques, dépendances entre applications, catalogue, coûts, multi-région Enterprise |
-| Cloud | Ward Cloud multi-tenant (voir §12) |
+| Cloud | Caravan Cloud multi-tenant (voir §12) |
 
 ---
 
@@ -63,8 +63,8 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
                         Utilisateurs (UI · CLI · API · CI)
                                        │ HTTPS
                                        ▼
-┌──────────────────────────── WARD CONTROL PLANE ─────────────────────────────┐
-│  ward server  (stateless, N réplicas)                                       │
+┌──────────────────────────── CARAVAN CONTROL PLANE ─────────────────────────────┐
+│  caravan server  (stateless, N réplicas)                                       │
 │   • API publique (Connect: gRPC + JSON/HTTP)   • UI web embarquée           │
 │   • Authn OIDC / tokens, RBAC, audit           • Réception des webhooks Git │
 │   • Agent gateway (flux gRPC bidirectionnels)  • Notifications              │
@@ -74,7 +74,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
                 ▼                                          │ de l'agent (mTLS)
           ┌───────────┐                                    │
           │ Postgres  │            ┌───────────────────────┴───────────────┐
-          └───────────┘            │ ward agent (1 actif par cluster)      │
+          └───────────┘            │ caravan agent (1 actif par cluster)      │
                                    │  • fetch Git + rendu (parse Nomad)    │
                                    │  • plan / register / stop / revert    │
                                    │  • event stream Nomad → santé         │
@@ -90,7 +90,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 
 | Control plane | Agent |
 |---|---|
-| Source de vérité de la **configuration Ward** (orgs, projets, apps, rôles) | Exécute la **réconciliation** des applications de son cluster |
+| Source de vérité de la **configuration Caravan** (orgs, projets, apps, rôles) | Exécute la **réconciliation** des applications de son cluster |
 | Authentification, RBAC, audit | Clone Git, rend les jobs, appelle `plan`, applique |
 | Agrégation des statuts, historique, UI | Calcule la santé à partir de l'event stream |
 | Webhooks Git → envoie un signal `refresh` à l'agent | Remonte statuts, diffs, événements, résultats de sync |
@@ -101,7 +101,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 ### 2.2 Protocole agent ↔ control plane
 
 - L'agent ouvre **un flux gRPC bidirectionnel sortant** (HTTP/2, mTLS). Aucun port entrant côté cluster.
-- **Enrôlement** : `ward agent join --token <jeton à usage unique>`. Le control plane émet un certificat client (CA interne de Ward, durée 30 jours, renouvellement automatique).
+- **Enrôlement** : `caravan agent join --token <jeton à usage unique>`. Le control plane émet un certificat client (CA interne de Caravan, durée 30 jours, renouvellement automatique).
 - Messages descendants : `AppSpecSnapshot` (versionné), `Refresh`, `Sync`, `Promote`, `Rollback`, `Terminate`, `StreamLogs`.
 - Messages montants : `AppStatus`, `ResourceTree`, `Diff`, `OperationUpdate`, `Event`, `LogChunk`, `Heartbeat`.
 - L'agent garde un **cache local** (bbolt) du dernier snapshot de config : si le control plane est indisponible, il continue l'auto-sync et le self-heal, puis remonte l'historique au retour.
@@ -109,9 +109,9 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 
 ### 2.3 Haute disponibilité
 
-- `ward server` : sans état, N réplicas derrière un load balancer. Diffusion inter-réplicas via `LISTEN/NOTIFY` de Postgres.
-- `ward agent` : 2+ réplicas par cluster ; **un seul actif**, élu via un **verrou de Nomad Variable** (Nomad ≥ 1.7). Bascule en moins de 30 s.
-- Mode **tout-en-un** (`ward server --embedded-agent`) pour les petites installations : un processus, un cluster local.
+- `caravan server` : sans état, N réplicas derrière un load balancer. Diffusion inter-réplicas via `LISTEN/NOTIFY` de Postgres.
+- `caravan agent` : 2+ réplicas par cluster ; **un seul actif**, élu via un **verrou de Nomad Variable** (Nomad ≥ 1.7). Bascule en moins de 30 s.
+- Mode **tout-en-un** (`caravan server --embedded-agent`) pour les petites installations : un processus, un cluster local.
 
 ---
 
@@ -122,7 +122,7 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 | Langage backend | **Go 1.24+** | Écosystème HashiCorp, binaire statique, concurrence |
 | Client Nomad | **`github.com/hashicorp/nomad/api`** (module séparé, licence MPL-2.0) | Officiel. ⚠️ Ne **jamais** importer le module principal `hashicorp/nomad` (BUSL-1.1, problématique pour un service cloud concurrent) |
 | Parsing HCL des jobs | Endpoint **`/v1/jobs/parse`** (avec `Variables` et `Canonicalize`) | Pas de code BUSL, parseur identique au cluster |
-| Parsing des fichiers Ward | `hashicorp/hcl/v2` + `gohcl` (MPL-2.0) | Définitions Application/Project en HCL |
+| Parsing des fichiers Caravan | `hashicorp/hcl/v2` + `gohcl` (MPL-2.0) | Définitions Application/Project en HCL |
 | Git | **CLI `git`** pilotée par Go (livrée dans l'image) | Plus robuste que go-git sur gros dépôts, SSH, LFS et protocoles récents |
 | API | **Connect-RPC** (`connectrpc.com`) + Protobuf, outillage **buf** | Une seule définition → gRPC, gRPC-Web et JSON/HTTP ; clients Go et TypeScript générés |
 | Base de données | **PostgreSQL 15+**, driver **pgx v5** | Seule dépendance d'infrastructure |
@@ -146,11 +146,11 @@ Document de référence pour la v1. Il fusionne `SPEC.md` (vision Ward, spécifi
 
 ---
 
-## 4. Modèle de ressources Ward
+## 4. Modèle de ressources Caravan
 
 Toutes les ressources ont : `id` (UUID), `org_id`, `name` (DNS-1123, unique dans son scope), `labels`, `created_at`, `updated_at`, `resource_version` (pour le check-and-set API).
 
-Elles sont déclarables **en HCL dans Git** (app-of-apps : Ward se gère lui-même) ou via API/CLI/UI.
+Elles sont déclarables **en HCL dans Git** (app-of-apps : Caravan se gère lui-même) ou via API/CLI/UI.
 
 ### 4.1 Cluster
 
@@ -272,13 +272,13 @@ Les policies sont évaluées **avant chaque sync** sur le job rendu. Une violati
 
 ### 4.6 Annotations dans les fichiers de jobs
 
-Les annotations Ward passent par un **commentaire d'en-tête** : rien n'est injecté dans le job Nomad.
+Les annotations Caravan passent par un **commentaire d'en-tête** : rien n'est injecté dans le job Nomad.
 
 ```hcl
-# ward:sync-wave = -1
-# ward:hook = PreSync
-# ward:hook-delete-policy = HookSucceeded
-# ward:prune = false
+# caravan:sync-wave = -1
+# caravan:hook = PreSync
+# caravan:hook-delete-policy = HookSucceeded
+# caravan:prune = false
 job "payments-migrate" {
   type = "batch"
   ...
@@ -329,8 +329,8 @@ déclencheur ─► fetch Git (cache par SHA) ─► rendu (/v1/jobs/parse) ─�
 
 ### 5.3 Ownership (propriété des ressources)
 
-- Aucune donnée Ward n'est injectée dans les jobs, donc le job déployé est identique à Git.
-- L'agent tient un **registre de propriété** dans une Nomad Variable `ward/ownership/<app-id>` (namespace `ward`) : liste des `(namespace, job_id)` possédés, plus la version de job attendue.
+- Aucune donnée Caravan n'est injectée dans les jobs, donc le job déployé est identique à Git.
+- L'agent tient un **registre de propriété** dans une Nomad Variable `caravan/ownership/<app-id>` (namespace `caravan`) : liste des `(namespace, job_id)` possédés, plus la version de job attendue.
 - Il est copié dans Postgres pour l'UI.
 - **Conflit** : si une ressource est déjà possédée par une autre application, le sync est refusé avec une erreur explicite.
 - **Adoption** : un job existant non possédé est signalé comme « non géré » ; il est adopté au premier sync si l'utilisateur le confirme (ou si l'option `adopt_existing = true` est active).
@@ -338,7 +338,7 @@ déclencheur ─► fetch Git (cache par SHA) ─► rendu (/v1/jobs/parse) ─�
 ### 5.4 Prune sécurisé
 
 - Ne prune **que** des ressources du registre de propriété.
-- `ward:prune = false` sur un fichier : la ressource n'est jamais prunée.
+- `caravan:prune = false` sur un fichier : la ressource n'est jamais prunée.
 - `prune_protection.max_resources` : au-delà, le prune est bloqué. Ce garde-fou protège notamment d'un `path` vidé par erreur.
 - Si le rendu renvoie **zéro ressource**, le prune est toujours refusé sans confirmation explicite.
 - Les jobs prunés sont arrêtés, pas purgés. La purge est une option (`prune_purge = true`).
@@ -354,7 +354,7 @@ déclencheur ─► fetch Git (cache par SHA) ─► rendu (/v1/jobs/parse) ─�
 | Job stoppé à la main (`Stop=true`) | OutOfSync. Avec self-heal : re-register |
 | Job purgé / GC | `Missing` |
 | Re-rendu des `template` (Consul/Vault/Variables) côté client | Pas de dérive (hors spec) |
-| `nomad job revert` hors Ward | OutOfSync, affiché comme « rollback manuel détecté » |
+| `nomad job revert` hors Caravan | OutOfSync, affiché comme « rollback manuel détecté » |
 | Job multi-région (Enterprise) | Non supporté en v1 : erreur explicite |
 
 ---
@@ -385,14 +385,14 @@ Deux axes indépendants, plus l'état de la dernière opération :
 ## 7. Déploiements et rollback
 
 - **Suivi des deployments Nomad** : rolling, `max_parallel`, canaries, `auto_revert`, `auto_promote`, `progress_deadline`.
-- **Promotion manuelle des canaries** : UI, CLI (`ward app promote`) ou API. Permission dédiée `app:promote`.
+- **Promotion manuelle des canaries** : UI, CLI (`caravan app promote`) ou API. Permission dédiée `app:promote`.
 - **Approbation** : un projet peut exiger qu'un sync en production soit approuvé par un second utilisateur (`require_approval = true`, approbateurs = rôle). Ce sync crée une opération `PendingApproval`.
 - **Rollback**, deux modes :
-  1. **Vers une révision Git précédente** (mode recommandé) : l'auto-sync est suspendu, Ward resynchronise la révision choisie dans l'historique, et l'UI indique « épinglé sur `abc123` ».
+  1. **Vers une révision Git précédente** (mode recommandé) : l'auto-sync est suspendu, Caravan resynchronise la révision choisie dans l'historique, et l'UI indique « épinglé sur `abc123` ».
   2. **Opérationnel** : `Jobs().Revert(version)` côté Nomad. Le plus rapide, mais l'application passe OutOfSync et l'auto-sync est suspendu.
   
   Dans les deux cas, une bannière rappelle que Git n'est plus aligné. La PR de revert automatique arrive en v1.1.
-- **Timeout de déploiement** : au-delà de `progress_deadline` ou du timeout Ward, statut `Degraded` et notification.
+- **Timeout de déploiement** : au-delà de `progress_deadline` ou du timeout Caravan, statut `Degraded` et notification.
 - **Historique** : chaque opération liée à (révision, auteur, versions de job Nomad, IDs de deployment, diff appliqué, durée, résultat).
 
 ---
@@ -425,7 +425,7 @@ Les **rôles personnalisés** sont des listes d'actions (`app:sync`, `app:exec`,
 
 ### 8.4 Deux niveaux de contrôle
 
-Le RBAC de Ward ne remplace pas les ACL Nomad. L'agent utilise un **token Nomad au moindre privilège**. `ward cluster add` génère la policy ACL minimale (namespaces gérés + variables `ward/*`). L'agent peut aussi utiliser la **workload identity** s'il tourne dans le cluster.
+Le RBAC de Caravan ne remplace pas les ACL Nomad. L'agent utilise un **token Nomad au moindre privilège**. `caravan cluster add` génère la policy ACL minimale (namespaces gérés + variables `caravan/*`). L'agent peut aussi utiliser la **workload identity** s'il tourne dans le cluster.
 
 ### 8.5 Protection des données
 
@@ -444,7 +444,7 @@ Toute action qui modifie un état est journalisée (append-only, export JSON, pl
   "id": "…", "org": "acme", "actor": {"type": "user", "id": "…", "name": "john"},
   "action": "application.sync", "target": "backend/payments-api",
   "cluster": "prod-eu", "revision": "abc123", "result": "succeeded",
-  "ip": "…", "user_agent": "ward-cli/1.0.0", "timestamp": "2026-12-02T10:00:00Z"
+  "ip": "…", "user_agent": "caravan-cli/1.0.0", "timestamp": "2026-12-02T10:00:00Z"
 }
 ```
 
@@ -464,45 +464,45 @@ Toute action qui modifie un état est journalisée (append-only, export JSON, pl
 | **— Deployments** | Deployments Nomad, canaries, promotion |
 | **— Allocations** | Tableau, statut, nœud, restarts, événements de tâche |
 | **— Logs** | stdout/stderr en streaming par allocation et tâche |
-| **— Events** | Événements Nomad et Ward |
+| **— Events** | Événements Nomad et Caravan |
 | **— History** | Opérations de sync, rollback vers une révision |
 | **— Settings** | Définition (HCL/JSON), politique de sync, notifications |
 | **Clusters** | État de l'agent, version Nomad, serveurs, nœuds, allocations, namespaces, node pools |
 | **Activity** | Flux global des opérations et événements |
 | **Settings** | Repositories, credentials, utilisateurs, projets, rôles, policies, notifications, tokens |
 
-### 9.2 CLI `ward`
+### 9.2 CLI `caravan`
 
 ```
-ward login <url>                      # device flow OIDC
-ward context list|use
-ward cluster add|list|get|rm          # add → jeton d'enrôlement + policy ACL Nomad
-ward repo add|list|rm
-ward project create|get|list|edit
-ward app create|get|list|edit|delete
-ward app diff|sync|refresh|history|rollback|promote|logs|status
-ward app wait <app> --healthy --synced --timeout 10m   # pour la CI
-ward policy test <policy> -f job.nomad.hcl             # tester une policy localement
-ward admin export|import
-ward server | ward agent              # composants serveur (même binaire)
+caravan login <url>                      # device flow OIDC
+caravan context list|use
+caravan cluster add|list|get|rm          # add → jeton d'enrôlement + policy ACL Nomad
+caravan repo add|list|rm
+caravan project create|get|list|edit
+caravan app create|get|list|edit|delete
+caravan app diff|sync|refresh|history|rollback|promote|logs|status
+caravan app wait <app> --healthy --synced --timeout 10m   # pour la CI
+caravan policy test <policy> -f job.nomad.hcl             # tester une policy localement
+caravan admin export|import
+caravan server | caravan agent              # composants serveur (même binaire)
 ```
 
 ### 9.3 API
 
-- Protobuf **versionné** (`ward.v1`), exposé en gRPC, gRPC-Web et JSON/HTTP via Connect.
+- Protobuf **versionné** (`caravan.v1`), exposé en gRPC, gRPC-Web et JSON/HTTP via Connect.
 - Ressources : `Organizations`, `Projects`, `Clusters`, `Repositories`, `Credentials`, `Applications` (+ `Sync`, `Diff`, `Rollback`, `Promote`, `Watch` en streaming), `Operations`, `Events`, `Policies`, `AuditLogs`, `Tokens`.
 - Check-and-set via `resource_version`. Pagination par curseur.
 - **OpenAPI** générée pour la vue JSON.
 
 ### 9.4 Intégration CI
 
-La CI n'a jamais besoin d'un token Nomad, seulement d'un token Ward limité au projet :
+La CI n'a jamais besoin d'un token Nomad, seulement d'un token Caravan limité au projet :
 
 ```yaml
 deploy:
   script:
-    - ward app sync payments-api --revision $CI_COMMIT_SHA
-    - ward app wait payments-api --healthy --timeout 10m
+    - caravan app sync payments-api --revision $CI_COMMIT_SHA
+    - caravan app wait payments-api --healthy --timeout 10m
 ```
 
 ---
@@ -512,21 +512,21 @@ deploy:
 - **Canaux** : Slack, Microsoft Teams, Discord, email (SMTP), webhook générique (payload JSON signé).
 - **Événements** : `sync.started`, `sync.succeeded`, `sync.failed`, `health.degraded`, `health.recovered`, `drift.detected`, `deployment.canary_pending`, `rollback.triggered`, `cluster.disconnected`, `approval.requested`.
 - **Abonnements** par application, projet ou cluster. Templates Go `text/template` personnalisables.
-- **Statuts de commit** GitHub, GitLab et Gitea : « Ward: payments-api déployé sur prod-eu ✓ ».
+- **Statuts de commit** GitHub, GitLab et Gitea : « Caravan: payments-api déployé sur prod-eu ✓ ».
 - Envoi via la file River : retries, déduplication, pas de perte si un réplica redémarre.
 
 ---
 
-## 11. Observabilité de Ward
+## 11. Observabilité de Caravan
 
-- **Métriques** (`/metrics`) : `ward_app_info{sync,health}`, `ward_reconcile_duration_seconds`, `ward_render_duration_seconds`, `ward_nomad_api_requests_total{endpoint,code}`, `ward_git_fetch_duration_seconds`, `ward_sync_total{result}`, `ward_agent_connected`, `ward_queue_depth`.
+- **Métriques** (`/metrics`) : `caravan_app_info{sync,health}`, `caravan_reconcile_duration_seconds`, `caravan_render_duration_seconds`, `caravan_nomad_api_requests_total{endpoint,code}`, `caravan_git_fetch_duration_seconds`, `caravan_sync_total{result}`, `caravan_agent_connected`, `caravan_queue_depth`.
 - **Traces OpenTelemetry** : webhook → refresh → fetch → render → plan → register → santé.
 - **Logs** slog JSON, corrélés aux traces.
 - `/healthz`, `/readyz` ; dashboards Grafana et règles d'alerte fournis.
 
 ---
 
-## 12. Préparation au cloud (Ward Cloud plus tard)
+## 12. Préparation au cloud (Caravan Cloud plus tard)
 
 Décisions prises dès la v1 pour que le cloud ne demande pas de réécriture :
 
@@ -574,9 +574,9 @@ Principes :
 ## 14. Organisation du code
 
 ```
-ward/
-├── cmd/ward/                 # binaire unique (server, agent, CLI)
-├── proto/ward/v1/            # définitions Protobuf (buf)
+caravan/
+├── cmd/caravan/                 # binaire unique (server, agent, CLI)
+├── proto/caravan/v1/            # définitions Protobuf (buf)
 ├── gen/                      # code généré (Go + TS)
 ├── internal/
 │   ├── server/               # API Connect, authn/authz, webhooks, UI embed
@@ -593,7 +593,7 @@ ward/
 │   ├── jobs/                 # workers River
 │   ├── notify/
 │   ├── crypto/               # chiffrement d'enveloppe
-│   └── config/               # parsing HCL des ressources Ward
+│   └── config/               # parsing HCL des ressources Caravan
 ├── web/                      # React + Vite
 ├── deploy/                   # job Nomad, docker-compose, exemples
 └── test/e2e/                 # Nomad -dev + Postgres testcontainers
@@ -628,7 +628,7 @@ ward/
 8. Image hors registre autorisé → sync bloqué par la policy, message clair.
 9. Control plane arrêté → l'agent continue l'auto-sync ; l'historique est remonté au retour.
 10. Sync de production avec `require_approval` → bloqué tant qu'un second utilisateur n'a pas approuvé.
-11. CI qui fait `ward app sync` + `ward app wait --healthy` sans aucun token Nomad.
+11. CI qui fait `caravan app sync` + `caravan app wait --healthy` sans aucun token Nomad.
 12. Toutes les actions ci-dessus présentes dans le journal d'audit.
 
 ---
@@ -637,7 +637,7 @@ ward/
 
 | Jalon | Contenu | Résultat démontrable |
 |---|---|---|
-| **M1 — Noyau agent** | Adaptateur Nomad, rendu via parse, plan, sync, ownership, CLI locale (`ward agent --config app.hcl`) | Une app synchronisée depuis Git sans control plane |
+| **M1 — Noyau agent** | Adaptateur Nomad, rendu via parse, plan, sync, ownership, CLI locale (`caravan agent --config app.hcl`) | Une app synchronisée depuis Git sans control plane |
 | **M2 — Control plane** | Postgres, API Connect, flux agent, enrôlement, applications et clusters | Agent distant piloté par le serveur |
 | **M3 — Réconciliation complète** | Auto-sync, self-heal, prune sécurisé, waves, hooks, cas Nomad, santé | Critères 1 à 5 et 7 |
 | **M4 — UI** | Overview, applications (tous les onglets), clusters, activity | Démo complète dans le navigateur |
@@ -649,7 +649,7 @@ ward/
 
 ## 18. Questions ouvertes
 
-1. **Nom** : vérifier la disponibilité de « Ward » (org GitHub, domaine, marque).
+1. **Nom** : vérifier la disponibilité de « Caravan » (org GitHub, domaine, marque).
 2. **Licence de Nomad Pack** à vérifier avant son intégration en v1.2.
 3. **Langage des définitions** : HCL seul, ou aussi YAML pour les équipes venant d'Argo CD ? Proposition : HCL seul en v1, à réévaluer selon les retours.
 4. **Modèle économique** : open source complet + cloud, ou open-core (SSO avancé, audit SIEM, approbations réservés à une édition entreprise) ? À décider avant la v1.0, car cela touche l'organisation du code.
@@ -660,7 +660,7 @@ ward/
 
 ### M1 — Noyau agent (implémenté)
 
-L'agent fonctionne de façon autonome, sans control plane : `ward agent --config ward.hcl`.
+L'agent fonctionne de façon autonome, sans control plane : `caravan agent --config caravan.hcl`.
 
 Implémenté : configuration HCL, Git via la CLI `git` (miroirs nus, lecture des fichiers sans checkout), rendu via `/v1/jobs/parse`, diff via `plan`, sync manuel et automatique, dry run, self-heal, prune avec garde-fous (`max_prune`, dossier Git vide), check-and-set, ownership dans des Nomad Variables, sync waves, hooks `PreSync` / `PostSync` / `SyncFail`, `ignore_differences` (avec `PreserveCounts` pour les counts), santé par type de job, promotion des canaries, webhooks Git, UI web, CLI, historique des opérations.
 

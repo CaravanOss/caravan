@@ -3,9 +3,9 @@ package reconcile
 import (
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/diff"
-	"github.com/Ward-Oss/ward/internal/gitsrc"
-	"github.com/Ward-Oss/ward/internal/health"
+	"github.com/CaravanOss/caravan/internal/diff"
+	"github.com/CaravanOss/caravan/internal/gitsrc"
+	"github.com/CaravanOss/caravan/internal/health"
 )
 
 // SyncStatus tells whether Nomad matches Git.
@@ -88,7 +88,7 @@ const (
 	ConditionWarning ConditionType = "Warning"
 )
 
-// Condition is a problem preventing Ward from working normally, explained in
+// Condition is a problem preventing Caravan from working normally, explained in
 // plain words.
 type Condition struct {
 	Type    ConditionType `json:"type"`

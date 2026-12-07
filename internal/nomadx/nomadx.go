@@ -1,6 +1,6 @@
-// Package nomadx is Ward's adapter to the Nomad HTTP API.
+// Package nomadx is Caravan's adapter to the Nomad HTTP API.
 //
-// Every call Ward makes to Nomad goes through the Cluster interface, which
+// Every call Caravan makes to Nomad goes through the Cluster interface, which
 // keeps the reconciliation logic testable with an in-memory fake.
 package nomadx
 
@@ -12,7 +12,7 @@ import (
 
 	"github.com/hashicorp/nomad/api"
 
-	"github.com/Ward-Oss/ward/internal/config"
+	"github.com/CaravanOss/caravan/internal/config"
 )
 
 // ErrNotFound is returned when a job, deployment or variable does not exist.
@@ -39,7 +39,7 @@ type Info struct {
 	Leader  string `json:"leader"`
 }
 
-// Cluster is the subset of the Nomad API used by Ward.
+// Cluster is the subset of the Nomad API used by Caravan.
 type Cluster interface {
 	Info(ctx context.Context) (Info, error)
 	ParseJob(ctx context.Context, hcl, variables string) (*api.Job, error)
@@ -227,7 +227,7 @@ func (c *Client) EnsureNamespace(ctx context.Context, name string) (bool, error)
 	}
 	_, err = c.c.Namespaces().Register(&api.Namespace{
 		Name:        name,
-		Description: "Created by Ward",
+		Description: "Created by Caravan",
 	}, w(ctx, ""))
 	return err == nil, cleanError(err)
 }

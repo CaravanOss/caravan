@@ -71,7 +71,7 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4646/v1/status/leader && break; sleep 1; done
       - name: Test
         env:
-          WARD_E2E_NOMAD_ADDR: http://127.0.0.1:4646
+          CARAVAN_E2E_NOMAD_ADDR: http://127.0.0.1:4646
         run: go test -tags e2e -count=1 -v ./test/e2e/
       - name: Nomad logs
         if: failure()
@@ -88,12 +88,12 @@ jobs:
           context: .
           push: false
           load: true
-          tags: ward:ci
+          tags: caravan:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test
         run: |
-          docker run -d --name ward -p 9090:9090 ward:ci
+          docker run -d --name caravan -p 9090:9090 caravan:ci
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:9090/healthz && break; sleep 1; done
-          docker logs ward 2>&1 | grep -q "Ward created an API token"
+          docker logs caravan 2>&1 | grep -q "Caravan created an API token"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9090/api/v1/status)" = 401

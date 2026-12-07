@@ -3,11 +3,11 @@
 # binary.
 version: 2
 
-project_name: ward
+project_name: caravan
 
 builds:
-  - main: ./cmd/ward
-    binary: ward
+  - main: ./cmd/caravan
+    binary: caravan
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin]
@@ -15,8 +15,8 @@ builds:
     flags: [-trimpath]
     ldflags:
       - -s -w
-      - -X github.com/Ward-Oss/ward/internal/version.Version={{ .Tag }}
-      - -X github.com/Ward-Oss/ward/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/CaravanOss/caravan/internal/version.Version={{ .Tag }}
+      - -X github.com/CaravanOss/caravan/internal/version.Commit={{ .ShortCommit }}
 
 archives:
   - formats: [tar.gz]

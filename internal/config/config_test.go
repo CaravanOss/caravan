@@ -25,7 +25,7 @@ cluster "prod" {
 
 repository "deploy" {
   url      = "https://git.example.com/deploy.git"
-  username = "ward"
+  username = "caravan"
   password = "pw"
 }
 
@@ -86,7 +86,7 @@ application "payments-api" {
 	if len(app.Source.Vars) != 2 {
 		t.Errorf("vars = %v", app.Source.Vars)
 	}
-	if repo, ok := cfg.RepositoryFor(app.Source.Repo); !ok || repo.Username != "ward" {
+	if repo, ok := cfg.RepositoryFor(app.Source.Repo); !ok || repo.Username != "caravan" {
 		t.Errorf("repository credentials not found")
 	}
 }
@@ -174,12 +174,12 @@ notification "ops" {
 }
 notification "audit" {
   type         = "webhook"
-  url          = "https://audit.example.com/ward"
+  url          = "https://audit.example.com/caravan"
   events       = ["sync.failed"]
   applications = ["payments"]
 }
 `
-	cfg, err := Parse("ward.hcl", []byte(src))
+	cfg, err := Parse("caravan.hcl", []byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ notification "audit" {
 }
 
 func TestInvalidNotification(t *testing.T) {
-	_, err := Parse("ward.hcl", []byte(`
+	_, err := Parse("caravan.hcl", []byte(`
 notification "x" {
   type   = "pager"
   url    = "ftp://nope"

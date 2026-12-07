@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { RiServerLine, RiShieldCheckLine } from "@remixicon/react";
-import { PageBody, TopBar } from "@/components/ward/layout";
-import { StatusGlyph } from "@/components/ward/status";
-import { Notice, PageLoading, Panel, Property } from "@/components/ward/ui";
+import { PageBody, TopBar } from "@/components/caravan/layout";
+import { StatusGlyph } from "@/components/caravan/status";
+import { Notice, PageLoading, Panel, Property } from "@/components/caravan/ui";
 import { api } from "@/lib/api";
 import { Link } from "@/lib/router";
 import { ErrorPanel } from "./ErrorPanel";
@@ -33,16 +33,16 @@ function Content({ s }: { s: NonNullable<Awaited<ReturnType<typeof api.status>>>
     <PageBody className="space-y-6">
       <div>
         <h1 className="text-title-2-semibold text-text-primary">Cluster</h1>
-        <p className="mt-1 text-body-regular text-text-secondary">The Nomad cluster managed by this Ward agent.</p>
+        <p className="mt-1 text-body-regular text-text-secondary">The Nomad cluster managed by this Caravan agent.</p>
       </div>
 
       {c.connected ? (
         <div className="flex items-center gap-3 rounded-lg border border-ok/25 bg-ok/8 px-3.5 py-3">
           <StatusGlyph glyph="ok" />
-          <p className="text-body-2-medium text-text-primary">Ward is connected to Nomad.</p>
+          <p className="text-body-2-medium text-text-primary">Caravan is connected to Nomad.</p>
         </div>
       ) : (
-        <Notice tone="error" title={s.setupNeeded ? "Ward is not connected to Nomad yet" : "Ward cannot reach Nomad"}>
+        <Notice tone="error" title={s.setupNeeded ? "Caravan is not connected to Nomad yet" : "Caravan cannot reach Nomad"}>
           {c.error && !s.setupNeeded && <p>{c.error}</p>}
           {s.mode === "ui" ? (
             <p>
@@ -76,7 +76,7 @@ function Content({ s }: { s: NonNullable<Awaited<ReturnType<typeof api.status>>>
             </Property>
           </dl>
         </Panel>
-        <Panel title="Ward agent" icon={RiShieldCheckLine}>
+        <Panel title="Caravan agent" icon={RiShieldCheckLine}>
           <dl>
             <Property label="Version">{s.version}</Property>
             <Property label="Build">

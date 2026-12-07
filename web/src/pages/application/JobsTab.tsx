@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RiAnchorLine, RiArrowUpCircleLine, RiStackLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { toast } from "@/components/base/toast/toast";
-import { HealthBadge, StatusGlyph, SyncBadge, healthStyles } from "@/components/ward/status";
-import { EmptyState } from "@/components/ward/ui";
+import { HealthBadge, StatusGlyph, SyncBadge, healthStyles } from "@/components/caravan/status";
+import { EmptyState } from "@/components/caravan/ui";
 import { api, type Application, type Resource } from "@/lib/api";
 import { Link } from "@/lib/router";
 import { cx } from "@/utils/cx";
@@ -63,7 +63,7 @@ function JobRow({ app, resource: r }: { app: string; resource: Resource }) {
         <span className="flex flex-wrap items-center gap-1.5">
           {r.type && <Tag>{r.type}</Tag>}
           {r.hook && (
-            <Tag className="border-paused/30 text-paused" title="Run by Ward during syncs">
+            <Tag className="border-paused/30 text-paused" title="Run by Caravan during syncs">
               <RiAnchorLine className="size-3" aria-hidden /> {r.hook} hook
             </Tag>
           )}

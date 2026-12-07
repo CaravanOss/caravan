@@ -12,10 +12,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Counter } from "@/components/base/badges/counter";
 import { Kbd } from "@/components/base/kbd/kbd";
-import { GetStarted } from "@/components/ward/get-started";
-import { PageBody, TopBar } from "@/components/ward/layout";
-import { appState, appStates, StatusGlyph, type AppState } from "@/components/ward/status";
-import { EmptyState, PageLoading, Time } from "@/components/ward/ui";
+import { GetStarted } from "@/components/caravan/get-started";
+import { PageBody, TopBar } from "@/components/caravan/layout";
+import { appState, appStates, StatusGlyph, type AppState } from "@/components/caravan/status";
+import { EmptyState, PageLoading, Time } from "@/components/caravan/ui";
 import { api, type Application } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { useHotkeys } from "@/lib/hotkeys";

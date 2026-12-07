@@ -2,8 +2,8 @@ import { RiArrowDownSLine, RiArrowRightSLine, RiExternalLinkLine, RiFileTextLine
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/base/buttons/button";
-import { StatusGlyph } from "@/components/ward/status";
-import { EmptyState, Eyebrow, Notice, Time } from "@/components/ward/ui";
+import { StatusGlyph } from "@/components/caravan/status";
+import { EmptyState, Eyebrow, Notice, Time } from "@/components/caravan/ui";
 import { api, type AllocationInfo, type AllocationStats, type Resource, type TaskInfo } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { cx } from "@/utils/cx";

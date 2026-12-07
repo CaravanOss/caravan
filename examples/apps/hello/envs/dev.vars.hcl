@@ -1,2 +1,2 @@
 count   = 3
-message = "Hello from Ward, deployed from Git!"
+message = "Hello from Caravan, deployed from Git!"

@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Ward-Oss/ward/internal/config"
-	"github.com/Ward-Oss/ward/internal/gitsrc"
-	"github.com/Ward-Oss/ward/internal/reconcile"
+	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/gitsrc"
+	"github.com/CaravanOss/caravan/internal/reconcile"
 )
 
 type request struct {
@@ -82,7 +82,7 @@ func TestChatNotifications(t *testing.T) {
 	srv := httptest.NewServer(rec)
 	defer srv.Close()
 	cfg := &config.Config{
-		Agent: config.Agent{ExternalURL: "https://ward.example.com"},
+		Agent: config.Agent{ExternalURL: "https://caravan.example.com"},
 		Notifications: []config.Notification{
 			{Name: "slack", Type: "slack", URL: srv.URL + "/slack", Events: config.DefaultEvents},
 			{Name: "discord", Type: "discord", URL: srv.URL + "/discord", Events: config.DefaultEvents},
@@ -112,7 +112,7 @@ func TestChatNotifications(t *testing.T) {
 			text = t
 		}
 	}
-	if !strings.Contains(text, "Commit 0123456: Bump image") || !strings.Contains(text, "<https://ward.example.com/applications/web|Open in Ward>") {
+	if !strings.Contains(text, "Commit 0123456: Bump image") || !strings.Contains(text, "<https://caravan.example.com/applications/web|Open in Caravan>") {
 		t.Errorf("slack text = %q", text)
 	}
 	discord := byPath["/discord"]
@@ -128,7 +128,7 @@ func TestChatNotifications(t *testing.T) {
 	}
 	mac := hmac.New(sha256.New, []byte("s3cret"))
 	mac.Write(hook[0].raw)
-	if got := hook[0].headers.Get("X-Ward-Signature"); got != "sha256="+hex.EncodeToString(mac.Sum(nil)) {
+	if got := hook[0].headers.Get("X-Caravan-Signature"); got != "sha256="+hex.EncodeToString(mac.Sum(nil)) {
 		t.Errorf("signature = %q", got)
 	}
 }
@@ -156,7 +156,7 @@ func TestCommitStatuses(t *testing.T) {
 	for _, r := range reqs {
 		switch {
 		case strings.HasPrefix(r.path, "/gh/"):
-			if r.path != "/gh/repos/acme/deploy/statuses/"+commit.SHA || r.body["state"] != "pending" || r.body["context"] != "ward/web" ||
+			if r.path != "/gh/repos/acme/deploy/statuses/"+commit.SHA || r.body["state"] != "pending" || r.body["context"] != "caravan/web" ||
 				r.headers.Get("Authorization") != "Bearer gh" {
 				t.Errorf("github request = %s %v %v", r.path, r.body, r.headers)
 			}

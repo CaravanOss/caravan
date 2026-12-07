@@ -1,6 +1,6 @@
-# Ward — GitOps continuous delivery pour HashiCorp Nomad
+# Caravan — GitOps continuous delivery pour HashiCorp Nomad
 
-> **Ward** veille en permanence sur vos clusters Nomad : il compare ce qui tourne réellement avec ce qui est déclaré dans Git, montre les écarts, et les corrige (automatiquement ou sur validation).
+> **Caravan** veille en permanence sur vos clusters Nomad : il compare ce qui tourne réellement avec ce qui est déclaré dans Git, montre les écarts, et les corrige (automatiquement ou sur validation).
 
 ---
 
@@ -14,19 +14,19 @@
 | Terraform (provider Nomad) est souvent utilisé en contournement | Lent, state externe, mauvaise UX pour des déploiements applicatifs fréquents, pas de vision santé/rollouts |
 | Projets communautaires (nomad-ops, quelques operators GitOps) | Périmètre réduit : pas de multi-cluster sérieux, pas de RBAC, pas d'UI complète, peu de gestion des spécificités Nomad |
 
-**Objectif de Ward :** offrir à Nomad l'équivalent complet d'Argo CD — modèle *pull*, Git comme source de vérité, réconciliation continue, UI/CLI/API, multi-cluster, RBAC, SSO — en respectant les concepts natifs de Nomad (jobs, versions, deployments, canaries, namespaces, variables, workload identity).
+**Objectif de Caravan :** offrir à Nomad l'équivalent complet d'Argo CD — modèle *pull*, Git comme source de vérité, réconciliation continue, UI/CLI/API, multi-cluster, RBAC, SSO — en respectant les concepts natifs de Nomad (jobs, versions, deployments, canaries, namespaces, variables, workload identity).
 
 ---
 
 ## 2. Principes de conception
 
 1. **Git est la source de vérité.** Toute modification de l'état désiré passe par un commit.
-2. **Pull, pas push.** Ward tourne près des clusters et tire Git ; la CI n'a plus besoin de token Nomad.
+2. **Pull, pas push.** Caravan tourne près des clusters et tire Git ; la CI n'a plus besoin de token Nomad.
 3. **Nomad-natif.** S'appuyer sur ce que Nomad sait déjà faire : `plan` (diff serveur), versions de job, `revert`, deployments, canaries, `auto_revert`, event stream. Ne pas réinventer.
-4. **Observabilité avant automatisation.** Ward doit d'abord être excellent pour *montrer* (diff, santé, historique), puis pour *agir*.
+4. **Observabilité avant automatisation.** Caravan doit d'abord être excellent pour *montrer* (diff, santé, historique), puis pour *agir*.
 5. **Sûr par défaut.** Pas de prune ni de self-heal automatique sans opt-in explicite ; check-and-set sur chaque écriture.
 6. **Se déploie sur Nomad lui-même.** Un job Nomad, aucune dépendance obligatoire à Kubernetes, Consul ou Vault.
-7. **Déclaratif de bout en bout.** La configuration de Ward (applications, projets, clusters) peut elle-même être gérée en GitOps (pattern *app-of-apps*).
+7. **Déclaratif de bout en bout.** La configuration de Caravan (applications, projets, clusters) peut elle-même être gérée en GitOps (pattern *app-of-apps*).
 
 ---
 
@@ -117,12 +117,12 @@ fetch Git ─► render ─► compare (plan) ─► statut ─► [sync si auto
 - **Déclencheurs** : webhook Git (push), polling (défaut 3 min, configurable), événement Nomad (event stream `Job`, `Deployment`, `Allocation`), action manuelle.
 - **Comparaison** : utiliser l'endpoint **`/v1/job/:id/plan` avec `diff=true`** plutôt qu'un diff naïf. Nomad normalise et remplit les valeurs par défaut ; le plan serveur donne un diff fiable et indique le *type* de changement (`None`, `Edited`, `Added`, `Deleted`) et les annotations (`forces create/destroy`, `in-place update`, `canary`).
 - **Statut de sync** : `Synced`, `OutOfSync`, `Unknown`, avec la liste des ressources concernées.
-- **Self-heal** : si quelqu'un fait `nomad job run` / `nomad job stop` à la main, Ward détecte la dérive et la corrige (si activé), sinon il l'affiche.
+- **Self-heal** : si quelqu'un fait `nomad job run` / `nomad job stop` à la main, Caravan détecte la dérive et la corrige (si activé), sinon il l'affiche.
 - **Écritures sûres** : enregistrement avec **check-and-set** (`EnforceIndex` + `JobModifyIndex`) pour ne jamais écraser une modification concurrente sans le savoir.
 - **Prune** : ressource supprimée de Git → `stop` (défaut) ou `stop + purge` (option). Jamais de prune d'une ressource non possédée par l'Application.
-- **Ownership / tracking** : Ward doit savoir quelles ressources il possède.
+- **Ownership / tracking** : Caravan doit savoir quelles ressources il possède.
   - ⚠️ **Ne pas** écrire le SHA de commit dans `job.meta` : le meta de job est propagé aux tâches, donc le changer à chaque commit provoquerait des remplacements d'allocations inutiles.
-  - Stocker un marqueur **stable** (`meta { "ward.io/app" = "payments-api" }`) et garder la correspondance révision ↔ version de job dans la base de Ward (ou dans une Nomad Variable `ward/apps/<app>`).
+  - Stocker un marqueur **stable** (`meta { "caravan.io/app" = "payments-api" }`) et garder la correspondance révision ↔ version de job dans la base de Caravan (ou dans une Nomad Variable `caravan/apps/<app>`).
 - **Gestion des cas spécifiques Nomad** :
   - Changement de `type` de job (service → batch) : nécessite stop puis register → demander confirmation ou option `Replace=true`.
   - Jobs **periodic** et **parameterized** : les jobs enfants dispatchés ne sont pas de la dérive ; les ignorer.
@@ -130,7 +130,7 @@ fetch Git ─► render ─► compare (plan) ─► statut ─► [sync si auto
   - **Count** géré par le Nomad Autoscaler ou `nomad job scale` : ignorable via `ignore_differences`.
   - Jobs **stoppés** ou **GC** : distinguer « absent » de « stoppé ».
   - Templates Consul/Vault/Nomad dans les tâches : leur re-rendu côté client n'est pas de la dérive.
-- **Ordonnancement (sync waves)** : annotation `ward.io/sync-wave = "-1"` sur une ressource ; Ward applique vague par vague en attendant la santé de la précédente (ex. namespace → variables → base de données → API).
+- **Ordonnancement (sync waves)** : annotation `caravan.io/sync-wave = "-1"` sur une ressource ; Caravan applique vague par vague en attendant la santé de la précédente (ex. namespace → variables → base de données → API).
 - **Hooks** : jobs batch `PreSync`, `Sync`, `PostSync`, `SyncFail` (migrations DB, smoke tests, notifications). Politique de suppression du hook (`BeforeHookCreation`, `HookSucceeded`).
 - **Retry avec backoff**, et verrous pour qu'une seule opération de sync tourne par Application.
 - **Sync sélectif** : appliquer une seule ressource ; **dry-run** ; **sync forcé**.
@@ -155,20 +155,20 @@ Statuts : `Healthy`, `Progressing`, `Degraded`, `Suspended`, `Missing`, `Unknown
 ### 4.4 Rollouts et rollback
 
 - **Suivi natif** des deployments Nomad : rolling, `max_parallel`, `canary`, `auto_revert`, `auto_promote`.
-- **Promotion de canaries** : bouton UI / CLI `ward app promote`, ou automatique après **analyse** (requêtes Prometheus/Datadog, taux d'erreurs, latence) — phase 3 (« Ward Rollouts »).
+- **Promotion de canaries** : bouton UI / CLI `caravan app promote`, ou automatique après **analyse** (requêtes Prometheus/Datadog, taux d'erreurs, latence) — phase 3 (« Caravan Rollouts »).
 - **Rollback** deux modes :
-  1. **Rapide** : `nomad job revert` vers une version précédente (Ward passe alors en `OutOfSync` volontairement et l'auto-sync est suspendu jusqu'à décision).
-  2. **GitOps** : Ward ouvre un commit / une PR de revert dans le repo.
+  1. **Rapide** : `nomad job revert` vers une version précédente (Caravan passe alors en `OutOfSync` volontairement et l'auto-sync est suspendu jusqu'à décision).
+  2. **GitOps** : Caravan ouvre un commit / une PR de revert dans le repo.
 - **Historique** : chaque sync liée à (révision Git, auteur, version de job Nomad, deployment ID, résultat).
 
 ### 4.5 Multi-cluster, multi-région, multi-tenant
 
 - Enregistrement de N clusters Nomad (et de leurs régions fédérées).
-- Authentification de Ward vers Nomad :
+- Authentification de Caravan vers Nomad :
   - **Token ACL par cluster** (et idéalement par Project, pour du moindre privilège) ;
-  - **Workload Identity** (JWT) quand Ward tourne lui-même dans Nomad ;
+  - **Workload Identity** (JWT) quand Caravan tourne lui-même dans Nomad ;
   - **mTLS** pour les clusters avec TLS.
-- Génération des politiques ACL minimales nécessaires (`ward cluster add` affiche la policy à créer).
+- Génération des politiques ACL minimales nécessaires (`caravan cluster add` affiche la policy à créer).
 - Les Projects limitent quelles Applications peuvent cibler quels clusters/namespaces.
 
 ### 4.6 ApplicationSets (génération à l'échelle)
@@ -196,10 +196,10 @@ Par ordre de priorité :
 
 ### 4.8 Secrets
 
-- Ward **ne stocke pas** de secrets applicatifs.
+- Caravan **ne stocke pas** de secrets applicatifs.
 - Recommandé : Nomad Variables ou Vault référencés depuis les `template` des jobs.
 - Supporté au rendu : SOPS ; injection de valeurs depuis Vault/Nomad Variables dans les variables HCL (plugin).
-- Les credentials de Ward (repos, clusters) sont chiffrés au repos (clé maître / KMS / Vault transit).
+- Les credentials de Caravan (repos, clusters) sont chiffrés au repos (clé maître / KMS / Vault transit).
 - Masquage systématique dans l'UI, les logs et les diffs.
 
 ### 4.9 Interfaces
@@ -213,20 +213,20 @@ Par ordre de priorité :
 - Exec dans une tâche (désactivé par défaut, soumis au RBAC, audité).
 - Actions : sync, refresh, hard refresh (re-rendu sans cache), promote, pause/reprise d'auto-sync, restart d'allocations, scale (si non géré par Git).
 
-**CLI `ward`**
+**CLI `caravan`**
 ```
-ward login
-ward cluster add|list|rm
-ward repo add|list
-ward project create|get
-ward app create|get|list|diff|sync|history|rollback|promote|logs|delete
-ward appset create|get|list
-ward admin export|import|settings
+caravan login
+caravan cluster add|list|rm
+caravan repo add|list
+caravan project create|get
+caravan app create|get|list|diff|sync|history|rollback|promote|logs|delete
+caravan appset create|get|list
+caravan admin export|import|settings
 ```
 
 **API**
 - gRPC + REST (gateway) documentée OpenAPI, tokens d'API par projet/rôle.
-- Provider **Terraform** pour Ward lui-même (optionnel, phase ultérieure).
+- Provider **Terraform** pour Caravan lui-même (optionnel, phase ultérieure).
 
 ### 4.10 Sécurité et RBAC
 
@@ -245,12 +245,12 @@ ward admin export|import|settings
 - **Statuts de commit** Git (GitHub checks, GitLab commit status) : « déployé sur prod-eu ✓ ».
 - Entrée : webhooks GitHub/GitLab/Gitea/Bitbucket (signature vérifiée).
 
-### 4.12 Mise à jour d'images (« Ward Image Updater »)
+### 4.12 Mise à jour d'images (« Caravan Image Updater »)
 
 - Surveille des registres (Docker Hub, GHCR, ECR, Harbor…) selon une stratégie (semver, latest, digest, regex).
 - Écrit le nouveau tag **dans Git** (commit direct ou PR) — jamais directement dans Nomad.
 
-### 4.13 Observabilité de Ward
+### 4.13 Observabilité de Caravan
 
 - Métriques Prometheus : nombre d'apps par statut, durée de réconciliation, durée de rendu, erreurs Git/Nomad, file d'attente, syncs par résultat.
 - Logs structurés JSON, niveaux configurables.
@@ -267,7 +267,7 @@ ward admin export|import|settings
             │  webhooks                                       │ clone/fetch
             ▼                                                 ▼
 ┌─────────────────────┐   gRPC   ┌─────────────────────┐   ┌─────────────────────┐
-│  ward-server        │◄────────►│  ward-controller    │──►│  ward-repo-server   │
+│  caravan-server        │◄────────►│  caravan-controller    │──►│  caravan-repo-server   │
 │  API REST/gRPC, UI, │          │  boucles de         │   │  clone, cache,      │
 │  SSO, RBAC, audit   │          │  réconciliation,    │   │  rendu HCL/Pack/    │
 └─────────┬───────────┘          │  sync, health       │   │  SOPS (sandboxé)    │
@@ -279,19 +279,19 @@ ward admin export|import|settings
    │ SQLite/Bolt │            │ Nomad    │ │ Nomad    │ │ Nomad    │
    │ ou Postgres │            │ staging  │ │ prod-eu  │ │ prod-us  │
    └─────────────┘            └──────────┘ └──────────┘ └──────────┘
-          + ward-notifier, ward-image-updater (optionnels)
+          + caravan-notifier, caravan-image-updater (optionnels)
 ```
 
 - **Langage** : Go (client API Nomad officiel, librairies HCL2 de HashiCorp, écosystème Git `go-git`).
-- **Composants** séparables mais livrés dans **un seul binaire** (`ward server`, `ward controller`, `ward repo-server`) ; mode « tout-en-un » pour les petits déploiements.
+- **Composants** séparables mais livrés dans **un seul binaire** (`caravan server`, `caravan controller`, `caravan repo-server`) ; mode « tout-en-un » pour les petits déploiements.
 - **Stockage** :
   - Mode simple : SQLite / BoltDB embarqué.
   - Mode HA : PostgreSQL.
   - Les définitions (Applications, Projects) peuvent aussi vivre uniquement dans Git (mode *déclaratif pur*).
 - **Haute disponibilité** : plusieurs réplicas ; élection de leader du controller via **verrous de Nomad Variables** (pas besoin de Consul) ; sharding des Applications par cluster pour la montée en charge.
 - **Cache** : manifestes rendus indexés par (repo, SHA, chemin, paramètres) ; état live alimenté par l'event stream Nomad pour éviter le polling agressif.
-- **UI** : React/TypeScript servie par `ward-server`, mises à jour temps réel via Server-Sent Events / WebSocket.
-- **Déploiement** : job Nomad officiel (`ward.nomad.hcl`), Nomad Pack, image Docker, binaire, package Debian/RPM.
+- **UI** : React/TypeScript servie par `caravan-server`, mises à jour temps réel via Server-Sent Events / WebSocket.
+- **Déploiement** : job Nomad officiel (`caravan.nomad.hcl`), Nomad Pack, image Docker, binaire, package Debian/RPM.
 
 ### Cibles de performance (v1)
 - 1 000 Applications / 20 clusters sur un seul controller.
@@ -304,7 +304,7 @@ ward admin export|import|settings
 
 ```
 deploy/
-├── ward/                      # Ward se gère lui-même (app-of-apps)
+├── caravan/                      # Caravan se gère lui-même (app-of-apps)
 │   ├── projects.hcl
 │   ├── clusters.hcl
 │   └── applications/
@@ -332,8 +332,8 @@ deploy/
 - Source Git + HCL brut + var files.
 - Diff via `plan`, statut Synced/OutOfSync, sync manuelle et automatique, prune basique.
 - Santé des jobs `service` et `batch`.
-- CLI minimale (`ward app list|diff|sync`).
-- Ward déployé comme job Nomad.
+- CLI minimale (`caravan app list|diff|sync`).
+- Caravan déployé comme job Nomad.
 
 ### Phase 1 — Produit utilisable (v0.x)
 - Multi-applications, Projects, multi-clusters.
@@ -356,10 +356,10 @@ deploy/
 - Documentation complète, chart de référence (job Nomad + Pack).
 
 ### Phase 3 — Au-delà
-- **Ward Rollouts** : canary/blue-green pilotés par analyse de métriques, promotion/rollback automatiques.
-- **Ward Image Updater**.
+- **Caravan Rollouts** : canary/blue-green pilotés par analyse de métriques, promotion/rollback automatiques.
+- **Caravan Image Updater**.
 - Plugins de rendu et de santé (SDK).
-- Provider Terraform pour Ward, intégration Backstage.
+- Provider Terraform pour Caravan, intégration Backstage.
 - Vue « fleet » multi-régions, déploiements progressifs inter-clusters.
 - Fonctionnalités entreprise éventuelles (Sentinel, quotas, SSO avancé, support).
 
@@ -367,10 +367,10 @@ deploy/
 
 ## 8. Critères d'acceptation du MVP
 
-1. Pousser un commit qui change `image` dans `job.nomad.hcl` → Ward détecte (webhook ou polling), affiche le diff, déploie, et passe `Healthy` quand le deployment Nomad est `successful`.
-2. Faire `nomad job stop` à la main → Ward signale `OutOfSync` (et relance si self-heal).
+1. Pousser un commit qui change `image` dans `job.nomad.hcl` → Caravan détecte (webhook ou polling), affiche le diff, déploie, et passe `Healthy` quand le deployment Nomad est `successful`.
+2. Faire `nomad job stop` à la main → Caravan signale `OutOfSync` (et relance si self-heal).
 3. Supprimer le fichier du job dans Git → avec `prune = true`, le job est stoppé ; sans, il est marqué « orphelin ».
-4. Un deployment qui échoue (`auto_revert`) → Ward passe `Degraded` et notifie.
+4. Un deployment qui échoue (`auto_revert`) → Caravan passe `Degraded` et notifie.
 5. Le Nomad Autoscaler change le `count` → aucune dérive signalée si `ignore_differences` est configuré.
 6. Aucun token Nomad n'est nécessaire dans la CI.
 
@@ -382,5 +382,5 @@ deploy/
 - **Coût des `plan`** : un plan crée une évaluation côté serveur ; limiter la fréquence, s'appuyer sur le hash de rendu + l'event stream pour ne planifier que si nécessaire.
 - **Jobs multi-régions** (Enterprise) : définir la sémantique de santé et de rollback.
 - **Ressources partagées** entre Applications : détecter les conflits d'ownership et refuser.
-- **Nom** : vérifier la disponibilité du nom « Ward » (GitHub org, domaine, marque) avant publication.
+- **Nom** : vérifier la disponibilité du nom « Caravan » (GitHub org, domaine, marque) avant publication.
 - **Licence** : open source (Apache 2.0 / MPL 2.0) recommandé pour l'adoption, éventuel modèle open-core.

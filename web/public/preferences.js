@@ -2,7 +2,7 @@
 // theme. Kept in sync with src/lib/preferences.ts.
 (function () {
   try {
-    var p = JSON.parse(localStorage.getItem("ward.preferences") || "{}");
+    var p = JSON.parse(localStorage.getItem("caravan.preferences") || "{}");
     var t = p.theme || "system";
     var dark = t === "dark" || t === "midnight" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
     var r = document.documentElement;
