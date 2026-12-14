@@ -27,6 +27,25 @@ type Agent struct {
 	CertificateExpiresAt pgtype.Timestamptz
 	EnrolledAt           pgtype.Timestamptz
 	LastSeenAt           pgtype.Timestamptz
+	DisconnectedAt       pgtype.Timestamptz
+}
+
+type ApplicationStatus struct {
+	OrgID            pgtype.UUID
+	ClusterID        pgtype.UUID
+	Name             string
+	Project          string
+	Namespace        string
+	SyncStatus       string
+	HealthStatus     string
+	HealthMessage    string
+	TargetRevision   string
+	DeployedRevision string
+	RevisionMessage  string
+	AutoSync         bool
+	OperationPhase   string
+	OperationMessage string
+	ReportedAt       pgtype.Timestamptz
 }
 
 type CertificateAuthority struct {

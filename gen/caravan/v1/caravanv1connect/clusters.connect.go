@@ -48,6 +48,15 @@ const (
 	// ClusterServiceCreateEnrollmentTokenProcedure is the fully-qualified name of the ClusterService's
 	// CreateEnrollmentToken RPC.
 	ClusterServiceCreateEnrollmentTokenProcedure = "/caravan.v1.ClusterService/CreateEnrollmentToken"
+	// ClusterServiceListApplicationsProcedure is the fully-qualified name of the ClusterService's
+	// ListApplications RPC.
+	ClusterServiceListApplicationsProcedure = "/caravan.v1.ClusterService/ListApplications"
+	// ClusterServiceRefreshApplicationProcedure is the fully-qualified name of the ClusterService's
+	// RefreshApplication RPC.
+	ClusterServiceRefreshApplicationProcedure = "/caravan.v1.ClusterService/RefreshApplication"
+	// ClusterServiceSyncApplicationProcedure is the fully-qualified name of the ClusterService's
+	// SyncApplication RPC.
+	ClusterServiceSyncApplicationProcedure = "/caravan.v1.ClusterService/SyncApplication"
 )
 
 // ClusterServiceClient is a client for the caravan.v1.ClusterService service.
@@ -59,6 +68,14 @@ type ClusterServiceClient interface {
 	// CreateEnrollmentToken returns a single-use token for "caravan agent
 	// join". Only a hash of it is kept: it cannot be shown again.
 	CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.CreateEnrollmentTokenResponse], error)
+	// ListApplications returns the applications of a cluster, as its agent
+	// last reported them.
+	ListApplications(context.Context, *connect.Request[v1.ListApplicationsRequest]) (*connect.Response[v1.ListApplicationsResponse], error)
+	// RefreshApplication and SyncApplication ask the cluster's agent to
+	// compare an application with Git, or to sync it. They fail when no agent
+	// of the cluster is connected.
+	RefreshApplication(context.Context, *connect.Request[v1.RefreshApplicationRequest]) (*connect.Response[v1.RefreshApplicationResponse], error)
+	SyncApplication(context.Context, *connect.Request[v1.SyncApplicationRequest]) (*connect.Response[v1.SyncApplicationResponse], error)
 }
 
 // NewClusterServiceClient constructs a client for the caravan.v1.ClusterService service. By
@@ -102,6 +119,24 @@ func NewClusterServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(clusterServiceMethods.ByName("CreateEnrollmentToken")),
 			connect.WithClientOptions(opts...),
 		),
+		listApplications: connect.NewClient[v1.ListApplicationsRequest, v1.ListApplicationsResponse](
+			httpClient,
+			baseURL+ClusterServiceListApplicationsProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("ListApplications")),
+			connect.WithClientOptions(opts...),
+		),
+		refreshApplication: connect.NewClient[v1.RefreshApplicationRequest, v1.RefreshApplicationResponse](
+			httpClient,
+			baseURL+ClusterServiceRefreshApplicationProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("RefreshApplication")),
+			connect.WithClientOptions(opts...),
+		),
+		syncApplication: connect.NewClient[v1.SyncApplicationRequest, v1.SyncApplicationResponse](
+			httpClient,
+			baseURL+ClusterServiceSyncApplicationProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("SyncApplication")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -112,6 +147,9 @@ type clusterServiceClient struct {
 	createCluster         *connect.Client[v1.CreateClusterRequest, v1.CreateClusterResponse]
 	deleteCluster         *connect.Client[v1.DeleteClusterRequest, v1.DeleteClusterResponse]
 	createEnrollmentToken *connect.Client[v1.CreateEnrollmentTokenRequest, v1.CreateEnrollmentTokenResponse]
+	listApplications      *connect.Client[v1.ListApplicationsRequest, v1.ListApplicationsResponse]
+	refreshApplication    *connect.Client[v1.RefreshApplicationRequest, v1.RefreshApplicationResponse]
+	syncApplication       *connect.Client[v1.SyncApplicationRequest, v1.SyncApplicationResponse]
 }
 
 // ListClusters calls caravan.v1.ClusterService.ListClusters.
@@ -139,6 +177,21 @@ func (c *clusterServiceClient) CreateEnrollmentToken(ctx context.Context, req *c
 	return c.createEnrollmentToken.CallUnary(ctx, req)
 }
 
+// ListApplications calls caravan.v1.ClusterService.ListApplications.
+func (c *clusterServiceClient) ListApplications(ctx context.Context, req *connect.Request[v1.ListApplicationsRequest]) (*connect.Response[v1.ListApplicationsResponse], error) {
+	return c.listApplications.CallUnary(ctx, req)
+}
+
+// RefreshApplication calls caravan.v1.ClusterService.RefreshApplication.
+func (c *clusterServiceClient) RefreshApplication(ctx context.Context, req *connect.Request[v1.RefreshApplicationRequest]) (*connect.Response[v1.RefreshApplicationResponse], error) {
+	return c.refreshApplication.CallUnary(ctx, req)
+}
+
+// SyncApplication calls caravan.v1.ClusterService.SyncApplication.
+func (c *clusterServiceClient) SyncApplication(ctx context.Context, req *connect.Request[v1.SyncApplicationRequest]) (*connect.Response[v1.SyncApplicationResponse], error) {
+	return c.syncApplication.CallUnary(ctx, req)
+}
+
 // ClusterServiceHandler is an implementation of the caravan.v1.ClusterService service.
 type ClusterServiceHandler interface {
 	ListClusters(context.Context, *connect.Request[v1.ListClustersRequest]) (*connect.Response[v1.ListClustersResponse], error)
@@ -148,6 +201,14 @@ type ClusterServiceHandler interface {
 	// CreateEnrollmentToken returns a single-use token for "caravan agent
 	// join". Only a hash of it is kept: it cannot be shown again.
 	CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.CreateEnrollmentTokenResponse], error)
+	// ListApplications returns the applications of a cluster, as its agent
+	// last reported them.
+	ListApplications(context.Context, *connect.Request[v1.ListApplicationsRequest]) (*connect.Response[v1.ListApplicationsResponse], error)
+	// RefreshApplication and SyncApplication ask the cluster's agent to
+	// compare an application with Git, or to sync it. They fail when no agent
+	// of the cluster is connected.
+	RefreshApplication(context.Context, *connect.Request[v1.RefreshApplicationRequest]) (*connect.Response[v1.RefreshApplicationResponse], error)
+	SyncApplication(context.Context, *connect.Request[v1.SyncApplicationRequest]) (*connect.Response[v1.SyncApplicationResponse], error)
 }
 
 // NewClusterServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -187,6 +248,24 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 		connect.WithSchema(clusterServiceMethods.ByName("CreateEnrollmentToken")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clusterServiceListApplicationsHandler := connect.NewUnaryHandler(
+		ClusterServiceListApplicationsProcedure,
+		svc.ListApplications,
+		connect.WithSchema(clusterServiceMethods.ByName("ListApplications")),
+		connect.WithHandlerOptions(opts...),
+	)
+	clusterServiceRefreshApplicationHandler := connect.NewUnaryHandler(
+		ClusterServiceRefreshApplicationProcedure,
+		svc.RefreshApplication,
+		connect.WithSchema(clusterServiceMethods.ByName("RefreshApplication")),
+		connect.WithHandlerOptions(opts...),
+	)
+	clusterServiceSyncApplicationHandler := connect.NewUnaryHandler(
+		ClusterServiceSyncApplicationProcedure,
+		svc.SyncApplication,
+		connect.WithSchema(clusterServiceMethods.ByName("SyncApplication")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/caravan.v1.ClusterService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ClusterServiceListClustersProcedure:
@@ -199,6 +278,12 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 			clusterServiceDeleteClusterHandler.ServeHTTP(w, r)
 		case ClusterServiceCreateEnrollmentTokenProcedure:
 			clusterServiceCreateEnrollmentTokenHandler.ServeHTTP(w, r)
+		case ClusterServiceListApplicationsProcedure:
+			clusterServiceListApplicationsHandler.ServeHTTP(w, r)
+		case ClusterServiceRefreshApplicationProcedure:
+			clusterServiceRefreshApplicationHandler.ServeHTTP(w, r)
+		case ClusterServiceSyncApplicationProcedure:
+			clusterServiceSyncApplicationHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -226,4 +311,16 @@ func (UnimplementedClusterServiceHandler) DeleteCluster(context.Context, *connec
 
 func (UnimplementedClusterServiceHandler) CreateEnrollmentToken(context.Context, *connect.Request[v1.CreateEnrollmentTokenRequest]) (*connect.Response[v1.CreateEnrollmentTokenResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("caravan.v1.ClusterService.CreateEnrollmentToken is not implemented"))
+}
+
+func (UnimplementedClusterServiceHandler) ListApplications(context.Context, *connect.Request[v1.ListApplicationsRequest]) (*connect.Response[v1.ListApplicationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("caravan.v1.ClusterService.ListApplications is not implemented"))
+}
+
+func (UnimplementedClusterServiceHandler) RefreshApplication(context.Context, *connect.Request[v1.RefreshApplicationRequest]) (*connect.Response[v1.RefreshApplicationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("caravan.v1.ClusterService.RefreshApplication is not implemented"))
+}
+
+func (UnimplementedClusterServiceHandler) SyncApplication(context.Context, *connect.Request[v1.SyncApplicationRequest]) (*connect.Response[v1.SyncApplicationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("caravan.v1.ClusterService.SyncApplication is not implemented"))
 }

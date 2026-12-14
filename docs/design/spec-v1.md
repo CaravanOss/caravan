@@ -680,7 +680,7 @@ Implémenté : configuration HCL, Git via la CLI `git` (miroirs nus, lecture des
 Découpé en trois étapes, une pull request chacune :
 
 1. **Fait** : `caravan server` sur PostgreSQL (migrations goose embarquées, requêtes sqlc, pgx), organisation `default`, CA interne par organisation (clé privée chiffrée par `CARAVAN_SECRET_KEY`), API Connect `ClusterService` (clusters, jetons d'enrôlement) protégée par un token administrateur, passerelle d'agents en TLS 1.3 avec `AgentService.Enroll`, `caravan agent join`. Le jeton d'enrôlement contient l'adresse de la passerelle et l'empreinte de la CA : l'agent vérifie la CA avant d'envoyer le secret (comme `kubeadm join --discovery-token-ca-cert-hash`, en un seul jeton).
-2. Flux bidirectionnel agent ↔ passerelle (heartbeat, `last_seen_at`, renouvellement du certificat, `AppStatus`, commandes `Refresh`/`Sync`).
+2. **Fait** : flux bidirectionnel `AgentService.Connect` (hello → welcome, heartbeat toutes les 15 s, `last_seen_at` et `disconnected_at`, statuts des applications envoyés quand ils changent, commandes `Refresh`/`Sync` et leurs résultats), `RenewCertificate` dix jours avant l'expiration, reconnexion avec backoff (30 s max). Les commandes passent par `LISTEN/NOTIFY` : plusieurs réplicas du serveur partagent la base, l'appel API et le flux de l'agent peuvent être sur des réplicas différents. Supprimer un cluster révoque ses agents (vérifiés en base à chaque appel).
 3. Applications rattachées aux clusters, servies par le control plane, et page *Clusters* de l'UI.
 
-Écarts : River, bbolt et la HA des agents arrivent avec les étapes 2 et 3 ; les tokens administrateur (SHA-256 de 256 bits aléatoires) précèdent les utilisateurs et rôles du M5.
+Écarts : River, bbolt et la HA des agents (verrou Nomad Variable) restent à faire ; une commande est remise à l'agent connecté le plus récemment du cluster ; les tokens administrateur (SHA-256 de 256 bits aléatoires) précèdent les utilisateurs et rôles du M5.

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package caravan.v1;
 
+import "caravan/v1/applications.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
@@ -17,6 +18,16 @@ service ClusterService {
   // CreateEnrollmentToken returns a single-use token for "caravan agent
   // join". Only a hash of it is kept: it cannot be shown again.
   rpc CreateEnrollmentToken(CreateEnrollmentTokenRequest) returns (CreateEnrollmentTokenResponse);
+
+  // ListApplications returns the applications of a cluster, as its agent
+  // last reported them.
+  rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse);
+
+  // RefreshApplication and SyncApplication ask the cluster's agent to
+  // compare an application with Git, or to sync it. They fail when no agent
+  // of the cluster is connected.
+  rpc RefreshApplication(RefreshApplicationRequest) returns (RefreshApplicationResponse);
+  rpc SyncApplication(SyncApplicationRequest) returns (SyncApplicationResponse);
 }
 
 message Cluster {
@@ -38,6 +49,8 @@ message Agent {
   google.protobuf.Timestamp certificate_expires_at = 5;
   // Last time the agent was connected. Unset until it connects.
   google.protobuf.Timestamp last_seen_at = 6;
+  // Whether the agent is connected now.
+  bool connected = 7;
 }
 
 message ListClustersRequest {}
@@ -81,4 +94,33 @@ message CreateEnrollmentTokenResponse {
   // address and the fingerprint of Caravan's certificate authority.
   string token = 1;
   google.protobuf.Timestamp expires_at = 2;
+}
+
+message ListApplicationsRequest {
+  string cluster = 1;
+}
+
+message ListApplicationsResponse {
+  repeated ApplicationStatus applications = 1;
+}
+
+message RefreshApplicationRequest {
+  string cluster = 1;
+  string application = 2;
+}
+
+message RefreshApplicationResponse {}
+
+message SyncApplicationRequest {
+  string cluster = 1;
+  string application = 2;
+  bool dry_run = 3;
+  bool prune = 4;
+  // A commit, branch or tag to sync instead of the latest commit: a
+  // rollback.
+  string revision = 5;
+}
+
+message SyncApplicationResponse {
+  string operation_id = 1;
 }

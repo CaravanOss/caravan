@@ -355,8 +355,9 @@ Nomad Variables (Nomad 1.4 or later).
 
 One agent manages one Nomad cluster. To manage several clusters from one place, Caravan
 is getting a control plane, `caravan server`, backed by PostgreSQL. Agents connect *out*
-to it, so nothing in a cluster has to accept incoming connections. This first preview
-creates clusters and enrols their agents; agents do not take their applications from it yet.
+to it, so nothing in a cluster has to accept incoming connections. In this preview, agents
+report their applications to the control plane and take syncs and refreshes from it; their
+applications are still configured on each agent.
 
 ```sh
 export CARAVAN_DATABASE_URL=postgres://caravan:secret@db:5432/caravan
@@ -384,7 +385,20 @@ caravan agent join --token cvnj_...
 The token holds the gateway's address and the fingerprint of the certificate authority:
 the agent checks that it reaches the right server before sending anything. The agent
 creates its private key, which never leaves its machine, and receives a client certificate
-valid for 30 days, stored in `<data dir>/controlplane`.
+valid for 30 days, stored in `<data dir>/controlplane`. It renews it on its own ten days
+before it expires.
+
+From then on, `caravan agent` connects to the control plane at start, reconnects when the
+connection drops, and keeps reconciling on its own meanwhile:
+
+```sh
+caravan cluster get prod-eu                    # its agents and applications
+caravan cluster sync prod-eu web --prune       # sync an application through its agent
+caravan cluster refresh prod-eu web
+```
+
+Several servers can share the database: commands reach the agent through whichever server
+it is connected to (PostgreSQL `LISTEN/NOTIFY`). Deleting a cluster revokes its agents.
 
 ## Development
 

@@ -46,6 +46,7 @@ type Server struct {
 	db   *db.DB
 	org  pgtype.UUID
 	ca   *pki.CA
+	hub  *hub
 
 	gatewayCert tls.Certificate
 }
@@ -70,6 +71,7 @@ func New(ctx context.Context, opts Options) (*Server, string, error) {
 		return nil, "", err
 	}
 	s := &Server{opts: opts, log: opts.Logger, db: d}
+	s.hub = newHub(s)
 	org, err := d.DefaultOrganization(ctx)
 	if err != nil {
 		d.Close()
@@ -206,7 +208,7 @@ func (s *Server) adminAuth() connect.UnaryInterceptorFunc {
 func (s *Server) GatewayHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle(caravanv1connect.NewAgentServiceHandler(&agentService{s: s}))
-	return mux
+	return withPeerIdentity(mux)
 }
 
 // GatewayTLS is the TLS configuration of the agent gateway. Client
@@ -221,9 +223,16 @@ func (s *Server) GatewayTLS() *tls.Config {
 	}
 }
 
+// Start runs the background work of the server (the database
+// notifications that carry agent commands) until ctx is cancelled.
+func (s *Server) Start(ctx context.Context) {
+	go s.hub.listen(ctx)
+}
+
 // Serve runs the API on api and the agent gateway on gateway until ctx is
 // cancelled.
 func (s *Server) Serve(ctx context.Context, api, gateway net.Listener) error {
+	s.Start(ctx)
 	apiSrv := &http.Server{Handler: s.APIHandler(), ReadHeaderTimeout: 10 * time.Second, Protocols: h1h2c()}
 	gwSrv := &http.Server{Handler: s.GatewayHandler(), ReadHeaderTimeout: 10 * time.Second, TLSConfig: s.GatewayTLS()}
 	errc := make(chan error, 2)

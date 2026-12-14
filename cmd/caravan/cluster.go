@@ -110,7 +110,86 @@ certificate authority, so the agent can check it reaches the right server.`,
 	}
 	token.Flags().DurationVar(&ttl, "ttl", time.Hour, "how long the token can be used (at most 168h)")
 
-	cmd.AddCommand(list, create, del, token)
+	get := &cobra.Command{
+		Use: "get <name>", Short: "Show a cluster, its agents and its applications", Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cl, err := c().GetCluster(cmd.Context(), connect.NewRequest(&v1.GetClusterRequest{Name: args[0]}))
+			if err != nil {
+				return err
+			}
+			apps, err := c().ListApplications(cmd.Context(), connect.NewRequest(&v1.ListApplicationsRequest{Cluster: args[0]}))
+			if err != nil {
+				return err
+			}
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Cluster  %s\nLabels   %s\n\n", cl.Msg.Cluster.Name, labels(cl.Msg.Cluster.Labels))
+			if len(cl.Msg.Cluster.Agents) == 0 {
+				fmt.Fprintf(out, "No agent enrolled. Create a token with \"caravan cluster token %s\".\n", args[0])
+			} else {
+				tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+				fmt.Fprintln(tw, "AGENT\tHOST\tVERSION\tSTATE\tCERTIFICATE EXPIRES")
+				for _, a := range cl.Msg.Cluster.Agents {
+					state := "disconnected"
+					if a.Connected {
+						state = "connected"
+					} else if a.LastSeenAt != nil {
+						state = "last seen " + a.LastSeenAt.AsTime().Local().Format(time.DateTime)
+					} else {
+						state = "never connected"
+					}
+					fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", a.Id[:8], a.Hostname, a.Version, state, a.CertificateExpiresAt.AsTime().Local().Format(time.DateOnly))
+				}
+				_ = tw.Flush()
+			}
+			fmt.Fprintln(out)
+			if len(apps.Msg.Applications) == 0 {
+				fmt.Fprintln(out, "No application reported yet.")
+				return nil
+			}
+			tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			fmt.Fprintln(tw, "APPLICATION\tSYNC\tHEALTH\tNAMESPACE\tREVISION\tAUTO-SYNC")
+			for _, a := range apps.Msg.Applications {
+				rev := a.TargetRevision
+				if len(rev) > 7 {
+					rev = rev[:7]
+				}
+				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", a.Name, a.SyncStatus, a.HealthStatus, a.Namespace, orDash(rev), yesNo(a.AutoSync))
+			}
+			return tw.Flush()
+		},
+	}
+
+	var dryRun, prune bool
+	var revision string
+	syncCmd := &cobra.Command{
+		Use: "sync <cluster> <application>", Short: "Ask the cluster's agent to sync an application", Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			resp, err := c().SyncApplication(cmd.Context(), connect.NewRequest(&v1.SyncApplicationRequest{
+				Cluster: args[0], Application: args[1], DryRun: dryRun, Prune: prune, Revision: revision,
+			}))
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "Sync of %q started on cluster %q (operation %s).\n", args[1], args[0], resp.Msg.OperationId)
+			return nil
+		},
+	}
+	syncCmd.Flags().BoolVar(&dryRun, "dry-run", false, "show what would change without changing anything")
+	syncCmd.Flags().BoolVar(&prune, "prune", false, "also stop the jobs removed from Git")
+	syncCmd.Flags().StringVar(&revision, "revision", "", "sync this commit, branch or tag instead of the latest commit (a rollback)")
+
+	refresh := &cobra.Command{
+		Use: "refresh <cluster> <application>", Short: "Ask the cluster's agent to compare an application with Git now", Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if _, err := c().RefreshApplication(cmd.Context(), connect.NewRequest(&v1.RefreshApplicationRequest{Cluster: args[0], Application: args[1]})); err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "Refresh of %q requested on cluster %q.\n", args[1], args[0])
+			return nil
+		},
+	}
+
+	cmd.AddCommand(list, get, create, del, token, syncCmd, refresh)
 	return cmd
 }
 
@@ -139,4 +218,11 @@ func labels(m map[string]string) string {
 		parts[i] = k + "=" + m[k]
 	}
 	return strings.Join(parts, ",")
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
 }

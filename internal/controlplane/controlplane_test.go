@@ -74,6 +74,9 @@ func start(t *testing.T, dbURL string, adminToken string) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(srv.Close)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	srv.Start(ctx)
 	gws := httptest.NewUnstartedServer(srv.GatewayHandler())
 	gws.Listener = ln
 	gws.TLS = srv.GatewayTLS()

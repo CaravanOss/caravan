@@ -38,7 +38,7 @@ func (q *Queries) ClaimEnrollmentToken(ctx context.Context, tokenHash []byte) (E
 const createAgent = `-- name: CreateAgent :one
 INSERT INTO agents (id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at
+RETURNING id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at
 `
 
 type CreateAgentParams struct {
@@ -72,6 +72,7 @@ func (q *Queries) CreateAgent(ctx context.Context, arg CreateAgentParams) (Agent
 		&i.CertificateExpiresAt,
 		&i.EnrolledAt,
 		&i.LastSeenAt,
+		&i.DisconnectedAt,
 	)
 	return i, err
 }
@@ -196,7 +197,7 @@ func (q *Queries) GetClusterByName(ctx context.Context, arg GetClusterByNamePara
 }
 
 const listAgents = `-- name: ListAgents :many
-SELECT id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at FROM agents WHERE org_id = $1 ORDER BY enrolled_at
+SELECT id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at FROM agents WHERE org_id = $1 ORDER BY enrolled_at
 `
 
 func (q *Queries) ListAgents(ctx context.Context, orgID pgtype.UUID) ([]Agent, error) {
@@ -218,6 +219,7 @@ func (q *Queries) ListAgents(ctx context.Context, orgID pgtype.UUID) ([]Agent, e
 			&i.CertificateExpiresAt,
 			&i.EnrolledAt,
 			&i.LastSeenAt,
+			&i.DisconnectedAt,
 		); err != nil {
 			return nil, err
 		}

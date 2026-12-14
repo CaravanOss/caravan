@@ -47,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preview of the control plane: `caravan server` on PostgreSQL with its own certificate
   authority, `caravan cluster create|list|delete|token`, and `caravan agent join` to enrol
   an agent with a single-use token that pins the server's CA.
+- Enrolled agents stay connected to the control plane: they report their applications,
+  take syncs and refreshes from it (`caravan cluster get|sync|refresh`), renew their
+  certificate on their own, and keep reconciling while it is unreachable. Several servers
+  can share one database.
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.
 

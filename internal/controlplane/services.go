@@ -142,6 +142,54 @@ func (c *clusterService) agentsByCluster(ctx context.Context) (map[pgtype.UUID][
 	return out, nil
 }
 
+func (c *clusterService) ListApplications(ctx context.Context, req *connect.Request[v1.ListApplicationsRequest]) (*connect.Response[v1.ListApplicationsResponse], error) {
+	cl, err := c.get(ctx, req.Msg.Cluster)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := c.s.db.ListApplicationStatus(ctx, cl.ID)
+	if err != nil {
+		return nil, internal(c.s.log, err)
+	}
+	out := &v1.ListApplicationsResponse{Applications: make([]*v1.ApplicationStatus, 0, len(rows))}
+	for _, r := range rows {
+		out.Applications = append(out.Applications, &v1.ApplicationStatus{
+			Name: r.Name, Project: r.Project, Namespace: r.Namespace, SyncStatus: r.SyncStatus,
+			HealthStatus: r.HealthStatus, HealthMessage: r.HealthMessage, TargetRevision: r.TargetRevision,
+			DeployedRevision: r.DeployedRevision, RevisionMessage: r.RevisionMessage, AutoSync: r.AutoSync,
+			OperationPhase: r.OperationPhase, OperationMessage: r.OperationMessage, ReportedAt: ts(r.ReportedAt),
+		})
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (c *clusterService) RefreshApplication(ctx context.Context, req *connect.Request[v1.RefreshApplicationRequest]) (*connect.Response[v1.RefreshApplicationResponse], error) {
+	cl, err := c.get(ctx, req.Msg.Cluster)
+	if err != nil {
+		return nil, err
+	}
+	cmd := &v1.Command{InitiatedBy: "control plane", Action: &v1.Command_Refresh{Refresh: &v1.RefreshCommand{Application: req.Msg.Application}}}
+	if _, err := c.s.hub.dispatch(ctx, cl.ID, cl.Name, cmd); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&v1.RefreshApplicationResponse{}), nil
+}
+
+func (c *clusterService) SyncApplication(ctx context.Context, req *connect.Request[v1.SyncApplicationRequest]) (*connect.Response[v1.SyncApplicationResponse], error) {
+	cl, err := c.get(ctx, req.Msg.Cluster)
+	if err != nil {
+		return nil, err
+	}
+	cmd := &v1.Command{InitiatedBy: "control plane", Action: &v1.Command_Sync{Sync: &v1.SyncCommand{
+		Application: req.Msg.Application, DryRun: req.Msg.DryRun, Prune: req.Msg.Prune, Revision: req.Msg.Revision,
+	}}}
+	r, err := c.s.hub.dispatch(ctx, cl.ID, cl.Name, cmd)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&v1.SyncApplicationResponse{OperationId: r.OperationID}), nil
+}
+
 func notFound(name string) error {
 	return connect.NewError(connect.CodeNotFound, fmt.Errorf("there is no cluster named %q", name))
 }
@@ -160,6 +208,8 @@ func toCluster(r dbq.Cluster, agents []dbq.Agent) *v1.Cluster {
 		c.Agents = append(c.Agents, &v1.Agent{
 			Id: a.ID.String(), Hostname: a.Hostname, Version: a.Version,
 			EnrolledAt: ts(a.EnrolledAt), CertificateExpiresAt: ts(a.CertificateExpiresAt), LastSeenAt: ts(a.LastSeenAt),
+			Connected: a.LastSeenAt.Valid && time.Since(a.LastSeenAt.Time) < onlineWindow &&
+				(!a.DisconnectedAt.Valid || a.DisconnectedAt.Time.Before(a.LastSeenAt.Time)),
 		})
 	}
 	return c

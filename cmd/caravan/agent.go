@@ -171,6 +171,24 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 	}
 	metrics.Watch(a)
 
+	// An agent enrolled with "caravan agent join" connects to its control
+	// plane; the others work alone, as before.
+	if id, err := agentlink.Load(cfg.Agent.DataDir); err == nil {
+		host, _ := os.Hostname()
+		link := &agentlink.Client{
+			DataDir: cfg.Agent.DataDir, Hostname: host, Version: version.Version,
+			Logger: log.With("component", "control-plane"),
+			Controller: func() agentlink.Controller {
+				if c := a.Controller(); c != nil {
+					return c
+				}
+				return nil
+			},
+		}
+		log.Info("enrolled with a control plane", "gateway", id.Gateway, "cluster", id.ClusterName)
+		go link.Run(ctx)
+	}
+
 	srv := &http.Server{
 		Addr: cfg.Agent.Listen,
 		Handler: server.New(server.Options{
