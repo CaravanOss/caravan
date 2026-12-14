@@ -1,0 +1,12 @@
+# Generates the typed queries in dbq: make sqlc
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: dbq
+        out: dbq
+        sql_package: pgx/v5
+        emit_json_tags: false

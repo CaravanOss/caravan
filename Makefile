@@ -4,7 +4,7 @@ LDFLAGS := -s -w \
 	-X github.com/CaravanOss/caravan/internal/version.Version=$(VERSION) \
 	-X github.com/CaravanOss/caravan/internal/version.Commit=$(COMMIT)
 
-.PHONY: all build web go test e2e lint fmt dev clean
+.PHONY: all build web go test e2e lint fmt dev clean generate proto proto-lint sqlc dev-db
 
 all: build
 
@@ -20,9 +20,33 @@ web:
 go:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/caravan ./cmd/caravan
 
-## test: run the Go tests with the race detector
+## test: run the Go tests with the race detector (control plane tests need CARAVAN_TEST_DATABASE_URL, see dev-db)
 test:
 	go test -race ./...
+
+BUF  := go run github.com/bufbuild/buf/cmd/buf@v1.76.0
+SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0
+
+## generate: regenerate the API code (proto/) and the database queries (sqlc)
+generate: proto sqlc
+
+## proto: generate gen/ from proto/
+proto:
+	$(BUF) generate
+
+## proto-lint: lint the API definitions
+proto-lint:
+	$(BUF) lint
+
+## sqlc: generate the typed queries of the control plane
+sqlc:
+	cd internal/controlplane/db && $(SQLC) generate
+
+## dev-db: start a disposable PostgreSQL for the control plane tests on 127.0.0.1:55432
+dev-db:
+	docker run -d --rm --name caravan-dev-pg -e POSTGRES_USER=caravan -e POSTGRES_PASSWORD=caravan \
+		-e POSTGRES_DB=caravan -p 127.0.0.1:55432:5432 postgres:17-alpine
+	@echo "export CARAVAN_TEST_DATABASE_URL='postgres://caravan:caravan@127.0.0.1:55432/caravan?sslmode=disable'"
 
 ## e2e: end-to-end test against a disposable Nomad dev agent (CARAVAN_E2E_NOMAD_ADDR)
 e2e:

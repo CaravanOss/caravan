@@ -44,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prometheus metrics on `/metrics`, optionally protected by a token.
 - Container image (`ghcr.io/caravanoss/caravan`) and Docker Compose file; `CARAVAN_*` environment variables.
 - The agent listens on port 9090 by default (was 8080).
+- Preview of the control plane: `caravan server` on PostgreSQL with its own certificate
+  authority, `caravan cluster create|list|delete|token`, and `caravan agent join` to enrol
+  an agent with a single-use token that pins the server's CA.
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.
 

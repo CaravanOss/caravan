@@ -12,6 +12,17 @@ jobs:
   go:
     name: Go
     runs-on: ubuntu-latest
+    services:
+      # For the control plane tests (internal/controlplane).
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: caravan
+          POSTGRES_PASSWORD: caravan
+          POSTGRES_DB: caravan
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U caravan" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -28,7 +39,24 @@ jobs:
       - name: Vet
         run: go vet ./... && go vet -tags e2e ./test/...
       - name: Test
+        env:
+          CARAVAN_TEST_DATABASE_URL: postgres://caravan:caravan@127.0.0.1:5432/caravan?sslmode=disable
         run: go test -race ./...
+
+  generated:
+    name: Generated code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Lint the API definitions
+        run: make proto-lint
+      - name: Regenerate
+        run: make generate
+      - name: Check that the generated code is up to date
+        run: git diff --exit-code || (echo "Run 'make generate' and commit the result."; exit 1)
 
   web:
     name: Web UI

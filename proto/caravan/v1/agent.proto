@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package caravan.v1;
+
+option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
+
+// AgentService is served by the agent gateway, over TLS with Caravan's own
+// certificate authority.
+service AgentService {
+  // Enroll exchanges a single-use enrollment token and a certificate
+  // signing request for a client certificate. It is the only call that
+  // does not need a client certificate.
+  rpc Enroll(EnrollRequest) returns (EnrollResponse);
+}
+
+message EnrollRequest {
+  // The secret part of the enrollment token.
+  string token = 1;
+  // PEM-encoded PKCS #10 request for an ECDSA P-256 key.
+  bytes csr = 2;
+  string hostname = 3;
+  string version = 4;
+}
+
+message EnrollResponse {
+  string agent_id = 1;
+  string cluster_id = 2;
+  string cluster_name = 3;
+  // PEM-encoded client certificate.
+  bytes certificate = 4;
+  // PEM-encoded certificate of Caravan's certificate authority.
+  bytes ca_certificate = 5;
+}

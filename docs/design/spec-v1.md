@@ -674,3 +674,13 @@ Implémenté : configuration HCL, Git via la CLI `git` (miroirs nus, lecture des
 | Option `prune_last` | Supprimée : le prune a toujours lieu après l'application des waves | — |
 | UI | Pas de bibliothèque de routage (un routeur minimal suffit pour 3 pages) | React Router/TanStack Router si le nombre de pages le justifie |
 | Authentification | Token d'API unique (`api_token`) | OIDC, RBAC (M5) |
+
+### M2 — Control plane (en cours)
+
+Découpé en trois étapes, une pull request chacune :
+
+1. **Fait** : `caravan server` sur PostgreSQL (migrations goose embarquées, requêtes sqlc, pgx), organisation `default`, CA interne par organisation (clé privée chiffrée par `CARAVAN_SECRET_KEY`), API Connect `ClusterService` (clusters, jetons d'enrôlement) protégée par un token administrateur, passerelle d'agents en TLS 1.3 avec `AgentService.Enroll`, `caravan agent join`. Le jeton d'enrôlement contient l'adresse de la passerelle et l'empreinte de la CA : l'agent vérifie la CA avant d'envoyer le secret (comme `kubeadm join --discovery-token-ca-cert-hash`, en un seul jeton).
+2. Flux bidirectionnel agent ↔ passerelle (heartbeat, `last_seen_at`, renouvellement du certificat, `AppStatus`, commandes `Refresh`/`Sync`).
+3. Applications rattachées aux clusters, servies par le control plane, et page *Clusters* de l'UI.
+
+Écarts : River, bbolt et la HA des agents arrivent avec les étapes 2 et 3 ; les tokens administrateur (SHA-256 de 256 bits aléatoires) précèdent les utilisateurs et rôles du M5.
