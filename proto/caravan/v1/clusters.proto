@@ -19,9 +19,9 @@ service ClusterService {
   // join". Only a hash of it is kept: it cannot be shown again.
   rpc CreateEnrollmentToken(CreateEnrollmentTokenRequest) returns (CreateEnrollmentTokenResponse);
 
-  // ListApplications returns the applications of a cluster, as its agent
-  // last reported them.
-  rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse);
+  // ListApplicationStatuses returns the applications of a cluster, as its
+  // agent last reported them.
+  rpc ListApplicationStatuses(ListApplicationStatusesRequest) returns (ListApplicationStatusesResponse);
 
   // RefreshApplication and SyncApplication ask the cluster's agent to
   // compare an application with Git, or to sync it. They fail when no agent
@@ -38,6 +38,8 @@ message Cluster {
   google.protobuf.Timestamp created_at = 4;
   // The agents enrolled for this cluster.
   repeated Agent agents = 5;
+  // The version of the configuration its agents should run.
+  int64 config_version = 6;
 }
 
 message Agent {
@@ -51,6 +53,10 @@ message Agent {
   google.protobuf.Timestamp last_seen_at = 6;
   // Whether the agent is connected now.
   bool connected = 7;
+  // The configuration version the agent runs, and why it refused the last
+  // one, if it did.
+  int64 config_version = 8;
+  string config_error = 9;
 }
 
 message ListClustersRequest {}
@@ -96,11 +102,11 @@ message CreateEnrollmentTokenResponse {
   google.protobuf.Timestamp expires_at = 2;
 }
 
-message ListApplicationsRequest {
+message ListApplicationStatusesRequest {
   string cluster = 1;
 }
 
-message ListApplicationsResponse {
+message ListApplicationStatusesResponse {
   repeated ApplicationStatus applications = 1;
 }
 

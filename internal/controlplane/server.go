@@ -46,6 +46,7 @@ type Server struct {
 	db   *db.DB
 	org  pgtype.UUID
 	ca   *pki.CA
+	box  *pki.Box
 	hub  *hub
 
 	gatewayCert tls.Certificate
@@ -78,6 +79,7 @@ func New(ctx context.Context, opts Options) (*Server, string, error) {
 		return nil, "", err
 	}
 	s.org = org.ID
+	s.box = box
 	if s.ca, err = s.loadCA(ctx, box); err != nil {
 		d.Close()
 		return nil, "", err
@@ -171,6 +173,8 @@ func (s *Server) APIHandler() http.Handler {
 	mux := http.NewServeMux()
 	auth := connect.WithInterceptors(s.adminAuth())
 	mux.Handle(caravanv1connect.NewClusterServiceHandler(&clusterService{s: s}, auth))
+	mux.Handle(caravanv1connect.NewRepositoryServiceHandler(&repositoryService{s: s}, auth))
+	mux.Handle(caravanv1connect.NewApplicationServiceHandler(&applicationService{s: s}, auth))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.db.Pool.Ping(r.Context()); err != nil {
 			http.Error(w, "database unreachable", http.StatusServiceUnavailable)

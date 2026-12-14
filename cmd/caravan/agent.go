@@ -12,9 +12,11 @@ import (
 
 	"github.com/spf13/cobra"
 
+	v1 "github.com/CaravanOss/caravan/gen/caravan/v1"
 	"github.com/CaravanOss/caravan/internal/agent"
 	"github.com/CaravanOss/caravan/internal/agentlink"
 	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/configpb"
 	"github.com/CaravanOss/caravan/internal/metrics"
 	"github.com/CaravanOss/caravan/internal/reconcile"
 	"github.com/CaravanOss/caravan/internal/server"
@@ -174,6 +176,9 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 	// An agent enrolled with "caravan agent join" connects to its control
 	// plane; the others work alone, as before.
 	if id, err := agentlink.Load(cfg.Agent.DataDir); err == nil {
+		if err := a.Manage(); err != nil {
+			return err
+		}
 		host, _ := os.Hostname()
 		link := &agentlink.Client{
 			DataDir: cfg.Agent.DataDir, Hostname: host, Version: version.Version,
@@ -183,6 +188,10 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 					return c
 				}
 				return nil
+			},
+			Apply: func(s *v1.ConfigSnapshot) error {
+				repos, apps := configpb.FromSnapshot(s)
+				return a.ApplyRemote(repos, apps)
 			},
 		}
 		log.Info("enrolled with a control plane", "gateway", id.Gateway, "cluster", id.ClusterName)
@@ -202,6 +211,7 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 			Admin:      a,
 			Auth:       a,
 			Mode:       a.Mode(),
+			Managed:    a.Managed,
 			Configured: a.Configured,
 			UI:         cfg.Agent.UI,
 			Logger:     log,

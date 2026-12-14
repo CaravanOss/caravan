@@ -30,7 +30,9 @@ type Cluster struct {
 	Labels    map[string]string      `protobuf:"bytes,3,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// The agents enrolled for this cluster.
-	Agents        []*Agent `protobuf:"bytes,5,rep,name=agents,proto3" json:"agents,omitempty"`
+	Agents []*Agent `protobuf:"bytes,5,rep,name=agents,proto3" json:"agents,omitempty"`
+	// The version of the configuration its agents should run.
+	ConfigVersion int64 `protobuf:"varint,6,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -100,6 +102,13 @@ func (x *Cluster) GetAgents() []*Agent {
 	return nil
 }
 
+func (x *Cluster) GetConfigVersion() int64 {
+	if x != nil {
+		return x.ConfigVersion
+	}
+	return 0
+}
+
 type Agent struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -111,7 +120,11 @@ type Agent struct {
 	// Last time the agent was connected. Unset until it connects.
 	LastSeenAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"last_seen_at,omitempty"`
 	// Whether the agent is connected now.
-	Connected     bool `protobuf:"varint,7,opt,name=connected,proto3" json:"connected,omitempty"`
+	Connected bool `protobuf:"varint,7,opt,name=connected,proto3" json:"connected,omitempty"`
+	// The configuration version the agent runs, and why it refused the last
+	// one, if it did.
+	ConfigVersion int64  `protobuf:"varint,8,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
+	ConfigError   string `protobuf:"bytes,9,opt,name=config_error,json=configError,proto3" json:"config_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -193,6 +206,20 @@ func (x *Agent) GetConnected() bool {
 		return x.Connected
 	}
 	return false
+}
+
+func (x *Agent) GetConfigVersion() int64 {
+	if x != nil {
+		return x.ConfigVersion
+	}
+	return 0
+}
+
+func (x *Agent) GetConfigError() string {
+	if x != nil {
+		return x.ConfigError
+	}
+	return ""
 }
 
 type ListClustersRequest struct {
@@ -647,27 +674,27 @@ func (x *CreateEnrollmentTokenResponse) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
-type ListApplicationsRequest struct {
+type ListApplicationStatusesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cluster       string                 `protobuf:"bytes,1,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListApplicationsRequest) Reset() {
-	*x = ListApplicationsRequest{}
+func (x *ListApplicationStatusesRequest) Reset() {
+	*x = ListApplicationStatusesRequest{}
 	mi := &file_caravan_v1_clusters_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListApplicationsRequest) String() string {
+func (x *ListApplicationStatusesRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListApplicationsRequest) ProtoMessage() {}
+func (*ListApplicationStatusesRequest) ProtoMessage() {}
 
-func (x *ListApplicationsRequest) ProtoReflect() protoreflect.Message {
+func (x *ListApplicationStatusesRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_caravan_v1_clusters_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -679,39 +706,39 @@ func (x *ListApplicationsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListApplicationsRequest.ProtoReflect.Descriptor instead.
-func (*ListApplicationsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListApplicationStatusesRequest.ProtoReflect.Descriptor instead.
+func (*ListApplicationStatusesRequest) Descriptor() ([]byte, []int) {
 	return file_caravan_v1_clusters_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *ListApplicationsRequest) GetCluster() string {
+func (x *ListApplicationStatusesRequest) GetCluster() string {
 	if x != nil {
 		return x.Cluster
 	}
 	return ""
 }
 
-type ListApplicationsResponse struct {
+type ListApplicationStatusesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Applications  []*ApplicationStatus   `protobuf:"bytes,1,rep,name=applications,proto3" json:"applications,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListApplicationsResponse) Reset() {
-	*x = ListApplicationsResponse{}
+func (x *ListApplicationStatusesResponse) Reset() {
+	*x = ListApplicationStatusesResponse{}
 	mi := &file_caravan_v1_clusters_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListApplicationsResponse) String() string {
+func (x *ListApplicationStatusesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListApplicationsResponse) ProtoMessage() {}
+func (*ListApplicationStatusesResponse) ProtoMessage() {}
 
-func (x *ListApplicationsResponse) ProtoReflect() protoreflect.Message {
+func (x *ListApplicationStatusesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_caravan_v1_clusters_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -723,12 +750,12 @@ func (x *ListApplicationsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListApplicationsResponse.ProtoReflect.Descriptor instead.
-func (*ListApplicationsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListApplicationStatusesResponse.ProtoReflect.Descriptor instead.
+func (*ListApplicationStatusesResponse) Descriptor() ([]byte, []int) {
 	return file_caravan_v1_clusters_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *ListApplicationsResponse) GetApplications() []*ApplicationStatus {
+func (x *ListApplicationStatusesResponse) GetApplications() []*ApplicationStatus {
 	if x != nil {
 		return x.Applications
 	}
@@ -950,17 +977,18 @@ var File_caravan_v1_clusters_proto protoreflect.FileDescriptor
 const file_caravan_v1_clusters_proto_rawDesc = "" +
 	"\n" +
 	"\x19caravan/v1/clusters.proto\x12\n" +
-	"caravan.v1\x1a\x1dcaravan/v1/applications.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x87\x02\n" +
+	"caravan.v1\x1a\x1dcaravan/v1/applications.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xae\x02\n" +
 	"\aCluster\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x127\n" +
 	"\x06labels\x18\x03 \x03(\v2\x1f.caravan.v1.Cluster.LabelsEntryR\x06labels\x129\n" +
 	"\n" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12)\n" +
-	"\x06agents\x18\x05 \x03(\v2\x11.caravan.v1.AgentR\x06agents\x1a9\n" +
+	"\x06agents\x18\x05 \x03(\v2\x11.caravan.v1.AgentR\x06agents\x12%\n" +
+	"\x0econfig_version\x18\x06 \x01(\x03R\rconfigVersion\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb8\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x82\x03\n" +
 	"\x05Agent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12\x18\n" +
@@ -970,7 +998,9 @@ const file_caravan_v1_clusters_proto_rawDesc = "" +
 	"\x16certificate_expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x14certificateExpiresAt\x12<\n" +
 	"\flast_seen_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastSeenAt\x12\x1c\n" +
-	"\tconnected\x18\a \x01(\bR\tconnected\"\x15\n" +
+	"\tconnected\x18\a \x01(\bR\tconnected\x12%\n" +
+	"\x0econfig_version\x18\b \x01(\x03R\rconfigVersion\x12!\n" +
+	"\fconfig_error\x18\t \x01(\tR\vconfigError\"\x15\n" +
 	"\x13ListClustersRequest\"G\n" +
 	"\x14ListClustersResponse\x12/\n" +
 	"\bclusters\x18\x01 \x03(\v2\x13.caravan.v1.ClusterR\bclusters\"'\n" +
@@ -996,10 +1026,10 @@ const file_caravan_v1_clusters_proto_rawDesc = "" +
 	"\x1dCreateEnrollmentTokenResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x129\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"3\n" +
-	"\x17ListApplicationsRequest\x12\x18\n" +
-	"\acluster\x18\x01 \x01(\tR\acluster\"]\n" +
-	"\x18ListApplicationsResponse\x12A\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\":\n" +
+	"\x1eListApplicationStatusesRequest\x12\x18\n" +
+	"\acluster\x18\x01 \x01(\tR\acluster\"d\n" +
+	"\x1fListApplicationStatusesResponse\x12A\n" +
 	"\fapplications\x18\x01 \x03(\v2\x1d.caravan.v1.ApplicationStatusR\fapplications\"W\n" +
 	"\x19RefreshApplicationRequest\x12\x18\n" +
 	"\acluster\x18\x01 \x01(\tR\acluster\x12 \n" +
@@ -1012,15 +1042,15 @@ const file_caravan_v1_clusters_proto_rawDesc = "" +
 	"\x05prune\x18\x04 \x01(\bR\x05prune\x12\x1a\n" +
 	"\brevision\x18\x05 \x01(\tR\brevision\"<\n" +
 	"\x17SyncApplicationResponse\x12!\n" +
-	"\foperation_id\x18\x01 \x01(\tR\voperationId2\xea\x05\n" +
+	"\foperation_id\x18\x01 \x01(\tR\voperationId2\xff\x05\n" +
 	"\x0eClusterService\x12Q\n" +
 	"\fListClusters\x12\x1f.caravan.v1.ListClustersRequest\x1a .caravan.v1.ListClustersResponse\x12K\n" +
 	"\n" +
 	"GetCluster\x12\x1d.caravan.v1.GetClusterRequest\x1a\x1e.caravan.v1.GetClusterResponse\x12T\n" +
 	"\rCreateCluster\x12 .caravan.v1.CreateClusterRequest\x1a!.caravan.v1.CreateClusterResponse\x12T\n" +
 	"\rDeleteCluster\x12 .caravan.v1.DeleteClusterRequest\x1a!.caravan.v1.DeleteClusterResponse\x12l\n" +
-	"\x15CreateEnrollmentToken\x12(.caravan.v1.CreateEnrollmentTokenRequest\x1a).caravan.v1.CreateEnrollmentTokenResponse\x12]\n" +
-	"\x10ListApplications\x12#.caravan.v1.ListApplicationsRequest\x1a$.caravan.v1.ListApplicationsResponse\x12c\n" +
+	"\x15CreateEnrollmentToken\x12(.caravan.v1.CreateEnrollmentTokenRequest\x1a).caravan.v1.CreateEnrollmentTokenResponse\x12r\n" +
+	"\x17ListApplicationStatuses\x12*.caravan.v1.ListApplicationStatusesRequest\x1a+.caravan.v1.ListApplicationStatusesResponse\x12c\n" +
 	"\x12RefreshApplication\x12%.caravan.v1.RefreshApplicationRequest\x1a&.caravan.v1.RefreshApplicationResponse\x12Z\n" +
 	"\x0fSyncApplication\x12\".caravan.v1.SyncApplicationRequest\x1a#.caravan.v1.SyncApplicationResponseB8Z6github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1b\x06proto3"
 
@@ -1038,28 +1068,28 @@ func file_caravan_v1_clusters_proto_rawDescGZIP() []byte {
 
 var file_caravan_v1_clusters_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_caravan_v1_clusters_proto_goTypes = []any{
-	(*Cluster)(nil),                       // 0: caravan.v1.Cluster
-	(*Agent)(nil),                         // 1: caravan.v1.Agent
-	(*ListClustersRequest)(nil),           // 2: caravan.v1.ListClustersRequest
-	(*ListClustersResponse)(nil),          // 3: caravan.v1.ListClustersResponse
-	(*GetClusterRequest)(nil),             // 4: caravan.v1.GetClusterRequest
-	(*GetClusterResponse)(nil),            // 5: caravan.v1.GetClusterResponse
-	(*CreateClusterRequest)(nil),          // 6: caravan.v1.CreateClusterRequest
-	(*CreateClusterResponse)(nil),         // 7: caravan.v1.CreateClusterResponse
-	(*DeleteClusterRequest)(nil),          // 8: caravan.v1.DeleteClusterRequest
-	(*DeleteClusterResponse)(nil),         // 9: caravan.v1.DeleteClusterResponse
-	(*CreateEnrollmentTokenRequest)(nil),  // 10: caravan.v1.CreateEnrollmentTokenRequest
-	(*CreateEnrollmentTokenResponse)(nil), // 11: caravan.v1.CreateEnrollmentTokenResponse
-	(*ListApplicationsRequest)(nil),       // 12: caravan.v1.ListApplicationsRequest
-	(*ListApplicationsResponse)(nil),      // 13: caravan.v1.ListApplicationsResponse
-	(*RefreshApplicationRequest)(nil),     // 14: caravan.v1.RefreshApplicationRequest
-	(*RefreshApplicationResponse)(nil),    // 15: caravan.v1.RefreshApplicationResponse
-	(*SyncApplicationRequest)(nil),        // 16: caravan.v1.SyncApplicationRequest
-	(*SyncApplicationResponse)(nil),       // 17: caravan.v1.SyncApplicationResponse
-	nil,                                   // 18: caravan.v1.Cluster.LabelsEntry
-	nil,                                   // 19: caravan.v1.CreateClusterRequest.LabelsEntry
-	(*timestamppb.Timestamp)(nil),         // 20: google.protobuf.Timestamp
-	(*ApplicationStatus)(nil),             // 21: caravan.v1.ApplicationStatus
+	(*Cluster)(nil),                         // 0: caravan.v1.Cluster
+	(*Agent)(nil),                           // 1: caravan.v1.Agent
+	(*ListClustersRequest)(nil),             // 2: caravan.v1.ListClustersRequest
+	(*ListClustersResponse)(nil),            // 3: caravan.v1.ListClustersResponse
+	(*GetClusterRequest)(nil),               // 4: caravan.v1.GetClusterRequest
+	(*GetClusterResponse)(nil),              // 5: caravan.v1.GetClusterResponse
+	(*CreateClusterRequest)(nil),            // 6: caravan.v1.CreateClusterRequest
+	(*CreateClusterResponse)(nil),           // 7: caravan.v1.CreateClusterResponse
+	(*DeleteClusterRequest)(nil),            // 8: caravan.v1.DeleteClusterRequest
+	(*DeleteClusterResponse)(nil),           // 9: caravan.v1.DeleteClusterResponse
+	(*CreateEnrollmentTokenRequest)(nil),    // 10: caravan.v1.CreateEnrollmentTokenRequest
+	(*CreateEnrollmentTokenResponse)(nil),   // 11: caravan.v1.CreateEnrollmentTokenResponse
+	(*ListApplicationStatusesRequest)(nil),  // 12: caravan.v1.ListApplicationStatusesRequest
+	(*ListApplicationStatusesResponse)(nil), // 13: caravan.v1.ListApplicationStatusesResponse
+	(*RefreshApplicationRequest)(nil),       // 14: caravan.v1.RefreshApplicationRequest
+	(*RefreshApplicationResponse)(nil),      // 15: caravan.v1.RefreshApplicationResponse
+	(*SyncApplicationRequest)(nil),          // 16: caravan.v1.SyncApplicationRequest
+	(*SyncApplicationResponse)(nil),         // 17: caravan.v1.SyncApplicationResponse
+	nil,                                     // 18: caravan.v1.Cluster.LabelsEntry
+	nil,                                     // 19: caravan.v1.CreateClusterRequest.LabelsEntry
+	(*timestamppb.Timestamp)(nil),           // 20: google.protobuf.Timestamp
+	(*ApplicationStatus)(nil),               // 21: caravan.v1.ApplicationStatus
 }
 var file_caravan_v1_clusters_proto_depIdxs = []int32{
 	18, // 0: caravan.v1.Cluster.labels:type_name -> caravan.v1.Cluster.LabelsEntry
@@ -1073,13 +1103,13 @@ var file_caravan_v1_clusters_proto_depIdxs = []int32{
 	19, // 8: caravan.v1.CreateClusterRequest.labels:type_name -> caravan.v1.CreateClusterRequest.LabelsEntry
 	0,  // 9: caravan.v1.CreateClusterResponse.cluster:type_name -> caravan.v1.Cluster
 	20, // 10: caravan.v1.CreateEnrollmentTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
-	21, // 11: caravan.v1.ListApplicationsResponse.applications:type_name -> caravan.v1.ApplicationStatus
+	21, // 11: caravan.v1.ListApplicationStatusesResponse.applications:type_name -> caravan.v1.ApplicationStatus
 	2,  // 12: caravan.v1.ClusterService.ListClusters:input_type -> caravan.v1.ListClustersRequest
 	4,  // 13: caravan.v1.ClusterService.GetCluster:input_type -> caravan.v1.GetClusterRequest
 	6,  // 14: caravan.v1.ClusterService.CreateCluster:input_type -> caravan.v1.CreateClusterRequest
 	8,  // 15: caravan.v1.ClusterService.DeleteCluster:input_type -> caravan.v1.DeleteClusterRequest
 	10, // 16: caravan.v1.ClusterService.CreateEnrollmentToken:input_type -> caravan.v1.CreateEnrollmentTokenRequest
-	12, // 17: caravan.v1.ClusterService.ListApplications:input_type -> caravan.v1.ListApplicationsRequest
+	12, // 17: caravan.v1.ClusterService.ListApplicationStatuses:input_type -> caravan.v1.ListApplicationStatusesRequest
 	14, // 18: caravan.v1.ClusterService.RefreshApplication:input_type -> caravan.v1.RefreshApplicationRequest
 	16, // 19: caravan.v1.ClusterService.SyncApplication:input_type -> caravan.v1.SyncApplicationRequest
 	3,  // 20: caravan.v1.ClusterService.ListClusters:output_type -> caravan.v1.ListClustersResponse
@@ -1087,7 +1117,7 @@ var file_caravan_v1_clusters_proto_depIdxs = []int32{
 	7,  // 22: caravan.v1.ClusterService.CreateCluster:output_type -> caravan.v1.CreateClusterResponse
 	9,  // 23: caravan.v1.ClusterService.DeleteCluster:output_type -> caravan.v1.DeleteClusterResponse
 	11, // 24: caravan.v1.ClusterService.CreateEnrollmentToken:output_type -> caravan.v1.CreateEnrollmentTokenResponse
-	13, // 25: caravan.v1.ClusterService.ListApplications:output_type -> caravan.v1.ListApplicationsResponse
+	13, // 25: caravan.v1.ClusterService.ListApplicationStatuses:output_type -> caravan.v1.ListApplicationStatusesResponse
 	15, // 26: caravan.v1.ClusterService.RefreshApplication:output_type -> caravan.v1.RefreshApplicationResponse
 	17, // 27: caravan.v1.ClusterService.SyncApplication:output_type -> caravan.v1.SyncApplicationResponse
 	20, // [20:28] is the sub-list for method output_type

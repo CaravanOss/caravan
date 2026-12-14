@@ -22,6 +22,9 @@ import (
 const (
 	commandsChannel = "caravan_agent_commands"
 	resultsChannel  = "caravan_agent_results"
+	// configChannel carries the IDs of clusters whose configuration
+	// changed (see the NotifyConfig query).
+	configChannel = "caravan_config"
 )
 
 const (
@@ -49,6 +52,15 @@ type resultNote struct {
 type agentConn struct {
 	agentID string
 	send    chan *v1.Command
+	// config is signalled when the cluster's configuration changed.
+	config chan struct{}
+}
+
+func (c *agentConn) configChanged() {
+	select {
+	case c.config <- struct{}{}:
+	default: // Already pending.
+	}
 }
 
 // hub routes commands to the agents connected to this replica, and results
@@ -116,12 +128,20 @@ func (h *hub) listenOnce(ctx context.Context) error {
 	// The connection stays in LISTEN mode: take it out of the pool for good.
 	conn := pooled.Hijack()
 	defer conn.Close(context.Background())
-	for _, ch := range []string{commandsChannel, resultsChannel} {
+	for _, ch := range []string{commandsChannel, resultsChannel, configChannel} {
 		if _, err := conn.Exec(ctx, "LISTEN "+ch); err != nil {
 			return err
 		}
 	}
 	h.once.Do(func() { close(h.ready) })
+	// Changes made while LISTEN was down were missed: resend everything.
+	h.mu.Lock()
+	for _, list := range h.conns {
+		for _, c := range list {
+			c.configChanged()
+		}
+	}
+	h.mu.Unlock()
 	for {
 		n, err := conn.WaitForNotification(ctx)
 		if err != nil {
@@ -130,6 +150,17 @@ func (h *hub) listenOnce(ctx context.Context) error {
 		switch n.Channel {
 		case commandsChannel:
 			h.onCommand(n.Payload)
+		case configChannel:
+			var clusters []string
+			if json.Unmarshal([]byte(n.Payload), &clusters) == nil {
+				h.mu.Lock()
+				for _, id := range clusters {
+					for _, c := range h.conns[id] {
+						c.configChanged()
+					}
+				}
+				h.mu.Unlock()
+			}
 		case resultsChannel:
 			var r resultNote
 			if json.Unmarshal([]byte(n.Payload), &r) == nil {

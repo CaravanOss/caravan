@@ -127,7 +127,7 @@ func TestAgentStream(t *testing.T) {
 	defer cancelRun()
 
 	apps := func() map[string]*v1.ApplicationStatus {
-		resp, err := b.clusters.ListApplications(ctx, connect.NewRequest(&v1.ListApplicationsRequest{Cluster: "prod"}))
+		resp, err := b.clusters.ListApplicationStatuses(ctx, connect.NewRequest(&v1.ListApplicationStatusesRequest{Cluster: "prod"}))
 		if err != nil {
 			t.Fatal(err)
 		}

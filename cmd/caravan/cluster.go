@@ -117,7 +117,7 @@ certificate authority, so the agent can check it reaches the right server.`,
 			if err != nil {
 				return err
 			}
-			apps, err := c().ListApplications(cmd.Context(), connect.NewRequest(&v1.ListApplicationsRequest{Cluster: args[0]}))
+			apps, err := c().ListApplicationStatuses(cmd.Context(), connect.NewRequest(&v1.ListApplicationStatusesRequest{Cluster: args[0]}))
 			if err != nil {
 				return err
 			}
@@ -127,7 +127,7 @@ certificate authority, so the agent can check it reaches the right server.`,
 				fmt.Fprintf(out, "No agent enrolled. Create a token with \"caravan cluster token %s\".\n", args[0])
 			} else {
 				tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-				fmt.Fprintln(tw, "AGENT\tHOST\tVERSION\tSTATE\tCERTIFICATE EXPIRES")
+				fmt.Fprintln(tw, "AGENT\tHOST\tVERSION\tSTATE\tCONFIGURATION\tCERTIFICATE EXPIRES")
 				for _, a := range cl.Msg.Cluster.Agents {
 					state := "disconnected"
 					if a.Connected {
@@ -137,9 +137,15 @@ certificate authority, so the agent can check it reaches the right server.`,
 					} else {
 						state = "never connected"
 					}
-					fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", a.Id[:8], a.Hostname, a.Version, state, a.CertificateExpiresAt.AsTime().Local().Format(time.DateOnly))
+					fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", a.Id[:8], a.Hostname, a.Version, state,
+						configState(cl.Msg.Cluster.ConfigVersion, a), a.CertificateExpiresAt.AsTime().Local().Format(time.DateOnly))
 				}
 				_ = tw.Flush()
+				for _, a := range cl.Msg.Cluster.Agents {
+					if a.ConfigError != "" {
+						fmt.Fprintf(out, "\nAgent %s refused configuration %d: %s\n", a.Id[:8], cl.Msg.Cluster.ConfigVersion, a.ConfigError)
+					}
+				}
 			}
 			fmt.Fprintln(out)
 			if len(apps.Msg.Applications) == 0 {
@@ -189,7 +195,7 @@ certificate authority, so the agent can check it reaches the right server.`,
 		},
 	}
 
-	cmd.AddCommand(list, get, create, del, token, syncCmd, refresh)
+	cmd.AddCommand(list, get, create, del, token, syncCmd, refresh, newClusterAppCmd(&server, g), newClusterRepoCmd(&server, g))
 	return cmd
 }
 

@@ -355,9 +355,10 @@ Nomad Variables (Nomad 1.4 or later).
 
 One agent manages one Nomad cluster. To manage several clusters from one place, Caravan
 is getting a control plane, `caravan server`, backed by PostgreSQL. Agents connect *out*
-to it, so nothing in a cluster has to accept incoming connections. In this preview, agents
-report their applications to the control plane and take syncs and refreshes from it; their
-applications are still configured on each agent.
+to it, so nothing in a cluster has to accept incoming connections. The control plane holds
+the applications and the repository credentials of every cluster; each agent receives
+those of its own cluster and reports their state back. This preview is driven from the
+command line; the web interface of the control plane comes next.
 
 ```sh
 export CARAVAN_DATABASE_URL=postgres://caravan:secret@db:5432/caravan
@@ -388,14 +389,26 @@ creates its private key, which never leaves its machine, and receives a client c
 valid for 30 days, stored in `<data dir>/controlplane`. It renews it on its own ten days
 before it expires.
 
-From then on, `caravan agent` connects to the control plane at start, reconnects when the
-connection drops, and keeps reconciling on its own meanwhile:
+From then on, `caravan agent` takes its applications and repositories from the control
+plane, and only from it: an enrolled agent whose configuration declares its own refuses to
+start. Its configuration keeps the Nomad address, the listen address and the other local
+settings. It reconnects when the connection drops, and keeps reconciling meanwhile with the
+last configuration it received, which it also deploys at start when the control plane is
+unreachable.
 
 ```sh
-caravan cluster get prod-eu                    # its agents and applications
+echo "$GITHUB_TOKEN" | caravan cluster repo add deploy \
+  --url https://github.com/acme/deploy.git --username x-access-token --password-stdin
+caravan cluster app create web --cluster prod-eu \
+  --repo https://github.com/acme/deploy.git --path apps/web --revision main \
+  --namespace web --create-namespace --auto-sync --prune
+caravan cluster get prod-eu                    # its agents, their configuration, the applications
 caravan cluster sync prod-eu web --prune       # sync an application through its agent
-caravan cluster refresh prod-eu web
+caravan cluster app delete web                 # its jobs keep running, no longer managed
 ```
+
+An agent receives the credentials of the repositories its applications use, and no others.
+Secrets are encrypted in the database with `CARAVAN_SECRET_KEY` and never returned by the API.
 
 Several servers can share the database: commands reach the agent through whichever server
 it is connected to (PostgreSQL `LISTEN/NOTIFY`). Deleting a cluster revokes its agents.

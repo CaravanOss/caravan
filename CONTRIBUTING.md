@@ -100,7 +100,8 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | `internal/controlplane` | `caravan server`: clusters, enrolment, the agent gateway |
 | `internal/controlplane/db` | PostgreSQL schema (goose migrations), queries (sqlc) |
 | `internal/controlplane/pki` | Caravan's certificate authority |
-| `internal/agentlink` | The agent's side of the control plane: enrolment, the connection, certificate renewal |
+| `internal/agentlink` | The agent's side of the control plane: enrolment, the connection, certificate renewal, the configuration it receives |
+| `internal/configpb` | Conversions between the control plane API and the agent's configuration documents |
 | `web/src/pages`, `web/src/components/caravan` | Web UI pages and Caravan components (React, TypeScript, Tailwind CSS) |
 | `web/src/components/base`, `web/src/styles` | [BoardUI](https://github.com/BoardUI/boardui) components and design tokens |
 | `test/e2e` | End-to-end test against a real Nomad |

@@ -48,7 +48,7 @@ func (q *Queries) DeleteApplicationStatusExcept(ctx context.Context, arg DeleteA
 }
 
 const getAgent = `-- name: GetAgent :one
-SELECT id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at FROM agents WHERE id = $1 AND org_id = $2 AND cluster_id = $3
+SELECT id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at, config_version, config_error FROM agents WHERE id = $1 AND org_id = $2 AND cluster_id = $3
 `
 
 type GetAgentParams struct {
@@ -71,6 +71,8 @@ func (q *Queries) GetAgent(ctx context.Context, arg GetAgentParams) (Agent, erro
 		&i.EnrolledAt,
 		&i.LastSeenAt,
 		&i.DisconnectedAt,
+		&i.ConfigVersion,
+		&i.ConfigError,
 	)
 	return i, err
 }

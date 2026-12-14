@@ -38,7 +38,7 @@ func (q *Queries) ClaimEnrollmentToken(ctx context.Context, tokenHash []byte) (E
 const createAgent = `-- name: CreateAgent :one
 INSERT INTO agents (id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at
+RETURNING id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at, config_version, config_error
 `
 
 type CreateAgentParams struct {
@@ -73,12 +73,14 @@ func (q *Queries) CreateAgent(ctx context.Context, arg CreateAgentParams) (Agent
 		&i.EnrolledAt,
 		&i.LastSeenAt,
 		&i.DisconnectedAt,
+		&i.ConfigVersion,
+		&i.ConfigError,
 	)
 	return i, err
 }
 
 const createCluster = `-- name: CreateCluster :one
-INSERT INTO clusters (org_id, name, labels) VALUES ($1, $2, $3) RETURNING id, org_id, name, labels, created_at, updated_at, resource_version
+INSERT INTO clusters (org_id, name, labels) VALUES ($1, $2, $3) RETURNING id, org_id, name, labels, created_at, updated_at, resource_version, config_version
 `
 
 type CreateClusterParams struct {
@@ -98,6 +100,7 @@ func (q *Queries) CreateCluster(ctx context.Context, arg CreateClusterParams) (C
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ResourceVersion,
+		&i.ConfigVersion,
 	)
 	return i, err
 }
@@ -154,7 +157,7 @@ func (q *Queries) DeleteCluster(ctx context.Context, arg DeleteClusterParams) (i
 }
 
 const getClusterByID = `-- name: GetClusterByID :one
-SELECT id, org_id, name, labels, created_at, updated_at, resource_version FROM clusters WHERE id = $1
+SELECT id, org_id, name, labels, created_at, updated_at, resource_version, config_version FROM clusters WHERE id = $1
 `
 
 func (q *Queries) GetClusterByID(ctx context.Context, id pgtype.UUID) (Cluster, error) {
@@ -168,12 +171,13 @@ func (q *Queries) GetClusterByID(ctx context.Context, id pgtype.UUID) (Cluster, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ResourceVersion,
+		&i.ConfigVersion,
 	)
 	return i, err
 }
 
 const getClusterByName = `-- name: GetClusterByName :one
-SELECT id, org_id, name, labels, created_at, updated_at, resource_version FROM clusters WHERE org_id = $1 AND name = $2
+SELECT id, org_id, name, labels, created_at, updated_at, resource_version, config_version FROM clusters WHERE org_id = $1 AND name = $2
 `
 
 type GetClusterByNameParams struct {
@@ -192,12 +196,13 @@ func (q *Queries) GetClusterByName(ctx context.Context, arg GetClusterByNamePara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ResourceVersion,
+		&i.ConfigVersion,
 	)
 	return i, err
 }
 
 const listAgents = `-- name: ListAgents :many
-SELECT id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at FROM agents WHERE org_id = $1 ORDER BY enrolled_at
+SELECT id, org_id, cluster_id, hostname, version, certificate_serial, certificate_expires_at, enrolled_at, last_seen_at, disconnected_at, config_version, config_error FROM agents WHERE org_id = $1 ORDER BY enrolled_at
 `
 
 func (q *Queries) ListAgents(ctx context.Context, orgID pgtype.UUID) ([]Agent, error) {
@@ -220,6 +225,8 @@ func (q *Queries) ListAgents(ctx context.Context, orgID pgtype.UUID) ([]Agent, e
 			&i.EnrolledAt,
 			&i.LastSeenAt,
 			&i.DisconnectedAt,
+			&i.ConfigVersion,
+			&i.ConfigError,
 		); err != nil {
 			return nil, err
 		}
@@ -232,7 +239,7 @@ func (q *Queries) ListAgents(ctx context.Context, orgID pgtype.UUID) ([]Agent, e
 }
 
 const listClusters = `-- name: ListClusters :many
-SELECT id, org_id, name, labels, created_at, updated_at, resource_version FROM clusters WHERE org_id = $1 ORDER BY name
+SELECT id, org_id, name, labels, created_at, updated_at, resource_version, config_version FROM clusters WHERE org_id = $1 ORDER BY name
 `
 
 func (q *Queries) ListClusters(ctx context.Context, orgID pgtype.UUID) ([]Cluster, error) {
@@ -252,6 +259,7 @@ func (q *Queries) ListClusters(ctx context.Context, orgID pgtype.UUID) ([]Cluste
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ResourceVersion,
+			&i.ConfigVersion,
 		); err != nil {
 			return nil, err
 		}

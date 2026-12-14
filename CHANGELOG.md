@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   take syncs and refreshes from it (`caravan cluster get|sync|refresh`), renew their
   certificate on their own, and keep reconciling while it is unreachable. Several servers
   can share one database.
+- The control plane holds the applications and repository credentials of every cluster
+  (`caravan cluster app|repo`); each enrolled agent receives those of its cluster within
+  seconds, reports the version it runs, and keeps deploying the last one it received
+  while the control plane is unreachable.
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.
 

@@ -48,17 +48,25 @@ type Client struct {
 	// Controller returns the agent's controller, or nil while it is not
 	// running.
 	Controller func() Controller
-	Logger     *slog.Logger
+	// Apply puts to work the applications and repositories the control
+	// plane gives. The last ones applied are kept in the data directory,
+	// so the agent deploys them at start even when the control plane is
+	// unreachable.
+	Apply  func(*v1.ConfigSnapshot) error
+	Logger *slog.Logger
 
 	// HeartbeatInterval and StatusInterval override the defaults (15 s and
 	// 3 s), for tests.
 	HeartbeatInterval time.Duration
 	StatusInterval    time.Duration
+
+	applied int64 // version of the configuration applied
 }
 
 // Run connects to the control plane and keeps reconnecting until ctx is
 // cancelled.
 func (c *Client) Run(ctx context.Context) {
+	c.applyCached()
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -163,6 +171,8 @@ func (c *Client) session(ctx context.Context) error {
 			switch {
 			case msg.GetWelcome() != nil:
 				c.Logger.Info("connected to the control plane", "gateway", id.Gateway, "cluster", msg.GetWelcome().ClusterName)
+			case msg.GetConfig() != nil:
+				send(&v1.ConnectRequest{Message: &v1.ConnectRequest_ConfigApplied{ConfigApplied: c.applyConfig(msg.GetConfig())}})
 			case msg.GetCommand() != nil:
 				send(&v1.ConnectRequest{Message: &v1.ConnectRequest_Result{Result: c.run(msg.GetCommand())}})
 			}

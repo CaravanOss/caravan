@@ -28,6 +28,19 @@ type Agent struct {
 	EnrolledAt           pgtype.Timestamptz
 	LastSeenAt           pgtype.Timestamptz
 	DisconnectedAt       pgtype.Timestamptz
+	ConfigVersion        int64
+	ConfigError          string
+}
+
+type Application struct {
+	ID              pgtype.UUID
+	OrgID           pgtype.UUID
+	ClusterID       pgtype.UUID
+	Name            string
+	Spec            []byte
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	ResourceVersion int64
 }
 
 type ApplicationStatus struct {
@@ -63,6 +76,7 @@ type Cluster struct {
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
 	ResourceVersion int64
+	ConfigVersion   int64
 }
 
 type EnrollmentToken struct {
@@ -80,4 +94,14 @@ type Organization struct {
 	ID        pgtype.UUID
 	Name      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type Repository struct {
+	ID        pgtype.UUID
+	OrgID     pgtype.UUID
+	Name      string
+	Url       string
+	Spec      []byte
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }

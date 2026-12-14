@@ -65,6 +65,7 @@ type Agent struct {
 
 	mu     sync.RWMutex
 	cfg    *config.Config
+	remote *remoteConfig // set when a control plane manages the applications
 	ctrl   *reconcile.Controller
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -223,8 +224,15 @@ func (a *Agent) startLocked(cfg *config.Config) error {
 	return nil
 }
 
-// apply validates a new configuration and puts it to work.
+// apply validates a new configuration and puts it to work. The applications
+// and repositories of a control plane replace the local ones.
 func (a *Agent) apply(cfg *config.Config) error {
+	if r := a.remoteConfig(); r != nil {
+		var err error
+		if cfg, err = a.withRemote(cfg, r); err != nil {
+			return err
+		}
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	old := a.cfg
@@ -372,6 +380,9 @@ func (a *Agent) SetSettings(s config.SettingsDoc) error {
 
 // PutRepository creates (name == "") or replaces the repository called name.
 func (a *Agent) PutRepository(name string, r config.RepositoryDoc) error {
+	if err := a.unmanaged(); err != nil {
+		return err
+	}
 	return a.update(func(doc *config.Document) error {
 		i := indexOf(len(doc.Repositories), func(i int) bool { return doc.Repositories[i].Name == name })
 		if name != "" && i < 0 {
@@ -401,6 +412,9 @@ func (a *Agent) PutRepository(name string, r config.RepositoryDoc) error {
 
 // DeleteRepository removes a repository's credentials.
 func (a *Agent) DeleteRepository(name string) error {
+	if err := a.unmanaged(); err != nil {
+		return err
+	}
 	return a.update(func(doc *config.Document) error {
 		i := indexOf(len(doc.Repositories), func(i int) bool { return doc.Repositories[i].Name == name })
 		if i < 0 {
@@ -414,6 +428,9 @@ func (a *Agent) DeleteRepository(name string) error {
 // PutApplication creates (name == "") or replaces an application. An
 // application cannot be renamed: its name identifies the jobs it owns.
 func (a *Agent) PutApplication(name string, app config.ApplicationDoc) error {
+	if err := a.unmanaged(); err != nil {
+		return err
+	}
 	return a.update(func(doc *config.Document) error {
 		if name != "" && app.Name != name {
 			return &ValidationError{errors.New("an application cannot be renamed; create a new one instead")}
@@ -440,6 +457,9 @@ func (a *Agent) PutApplication(name string, app config.ApplicationDoc) error {
 // DeleteApplication removes an application. Its jobs keep running unless
 // stopJobs is set; either way, they are no longer owned by Caravan.
 func (a *Agent) DeleteApplication(ctx context.Context, name string, stopJobs bool) error {
+	if err := a.unmanaged(); err != nil {
+		return err
+	}
 	ctrl := a.Controller()
 	if ctrl != nil {
 		app, err := ctrl.Get(name)

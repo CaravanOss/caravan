@@ -54,6 +54,9 @@ type Options struct {
 	Auth  Auth
 	// Mode is "file" or "ui".
 	Mode string
+	// Managed tells whether a control plane gives the agent its
+	// applications and repositories.
+	Managed func() bool
 	// Configured reports whether the Nomad cluster is known.
 	Configured func() bool
 	UI         bool
@@ -184,7 +187,10 @@ type statusResponse struct {
 	AuthRequired bool         `json:"authRequired"`
 	// Mode is "ui" when the configuration is edited in the web interface,
 	// "file" when it comes from a configuration file.
-	Mode        string `json:"mode"`
+	Mode string `json:"mode"`
+	// Managed is true when a control plane gives the agent its
+	// applications and repositories: they are read-only here.
+	Managed     bool   `json:"managed"`
 	ExternalURL string `json:"externalUrl,omitempty"`
 	// SetupNeeded is true until the Nomad cluster is configured.
 	SetupNeeded bool `json:"setupNeeded"`
@@ -211,7 +217,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	resp := statusResponse{
 		Version: version.Version, Commit: version.Commit, AuthRequired: s.opts.Auth.AuthRequired(),
-		Mode: s.opts.Mode, ExternalURL: s.opts.Agent().ExternalURL,
+		Mode: s.opts.Mode, Managed: s.opts.Managed != nil && s.opts.Managed(), ExternalURL: s.opts.Agent().ExternalURL,
 		SetupNeeded: s.opts.Configured != nil && !s.opts.Configured(),
 		Console:     s.opts.Agent().Console,
 	}

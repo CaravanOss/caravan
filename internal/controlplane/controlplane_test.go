@@ -56,6 +56,8 @@ type env struct {
 	srv      *controlplane.Server
 	token    string
 	clusters caravanv1connect.ClusterServiceClient
+	repos    caravanv1connect.RepositoryServiceClient
+	apps     caravanv1connect.ApplicationServiceClient
 	gateway  string
 }
 
@@ -91,6 +93,8 @@ func start(t *testing.T, dbURL string, adminToken string) *env {
 	return &env{
 		srv: srv, token: token, gateway: gw,
 		clusters: caravanv1connect.NewClusterServiceClient(http.DefaultClient, api.URL, connect.WithInterceptors(bearer(token))),
+		repos:    caravanv1connect.NewRepositoryServiceClient(http.DefaultClient, api.URL, connect.WithInterceptors(bearer(token))),
+		apps:     caravanv1connect.NewApplicationServiceClient(http.DefaultClient, api.URL, connect.WithInterceptors(bearer(token))),
 	}
 }
 

@@ -142,7 +142,7 @@ func (c *clusterService) agentsByCluster(ctx context.Context) (map[pgtype.UUID][
 	return out, nil
 }
 
-func (c *clusterService) ListApplications(ctx context.Context, req *connect.Request[v1.ListApplicationsRequest]) (*connect.Response[v1.ListApplicationsResponse], error) {
+func (c *clusterService) ListApplicationStatuses(ctx context.Context, req *connect.Request[v1.ListApplicationStatusesRequest]) (*connect.Response[v1.ListApplicationStatusesResponse], error) {
 	cl, err := c.get(ctx, req.Msg.Cluster)
 	if err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func (c *clusterService) ListApplications(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, internal(c.s.log, err)
 	}
-	out := &v1.ListApplicationsResponse{Applications: make([]*v1.ApplicationStatus, 0, len(rows))}
+	out := &v1.ListApplicationStatusesResponse{Applications: make([]*v1.ApplicationStatus, 0, len(rows))}
 	for _, r := range rows {
 		out.Applications = append(out.Applications, &v1.ApplicationStatus{
 			Name: r.Name, Project: r.Project, Namespace: r.Namespace, SyncStatus: r.SyncStatus,
@@ -202,7 +202,7 @@ func ts(t pgtype.Timestamptz) *timestamppb.Timestamp {
 }
 
 func toCluster(r dbq.Cluster, agents []dbq.Agent) *v1.Cluster {
-	c := &v1.Cluster{Id: r.ID.String(), Name: r.Name, CreatedAt: ts(r.CreatedAt), Labels: map[string]string{}}
+	c := &v1.Cluster{Id: r.ID.String(), Name: r.Name, CreatedAt: ts(r.CreatedAt), Labels: map[string]string{}, ConfigVersion: r.ConfigVersion}
 	_ = json.Unmarshal(r.Labels, &c.Labels)
 	for _, a := range agents {
 		c.Agents = append(c.Agents, &v1.Agent{
@@ -210,6 +210,7 @@ func toCluster(r dbq.Cluster, agents []dbq.Agent) *v1.Cluster {
 			EnrolledAt: ts(a.EnrolledAt), CertificateExpiresAt: ts(a.CertificateExpiresAt), LastSeenAt: ts(a.LastSeenAt),
 			Connected: a.LastSeenAt.Valid && time.Since(a.LastSeenAt.Time) < onlineWindow &&
 				(!a.DisconnectedAt.Valid || a.DisconnectedAt.Time.Before(a.LastSeenAt.Time)),
+			ConfigVersion: a.ConfigVersion, ConfigError: a.ConfigError,
 		})
 	}
 	return c

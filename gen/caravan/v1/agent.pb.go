@@ -177,6 +177,7 @@ type ConnectRequest struct {
 	//	*ConnectRequest_Heartbeat
 	//	*ConnectRequest_Statuses
 	//	*ConnectRequest_Result
+	//	*ConnectRequest_ConfigApplied
 	Message       isConnectRequest_Message `protobuf_oneof:"message"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -255,6 +256,15 @@ func (x *ConnectRequest) GetResult() *CommandResult {
 	return nil
 }
 
+func (x *ConnectRequest) GetConfigApplied() *ConfigApplied {
+	if x != nil {
+		if x, ok := x.Message.(*ConnectRequest_ConfigApplied); ok {
+			return x.ConfigApplied
+		}
+	}
+	return nil
+}
+
 type isConnectRequest_Message interface {
 	isConnectRequest_Message()
 }
@@ -275,6 +285,10 @@ type ConnectRequest_Result struct {
 	Result *CommandResult `protobuf:"bytes,4,opt,name=result,proto3,oneof"`
 }
 
+type ConnectRequest_ConfigApplied struct {
+	ConfigApplied *ConfigApplied `protobuf:"bytes,5,opt,name=config_applied,json=configApplied,proto3,oneof"`
+}
+
 func (*ConnectRequest_Hello) isConnectRequest_Message() {}
 
 func (*ConnectRequest_Heartbeat) isConnectRequest_Message() {}
@@ -282,6 +296,63 @@ func (*ConnectRequest_Heartbeat) isConnectRequest_Message() {}
 func (*ConnectRequest_Statuses) isConnectRequest_Message() {}
 
 func (*ConnectRequest_Result) isConnectRequest_Message() {}
+
+func (*ConnectRequest_ConfigApplied) isConnectRequest_Message() {}
+
+// ConfigApplied tells whether the agent put a configuration snapshot to
+// work.
+type ConfigApplied struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Version int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	// Empty when it was applied.
+	Error         string `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfigApplied) Reset() {
+	*x = ConfigApplied{}
+	mi := &file_caravan_v1_agent_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigApplied) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigApplied) ProtoMessage() {}
+
+func (x *ConfigApplied) ProtoReflect() protoreflect.Message {
+	mi := &file_caravan_v1_agent_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigApplied.ProtoReflect.Descriptor instead.
+func (*ConfigApplied) Descriptor() ([]byte, []int) {
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ConfigApplied) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ConfigApplied) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
 
 // Hello is the first message of a connection.
 type Hello struct {
@@ -294,7 +365,7 @@ type Hello struct {
 
 func (x *Hello) Reset() {
 	*x = Hello{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[3]
+	mi := &file_caravan_v1_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -306,7 +377,7 @@ func (x *Hello) String() string {
 func (*Hello) ProtoMessage() {}
 
 func (x *Hello) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[3]
+	mi := &file_caravan_v1_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -319,7 +390,7 @@ func (x *Hello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hello.ProtoReflect.Descriptor instead.
 func (*Hello) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{3}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Hello) GetHostname() string {
@@ -344,7 +415,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[4]
+	mi := &file_caravan_v1_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +427,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[4]
+	mi := &file_caravan_v1_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +440,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{4}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{5}
 }
 
 // ApplicationStatuses is the full list of the agent's applications: the
@@ -383,7 +454,7 @@ type ApplicationStatuses struct {
 
 func (x *ApplicationStatuses) Reset() {
 	*x = ApplicationStatuses{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[5]
+	mi := &file_caravan_v1_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -395,7 +466,7 @@ func (x *ApplicationStatuses) String() string {
 func (*ApplicationStatuses) ProtoMessage() {}
 
 func (x *ApplicationStatuses) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[5]
+	mi := &file_caravan_v1_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -408,7 +479,7 @@ func (x *ApplicationStatuses) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplicationStatuses.ProtoReflect.Descriptor instead.
 func (*ApplicationStatuses) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{5}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ApplicationStatuses) GetApplications() []*ApplicationStatus {
@@ -431,7 +502,7 @@ type CommandResult struct {
 
 func (x *CommandResult) Reset() {
 	*x = CommandResult{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[6]
+	mi := &file_caravan_v1_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -443,7 +514,7 @@ func (x *CommandResult) String() string {
 func (*CommandResult) ProtoMessage() {}
 
 func (x *CommandResult) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[6]
+	mi := &file_caravan_v1_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -456,7 +527,7 @@ func (x *CommandResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandResult.ProtoReflect.Descriptor instead.
 func (*CommandResult) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{6}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CommandResult) GetCommandId() string {
@@ -486,6 +557,7 @@ type ConnectResponse struct {
 	//
 	//	*ConnectResponse_Command
 	//	*ConnectResponse_Welcome
+	//	*ConnectResponse_Config
 	Message       isConnectResponse_Message `protobuf_oneof:"message"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -493,7 +565,7 @@ type ConnectResponse struct {
 
 func (x *ConnectResponse) Reset() {
 	*x = ConnectResponse{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[7]
+	mi := &file_caravan_v1_agent_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -505,7 +577,7 @@ func (x *ConnectResponse) String() string {
 func (*ConnectResponse) ProtoMessage() {}
 
 func (x *ConnectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[7]
+	mi := &file_caravan_v1_agent_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -518,7 +590,7 @@ func (x *ConnectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectResponse.ProtoReflect.Descriptor instead.
 func (*ConnectResponse) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{7}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ConnectResponse) GetMessage() isConnectResponse_Message {
@@ -546,6 +618,15 @@ func (x *ConnectResponse) GetWelcome() *Welcome {
 	return nil
 }
 
+func (x *ConnectResponse) GetConfig() *ConfigSnapshot {
+	if x != nil {
+		if x, ok := x.Message.(*ConnectResponse_Config); ok {
+			return x.Config
+		}
+	}
+	return nil
+}
+
 type isConnectResponse_Message interface {
 	isConnectResponse_Message()
 }
@@ -558,9 +639,15 @@ type ConnectResponse_Welcome struct {
 	Welcome *Welcome `protobuf:"bytes,2,opt,name=welcome,proto3,oneof"`
 }
 
+type ConnectResponse_Config struct {
+	Config *ConfigSnapshot `protobuf:"bytes,3,opt,name=config,proto3,oneof"`
+}
+
 func (*ConnectResponse_Command) isConnectResponse_Message() {}
 
 func (*ConnectResponse_Welcome) isConnectResponse_Message() {}
+
+func (*ConnectResponse_Config) isConnectResponse_Message() {}
 
 // Welcome tells the agent the control plane accepted its connection.
 type Welcome struct {
@@ -572,7 +659,7 @@ type Welcome struct {
 
 func (x *Welcome) Reset() {
 	*x = Welcome{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[8]
+	mi := &file_caravan_v1_agent_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -584,7 +671,7 @@ func (x *Welcome) String() string {
 func (*Welcome) ProtoMessage() {}
 
 func (x *Welcome) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[8]
+	mi := &file_caravan_v1_agent_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -597,7 +684,7 @@ func (x *Welcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Welcome.ProtoReflect.Descriptor instead.
 func (*Welcome) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{8}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Welcome) GetClusterName() string {
@@ -623,7 +710,7 @@ type Command struct {
 
 func (x *Command) Reset() {
 	*x = Command{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[9]
+	mi := &file_caravan_v1_agent_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -635,7 +722,7 @@ func (x *Command) String() string {
 func (*Command) ProtoMessage() {}
 
 func (x *Command) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[9]
+	mi := &file_caravan_v1_agent_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -648,7 +735,7 @@ func (x *Command) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Command.ProtoReflect.Descriptor instead.
 func (*Command) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{9}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Command) GetId() string {
@@ -715,7 +802,7 @@ type RefreshCommand struct {
 
 func (x *RefreshCommand) Reset() {
 	*x = RefreshCommand{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[10]
+	mi := &file_caravan_v1_agent_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -727,7 +814,7 @@ func (x *RefreshCommand) String() string {
 func (*RefreshCommand) ProtoMessage() {}
 
 func (x *RefreshCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[10]
+	mi := &file_caravan_v1_agent_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -740,7 +827,7 @@ func (x *RefreshCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshCommand.ProtoReflect.Descriptor instead.
 func (*RefreshCommand) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{10}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RefreshCommand) GetApplication() string {
@@ -762,7 +849,7 @@ type SyncCommand struct {
 
 func (x *SyncCommand) Reset() {
 	*x = SyncCommand{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[11]
+	mi := &file_caravan_v1_agent_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +861,7 @@ func (x *SyncCommand) String() string {
 func (*SyncCommand) ProtoMessage() {}
 
 func (x *SyncCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[11]
+	mi := &file_caravan_v1_agent_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +874,7 @@ func (x *SyncCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncCommand.ProtoReflect.Descriptor instead.
 func (*SyncCommand) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{11}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SyncCommand) GetApplication() string {
@@ -828,7 +915,7 @@ type RenewCertificateRequest struct {
 
 func (x *RenewCertificateRequest) Reset() {
 	*x = RenewCertificateRequest{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[12]
+	mi := &file_caravan_v1_agent_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -840,7 +927,7 @@ func (x *RenewCertificateRequest) String() string {
 func (*RenewCertificateRequest) ProtoMessage() {}
 
 func (x *RenewCertificateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[12]
+	mi := &file_caravan_v1_agent_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -853,7 +940,7 @@ func (x *RenewCertificateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewCertificateRequest.ProtoReflect.Descriptor instead.
 func (*RenewCertificateRequest) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{12}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RenewCertificateRequest) GetCsr() []byte {
@@ -873,7 +960,7 @@ type RenewCertificateResponse struct {
 
 func (x *RenewCertificateResponse) Reset() {
 	*x = RenewCertificateResponse{}
-	mi := &file_caravan_v1_agent_proto_msgTypes[13]
+	mi := &file_caravan_v1_agent_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -885,7 +972,7 @@ func (x *RenewCertificateResponse) String() string {
 func (*RenewCertificateResponse) ProtoMessage() {}
 
 func (x *RenewCertificateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_caravan_v1_agent_proto_msgTypes[13]
+	mi := &file_caravan_v1_agent_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -898,7 +985,7 @@ func (x *RenewCertificateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenewCertificateResponse.ProtoReflect.Descriptor instead.
 func (*RenewCertificateResponse) Descriptor() ([]byte, []int) {
-	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{13}
+	return file_caravan_v1_agent_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RenewCertificateResponse) GetCertificate() []byte {
@@ -920,7 +1007,7 @@ var File_caravan_v1_agent_proto protoreflect.FileDescriptor
 const file_caravan_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"\x16caravan/v1/agent.proto\x12\n" +
-	"caravan.v1\x1a\x1dcaravan/v1/applications.proto\"m\n" +
+	"caravan.v1\x1a\x1dcaravan/v1/applications.proto\x1a\x17caravan/v1/config.proto\"m\n" +
 	"\rEnrollRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x10\n" +
 	"\x03csr\x18\x02 \x01(\fR\x03csr\x12\x1a\n" +
@@ -932,13 +1019,17 @@ const file_caravan_v1_agent_proto_rawDesc = "" +
 	"cluster_id\x18\x02 \x01(\tR\tclusterId\x12!\n" +
 	"\fcluster_name\x18\x03 \x01(\tR\vclusterName\x12 \n" +
 	"\vcertificate\x18\x04 \x01(\fR\vcertificate\x12%\n" +
-	"\x0eca_certificate\x18\x05 \x01(\fR\rcaCertificate\"\xf1\x01\n" +
+	"\x0eca_certificate\x18\x05 \x01(\fR\rcaCertificate\"\xb5\x02\n" +
 	"\x0eConnectRequest\x12)\n" +
 	"\x05hello\x18\x01 \x01(\v2\x11.caravan.v1.HelloH\x00R\x05hello\x125\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x15.caravan.v1.HeartbeatH\x00R\theartbeat\x12=\n" +
 	"\bstatuses\x18\x03 \x01(\v2\x1f.caravan.v1.ApplicationStatusesH\x00R\bstatuses\x123\n" +
-	"\x06result\x18\x04 \x01(\v2\x19.caravan.v1.CommandResultH\x00R\x06resultB\t\n" +
-	"\amessage\"=\n" +
+	"\x06result\x18\x04 \x01(\v2\x19.caravan.v1.CommandResultH\x00R\x06result\x12B\n" +
+	"\x0econfig_applied\x18\x05 \x01(\v2\x19.caravan.v1.ConfigAppliedH\x00R\rconfigAppliedB\t\n" +
+	"\amessage\"?\n" +
+	"\rConfigApplied\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"=\n" +
 	"\x05Hello\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\"\v\n" +
@@ -949,10 +1040,11 @@ const file_caravan_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12!\n" +
-	"\foperation_id\x18\x03 \x01(\tR\voperationId\"~\n" +
+	"\foperation_id\x18\x03 \x01(\tR\voperationId\"\xb4\x01\n" +
 	"\x0fConnectResponse\x12/\n" +
 	"\acommand\x18\x01 \x01(\v2\x13.caravan.v1.CommandH\x00R\acommand\x12/\n" +
-	"\awelcome\x18\x02 \x01(\v2\x13.caravan.v1.WelcomeH\x00R\awelcomeB\t\n" +
+	"\awelcome\x18\x02 \x01(\v2\x13.caravan.v1.WelcomeH\x00R\awelcome\x124\n" +
+	"\x06config\x18\x03 \x01(\v2\x1a.caravan.v1.ConfigSnapshotH\x00R\x06configB\t\n" +
 	"\amessage\",\n" +
 	"\aWelcome\x12!\n" +
 	"\fcluster_name\x18\x01 \x01(\tR\vclusterName\"\xad\x01\n" +
@@ -991,45 +1083,49 @@ func file_caravan_v1_agent_proto_rawDescGZIP() []byte {
 	return file_caravan_v1_agent_proto_rawDescData
 }
 
-var file_caravan_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_caravan_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_caravan_v1_agent_proto_goTypes = []any{
 	(*EnrollRequest)(nil),            // 0: caravan.v1.EnrollRequest
 	(*EnrollResponse)(nil),           // 1: caravan.v1.EnrollResponse
 	(*ConnectRequest)(nil),           // 2: caravan.v1.ConnectRequest
-	(*Hello)(nil),                    // 3: caravan.v1.Hello
-	(*Heartbeat)(nil),                // 4: caravan.v1.Heartbeat
-	(*ApplicationStatuses)(nil),      // 5: caravan.v1.ApplicationStatuses
-	(*CommandResult)(nil),            // 6: caravan.v1.CommandResult
-	(*ConnectResponse)(nil),          // 7: caravan.v1.ConnectResponse
-	(*Welcome)(nil),                  // 8: caravan.v1.Welcome
-	(*Command)(nil),                  // 9: caravan.v1.Command
-	(*RefreshCommand)(nil),           // 10: caravan.v1.RefreshCommand
-	(*SyncCommand)(nil),              // 11: caravan.v1.SyncCommand
-	(*RenewCertificateRequest)(nil),  // 12: caravan.v1.RenewCertificateRequest
-	(*RenewCertificateResponse)(nil), // 13: caravan.v1.RenewCertificateResponse
-	(*ApplicationStatus)(nil),        // 14: caravan.v1.ApplicationStatus
+	(*ConfigApplied)(nil),            // 3: caravan.v1.ConfigApplied
+	(*Hello)(nil),                    // 4: caravan.v1.Hello
+	(*Heartbeat)(nil),                // 5: caravan.v1.Heartbeat
+	(*ApplicationStatuses)(nil),      // 6: caravan.v1.ApplicationStatuses
+	(*CommandResult)(nil),            // 7: caravan.v1.CommandResult
+	(*ConnectResponse)(nil),          // 8: caravan.v1.ConnectResponse
+	(*Welcome)(nil),                  // 9: caravan.v1.Welcome
+	(*Command)(nil),                  // 10: caravan.v1.Command
+	(*RefreshCommand)(nil),           // 11: caravan.v1.RefreshCommand
+	(*SyncCommand)(nil),              // 12: caravan.v1.SyncCommand
+	(*RenewCertificateRequest)(nil),  // 13: caravan.v1.RenewCertificateRequest
+	(*RenewCertificateResponse)(nil), // 14: caravan.v1.RenewCertificateResponse
+	(*ApplicationStatus)(nil),        // 15: caravan.v1.ApplicationStatus
+	(*ConfigSnapshot)(nil),           // 16: caravan.v1.ConfigSnapshot
 }
 var file_caravan_v1_agent_proto_depIdxs = []int32{
-	3,  // 0: caravan.v1.ConnectRequest.hello:type_name -> caravan.v1.Hello
-	4,  // 1: caravan.v1.ConnectRequest.heartbeat:type_name -> caravan.v1.Heartbeat
-	5,  // 2: caravan.v1.ConnectRequest.statuses:type_name -> caravan.v1.ApplicationStatuses
-	6,  // 3: caravan.v1.ConnectRequest.result:type_name -> caravan.v1.CommandResult
-	14, // 4: caravan.v1.ApplicationStatuses.applications:type_name -> caravan.v1.ApplicationStatus
-	9,  // 5: caravan.v1.ConnectResponse.command:type_name -> caravan.v1.Command
-	8,  // 6: caravan.v1.ConnectResponse.welcome:type_name -> caravan.v1.Welcome
-	10, // 7: caravan.v1.Command.refresh:type_name -> caravan.v1.RefreshCommand
-	11, // 8: caravan.v1.Command.sync:type_name -> caravan.v1.SyncCommand
-	0,  // 9: caravan.v1.AgentService.Enroll:input_type -> caravan.v1.EnrollRequest
-	2,  // 10: caravan.v1.AgentService.Connect:input_type -> caravan.v1.ConnectRequest
-	12, // 11: caravan.v1.AgentService.RenewCertificate:input_type -> caravan.v1.RenewCertificateRequest
-	1,  // 12: caravan.v1.AgentService.Enroll:output_type -> caravan.v1.EnrollResponse
-	7,  // 13: caravan.v1.AgentService.Connect:output_type -> caravan.v1.ConnectResponse
-	13, // 14: caravan.v1.AgentService.RenewCertificate:output_type -> caravan.v1.RenewCertificateResponse
-	12, // [12:15] is the sub-list for method output_type
-	9,  // [9:12] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	4,  // 0: caravan.v1.ConnectRequest.hello:type_name -> caravan.v1.Hello
+	5,  // 1: caravan.v1.ConnectRequest.heartbeat:type_name -> caravan.v1.Heartbeat
+	6,  // 2: caravan.v1.ConnectRequest.statuses:type_name -> caravan.v1.ApplicationStatuses
+	7,  // 3: caravan.v1.ConnectRequest.result:type_name -> caravan.v1.CommandResult
+	3,  // 4: caravan.v1.ConnectRequest.config_applied:type_name -> caravan.v1.ConfigApplied
+	15, // 5: caravan.v1.ApplicationStatuses.applications:type_name -> caravan.v1.ApplicationStatus
+	10, // 6: caravan.v1.ConnectResponse.command:type_name -> caravan.v1.Command
+	9,  // 7: caravan.v1.ConnectResponse.welcome:type_name -> caravan.v1.Welcome
+	16, // 8: caravan.v1.ConnectResponse.config:type_name -> caravan.v1.ConfigSnapshot
+	11, // 9: caravan.v1.Command.refresh:type_name -> caravan.v1.RefreshCommand
+	12, // 10: caravan.v1.Command.sync:type_name -> caravan.v1.SyncCommand
+	0,  // 11: caravan.v1.AgentService.Enroll:input_type -> caravan.v1.EnrollRequest
+	2,  // 12: caravan.v1.AgentService.Connect:input_type -> caravan.v1.ConnectRequest
+	13, // 13: caravan.v1.AgentService.RenewCertificate:input_type -> caravan.v1.RenewCertificateRequest
+	1,  // 14: caravan.v1.AgentService.Enroll:output_type -> caravan.v1.EnrollResponse
+	8,  // 15: caravan.v1.AgentService.Connect:output_type -> caravan.v1.ConnectResponse
+	14, // 16: caravan.v1.AgentService.RenewCertificate:output_type -> caravan.v1.RenewCertificateResponse
+	14, // [14:17] is the sub-list for method output_type
+	11, // [11:14] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_caravan_v1_agent_proto_init() }
@@ -1038,17 +1134,20 @@ func file_caravan_v1_agent_proto_init() {
 		return
 	}
 	file_caravan_v1_applications_proto_init()
+	file_caravan_v1_config_proto_init()
 	file_caravan_v1_agent_proto_msgTypes[2].OneofWrappers = []any{
 		(*ConnectRequest_Hello)(nil),
 		(*ConnectRequest_Heartbeat)(nil),
 		(*ConnectRequest_Statuses)(nil),
 		(*ConnectRequest_Result)(nil),
+		(*ConnectRequest_ConfigApplied)(nil),
 	}
-	file_caravan_v1_agent_proto_msgTypes[7].OneofWrappers = []any{
+	file_caravan_v1_agent_proto_msgTypes[8].OneofWrappers = []any{
 		(*ConnectResponse_Command)(nil),
 		(*ConnectResponse_Welcome)(nil),
+		(*ConnectResponse_Config)(nil),
 	}
-	file_caravan_v1_agent_proto_msgTypes[9].OneofWrappers = []any{
+	file_caravan_v1_agent_proto_msgTypes[10].OneofWrappers = []any{
 		(*Command_Refresh)(nil),
 		(*Command_Sync)(nil),
 	}
@@ -1058,7 +1157,7 @@ func file_caravan_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_caravan_v1_agent_proto_rawDesc), len(file_caravan_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

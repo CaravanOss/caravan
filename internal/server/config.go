@@ -195,6 +195,9 @@ func (s *Server) configError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, "bad_request", bad.msg)
 	case errors.As(err, &invalid):
 		writeError(w, http.StatusBadRequest, "invalid", friendly(invalid.Error()))
+	case errors.Is(err, agent.ErrManaged):
+		writeError(w, http.StatusConflict, "managed",
+			"This agent's applications and repositories come from its control plane. Change them there.")
 	case errors.Is(err, agent.ErrReadOnly):
 		writeError(w, http.StatusConflict, "read_only",
 			"This agent is configured by a file. Edit the file and restart the agent to change its configuration.")

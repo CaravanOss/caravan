@@ -3,6 +3,7 @@ syntax = "proto3";
 package caravan.v1;
 
 import "caravan/v1/applications.proto";
+import "caravan/v1/config.proto";
 
 option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
 
@@ -49,7 +50,16 @@ message ConnectRequest {
     Heartbeat heartbeat = 2;
     ApplicationStatuses statuses = 3;
     CommandResult result = 4;
+    ConfigApplied config_applied = 5;
   }
+}
+
+// ConfigApplied tells whether the agent put a configuration snapshot to
+// work.
+message ConfigApplied {
+  int64 version = 1;
+  // Empty when it was applied.
+  string error = 2;
 }
 
 // Hello is the first message of a connection.
@@ -78,6 +88,7 @@ message ConnectResponse {
   oneof message {
     Command command = 1;
     Welcome welcome = 2;
+    ConfigSnapshot config = 3;
   }
 }
 

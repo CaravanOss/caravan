@@ -95,7 +95,8 @@ func (a *agentService) Connect(ctx context.Context, stream *connect.BidiStream[v
 		return nil
 	}
 	cluster := ag.ClusterID.String()
-	conn := &agentConn{agentID: ag.ID.String(), send: make(chan *v1.Command, 16)}
+	conn := &agentConn{agentID: ag.ID.String(), send: make(chan *v1.Command, 16), config: make(chan struct{}, 1)}
+	conn.configChanged() // The agent gets its configuration first.
 	a.s.hub.add(cluster, conn)
 	defer a.s.hub.remove(cluster, conn)
 	defer func() {
@@ -116,6 +117,19 @@ func (a *agentService) Connect(ctx context.Context, stream *connect.BidiStream[v
 			case <-ctx.Done():
 				sendErr <- nil
 				return
+			case <-conn.config:
+				snap, err := a.s.snapshot(ctx, ag.ClusterID)
+				if err != nil {
+					if ctx.Err() == nil {
+						log.Error("cannot build the configuration", "error", err)
+					}
+					sendErr <- err
+					return
+				}
+				if err := stream.Send(&v1.ConnectResponse{Message: &v1.ConnectResponse_Config{Config: snap}}); err != nil {
+					sendErr <- err
+					return
+				}
 			case cmd := <-conn.send:
 				if err := stream.Send(&v1.ConnectResponse{Message: &v1.ConnectResponse_Command{Command: cmd}}); err != nil {
 					sendErr <- err
@@ -142,6 +156,13 @@ func (a *agentService) Connect(ctx context.Context, stream *connect.BidiStream[v
 		case *v1.ConnectRequest_Statuses:
 			if err := a.s.saveStatuses(ctx, ag, m.Statuses.Applications); err != nil {
 				log.Warn("cannot save the application statuses", "error", err)
+			}
+		case *v1.ConnectRequest_ConfigApplied:
+			if m.ConfigApplied.Error != "" {
+				log.Warn("the agent refused its configuration", "version", m.ConfigApplied.Version, "error", m.ConfigApplied.Error)
+			}
+			if err := a.s.db.SetAgentConfig(ctx, dbq.SetAgentConfigParams{ID: ag.ID, ConfigVersion: m.ConfigApplied.Version, ConfigError: m.ConfigApplied.Error}); err != nil {
+				log.Warn("cannot record the configuration of the agent", "error", err)
 			}
 		case *v1.ConnectRequest_Result:
 			a.s.hub.publishResult(ctx, resultNote{CommandID: m.Result.CommandId, Error: m.Result.Error, OperationID: m.Result.OperationId})

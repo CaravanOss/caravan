@@ -1,0 +1,141 @@
+syntax = "proto3";
+
+package caravan.v1;
+
+option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
+
+// RepositoryService manages the Git repositories of the organization and
+// their credentials. Secrets are write-only: they are never returned.
+service RepositoryService {
+  rpc ListRepositories(ListRepositoriesRequest) returns (ListRepositoriesResponse);
+  // PutRepository creates or replaces a repository. A secret left unset
+  // keeps its current value; set it to an empty string to remove it.
+  rpc PutRepository(PutRepositoryRequest) returns (PutRepositoryResponse);
+  rpc DeleteRepository(DeleteRepositoryRequest) returns (DeleteRepositoryResponse);
+}
+
+// ApplicationService manages the applications deployed by the agents.
+service ApplicationService {
+  rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse);
+  // PutApplication creates or replaces an application. Its agent receives
+  // it within seconds.
+  rpc PutApplication(PutApplicationRequest) returns (PutApplicationResponse);
+  // DeleteApplication removes an application. Its jobs keep running in
+  // Nomad, no longer managed.
+  rpc DeleteApplication(DeleteApplicationRequest) returns (DeleteApplicationResponse);
+}
+
+message Repository {
+  // DNS-1123 label, unique in the organization.
+  string name = 1;
+  string url = 2;
+  string username = 3;
+  // Password or access token, for HTTPS.
+  optional string password = 4;
+  // PEM-encoded private key, for SSH.
+  optional string ssh_key = 5;
+  CommitStatus commit_status = 6;
+  // Set in responses instead of the secrets.
+  bool password_set = 7;
+  bool ssh_key_set = 8;
+}
+
+// CommitStatus posts the sync and health of applications on commits.
+message CommitStatus {
+  // github, gitlab, gitea or forgejo.
+  string provider = 1;
+  string api_url = 2;
+  // owner/name, when it cannot be read from the URL.
+  string repository = 3;
+  optional string token = 4;
+  bool token_set = 5;
+}
+
+message Application {
+  // DNS-1123 label, unique in the organization.
+  string name = 1;
+  // The cluster that runs it.
+  string cluster = 2;
+  string project = 3;
+  // Git URL; its credentials come from the repository with this URL.
+  string repo = 4;
+  // Branch, tag or commit. Default: the default branch.
+  string revision = 5;
+  string path = 6;
+  repeated string include = 7;
+  repeated string var_files = 8;
+  map<string, string> vars = 9;
+  string namespace = 10;
+  SyncPolicy sync_policy = 11;
+  repeated IgnoreDifferences ignore_differences = 12;
+}
+
+message SyncPolicy {
+  bool auto_sync = 1;
+  bool prune = 2;
+  bool self_heal = 3;
+  bool create_namespace = 4;
+  bool adopt_existing = 5;
+  bool prune_purge = 6;
+  int32 max_prune = 7;
+  // A duration such as "5m".
+  string health_timeout = 8;
+  optional int32 retry_limit = 9;
+}
+
+message IgnoreDifferences {
+  // Empty: every job of the application.
+  string job = 1;
+  repeated string paths = 2;
+}
+
+message ListRepositoriesRequest {}
+
+message ListRepositoriesResponse {
+  repeated Repository repositories = 1;
+}
+
+message PutRepositoryRequest {
+  Repository repository = 1;
+}
+
+message PutRepositoryResponse {
+  Repository repository = 1;
+}
+
+message DeleteRepositoryRequest {
+  string name = 1;
+}
+
+message DeleteRepositoryResponse {}
+
+message ListApplicationsRequest {
+  // Only the applications of this cluster, when set.
+  string cluster = 1;
+}
+
+message ListApplicationsResponse {
+  repeated Application applications = 1;
+}
+
+message PutApplicationRequest {
+  Application application = 1;
+}
+
+message PutApplicationResponse {
+  Application application = 1;
+}
+
+message DeleteApplicationRequest {
+  string name = 1;
+}
+
+message DeleteApplicationResponse {}
+
+// ConfigSnapshot is everything an agent deploys: its applications and the
+// repositories they need, secrets included. Each change makes a new version.
+message ConfigSnapshot {
+  int64 version = 1;
+  repeated Repository repositories = 2;
+  repeated Application applications = 3;
+}
