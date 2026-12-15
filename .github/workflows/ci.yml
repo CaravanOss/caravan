@@ -69,6 +69,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/nomad" agent -dev -config test/e2e/nomad.hcl > "$RUNNER_TEMP/nomad.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4646/v1/status/leader && break; sleep 1; done
+          curl -sf http://127.0.0.1:4646/v1/status/leader > /dev/null || { echo "Nomad did not start:"; tail -n 30 "$RUNNER_TEMP/nomad.log"; exit 1; }
       - name: Test
         env:
           CARAVAN_E2E_NOMAD_ADDR: http://127.0.0.1:4646

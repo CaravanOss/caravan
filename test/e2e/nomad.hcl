@@ -5,3 +5,11 @@ plugin "raw_exec" {
     enabled = true
   }
 }
+
+# Skip the cloud fingerprinters: on CI runners, the AWS metadata lookup can
+# time out and stop the agent from starting.
+client {
+  options = {
+    "fingerprint.denylist" = "env_aws,env_azure,env_gce,env_digitalocean"
+  }
+}
