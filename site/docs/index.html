@@ -123,7 +123,7 @@
 
       <article data-slug="installation" data-group="Getting started" data-title="Installation">
         <h1>Installation</h1>
-        <p class="intro">Caravan is a single binary, shipped as a container image: <code>ghcr.io/caravanoss/caravan</code>. It needs Nomad 1.4 or later (it uses Nomad Variables) and is tested with Nomad 2.1.</p>
+        <p class="intro">Caravan is a single binary, shipped as a container image: <code>ghcr.io/caravanoss/caravan</code>. It needs Nomad 1.4 or later (it uses Nomad Variables) and is tested with Nomad 1.9 and 2.1.</p>
 
         <h2>Docker</h2>
         <pre data-title="Terminal"><code><span class="p">$</span> docker run -d --name caravan -p 9090:9090 \
@@ -417,7 +417,7 @@
         <h1>Configuration file</h1>
         <p class="intro">Everything can be set in the web interface. To keep Caravan's configuration in Git instead — GitOps for the GitOps tool — write a <code>caravan.hcl</code> and start the agent with <code>--config</code>. Secrets are read with <code>env("NAME")</code> so they never need to be written in the file.</p>
         <pre data-title="Terminal"><code><span class="p">$</span> caravan agent --config caravan.hcl
-<span class="p">$</span> caravan agent validate --config caravan.hcl   <span class="c"># check a file without starting</span></code></pre>
+<span class="p">$</span> caravan validate --config caravan.hcl         <span class="c"># check a file without starting</span></code></pre>
 
         <h2>agent</h2>
         <pre data-title="caravan.hcl"><code><span class="k">agent</span> {
@@ -508,7 +508,7 @@
           <thead><tr><th>Command</th><th>Description</th></tr></thead>
           <tbody>
             <tr><td><code>caravan agent</code></td><td>Run the Caravan agent. Flags: <code>--config</code>, <code>--listen</code>, <code>--data-dir</code>, <code>--log-level</code>, <code>--log-format</code>.</td></tr>
-            <tr><td><code>caravan agent validate</code></td><td>Check a configuration file.</td></tr>
+            <tr><td><code>caravan validate</code></td><td>Check a configuration file.</td></tr>
             <tr><td><code>caravan token reset</code></td><td>Create a new API token, replacing the current one.</td></tr>
             <tr><td><code>caravan version</code></td><td>Print the version.</td></tr>
           </tbody>

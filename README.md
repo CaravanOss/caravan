@@ -348,7 +348,7 @@ nomad acl token create -name caravan -policy caravan    # give Caravan the Secre
 With TLS, give Caravan the CA certificate that signed Nomad's certificate. If the address
 is not listed in that certificate (a container reaching the host, an IP that changed),
 set the server name to check instead: certificates made by `nomad tls cert create`
-are valid for `server.<region>.nomad`, so usually `server.global.nomad`. It is tested with Nomad 2.1 and requires
+are valid for `server.<region>.nomad`, so usually `server.global.nomad`. It is tested with Nomad 1.9 and 2.1 and requires
 Nomad Variables (Nomad 1.4 or later).
 
 ## Development
