@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 
 - Caravan agent: watches Git repositories and keeps Nomad jobs in sync with them.
@@ -44,3 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The agent listens on port 9090 by default (was 8080).
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.
+
+[Unreleased]: https://github.com/CaravanOss/caravan/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/CaravanOss/caravan/releases/tag/v0.1.0
