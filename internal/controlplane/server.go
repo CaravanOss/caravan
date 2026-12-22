@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -20,6 +21,8 @@ import (
 	"github.com/CaravanOss/caravan/internal/controlplane/db"
 	"github.com/CaravanOss/caravan/internal/controlplane/db/dbq"
 	"github.com/CaravanOss/caravan/internal/controlplane/pki"
+	"github.com/CaravanOss/caravan/internal/ui"
+	"github.com/CaravanOss/caravan/internal/version"
 )
 
 // Options configures a control plane server.
@@ -168,7 +171,8 @@ func (s *Server) ResetAdminToken(ctx context.Context) (string, error) {
 func (s *Server) CAFingerprint() string { return s.ca.Fingerprint() }
 
 // APIHandler serves the public API, for the CLI, the web interface and
-// automation. Every call needs an administrator token.
+// automation, and the web interface itself. Every API call needs an
+// administrator token.
 func (s *Server) APIHandler() http.Handler {
 	mux := http.NewServeMux()
 	auth := connect.WithInterceptors(s.adminAuth())
@@ -182,7 +186,27 @@ func (s *Server) APIHandler() http.Handler {
 		}
 		_, _ = w.Write([]byte("ok\n"))
 	})
-	return mux
+	// Tells the web interface it talks to a control plane, before sign-in.
+	mux.HandleFunc("GET /api/v1/status", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"controlPlane": true, "version": version.Version, "commit": version.Commit})
+	})
+	// Unknown API paths are errors, not pages of the web interface.
+	mux.Handle("/api/", http.NotFoundHandler())
+	mux.Handle("/", ui.Handler())
+	return securityHeaders(mux)
+}
+
+// securityHeaders protects the web interface, which holds an administrator
+// token, as the agent's does.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // adminAuth checks the bearer token of API calls.

@@ -46,7 +46,7 @@ const viewTitles: Record<View, string> = {
 
 export function ApplicationsPage() {
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, staleTime: 30000 });
-  const editable = status.data?.mode === "ui";
+  const editable = status.data?.mode === "ui" && !status.data.managed;
   const { navigate } = useRouter();
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.applications, refetchInterval: 5000 });
   const [viewParam, setView] = useSearchParam("view", "all");

@@ -294,7 +294,10 @@ func (a *Agent) update(fn func(doc *config.Document) error) error {
 
 // View is the configuration as shown in the web interface.
 type View struct {
-	Mode       string           `json:"mode"`
+	Mode string `json:"mode"`
+	// Managed is true when the applications and repositories come from a
+	// control plane, and cannot change here.
+	Managed    bool             `json:"managed"`
 	File       string           `json:"file,omitempty"`
 	TokenFixed bool             `json:"tokenFixed"`
 	Events     []string         `json:"events"`
@@ -303,9 +306,14 @@ type View struct {
 
 // View returns the configuration without its secrets.
 func (a *Agent) View() View {
-	v := View{Mode: a.mode, File: a.path, Events: config.Events}
+	v := View{Mode: a.mode, Managed: a.Managed(), File: a.path, Events: config.Events}
 	if a.mode == ModeUI {
 		doc := a.store.Document()
+		if v.Managed {
+			// The store only holds the local settings.
+			remote := config.ToDocument(a.Config())
+			doc.Repositories, doc.Applications = remote.Repositories, remote.Applications
+		}
 		doc.Redact()
 		v.Document = &doc
 		v.TokenFixed = a.tokens.Fixed()

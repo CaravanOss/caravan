@@ -103,6 +103,7 @@ message CreateEnrollmentTokenResponse {
 }
 
 message ListApplicationStatusesRequest {
+  // Empty: every cluster.
   string cluster = 1;
 }
 

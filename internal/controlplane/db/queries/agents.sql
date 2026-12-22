@@ -28,7 +28,9 @@ ON CONFLICT (cluster_id, name) DO UPDATE SET
 DELETE FROM application_status WHERE cluster_id = $1 AND NOT (name = ANY(@names::text[]));
 
 -- name: ListApplicationStatus :many
-SELECT * FROM application_status WHERE cluster_id = $1 ORDER BY name;
+SELECT s.*, c.name AS cluster_name FROM application_status s JOIN clusters c ON c.id = s.cluster_id
+WHERE s.org_id = @org_id AND (sqlc.narg(cluster_id)::uuid IS NULL OR s.cluster_id = sqlc.narg(cluster_id))
+ORDER BY s.name, c.name;
 
 -- name: ClusterHasOnlineAgent :one
 -- Whether an agent of the cluster sent a heartbeat in the last seconds.

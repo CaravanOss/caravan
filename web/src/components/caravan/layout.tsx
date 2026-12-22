@@ -10,9 +10,11 @@ import { cx } from "@/utils/cx";
 import { CommandMenu } from "./command-menu";
 import { SettingsDialog } from "./settings-dialog";
 import { ShellContext, type SettingsPage } from "./shell-context";
+import { ControlPlaneSidebar } from "./controlplane-sidebar";
 import { Logo, Sidebar } from "./sidebar";
 
-export function Layout({ children }: { children: ReactNode }) {
+export function Layout({ children, controlPlane = false }: { children: ReactNode; controlPlane?: boolean }) {
+  const SideNav = controlPlane ? ControlPlaneSidebar : Sidebar;
   const { navigate } = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settings, setSettings] = useState<{ open: boolean; page: SettingsPage }>({ open: false, page: "appearance" });
@@ -46,7 +48,11 @@ export function Layout({ children }: { children: ReactNode }) {
       const k = e.key.toLowerCase();
       if (Date.now() - pendingG.current < 1200) {
         pendingG.current = 0;
-        if (k === "a") navigate("/");
+        if (controlPlane) {
+          if (k === "c") navigate("/");
+          else if (k === "a") navigate("/applications");
+          else if (k === "r") navigate("/repositories");
+        } else if (k === "a") navigate("/");
         else if (k === "c") navigate("/cluster");
         else if (k === "s") navigate("/settings/nomad");
         return;
@@ -55,7 +61,7 @@ export function Layout({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  }, [navigate, controlPlane]);
 
   useHotkeys({
     ",": () => shell.openSettings("appearance"),
@@ -69,7 +75,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <ShellContext.Provider value={shell}>
       <div className="flex h-dvh overflow-hidden bg-background-secondary-default">
         <div className="hidden lg:flex">
-          <Sidebar />
+          <SideNav />
         </div>
 
         {/* Mobile drawer */}
@@ -82,7 +88,7 @@ export function Layout({ children }: { children: ReactNode }) {
             className={cx("absolute inset-0 bg-black/50 transition-opacity", drawerOpen ? "opacity-100" : "opacity-0")}
           />
           <div className={cx("absolute inset-y-0 left-0 shadow-xl transition-transform duration-300", drawerOpen ? "translate-x-0" : "-translate-x-full")}>
-            {drawerOpen && <Sidebar mobile onClose={() => setDrawerOpen(false)} />}
+            {drawerOpen && <SideNav mobile onClose={() => setDrawerOpen(false)} />}
           </div>
         </div>
 
@@ -108,12 +114,13 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
+      {!controlPlane && <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />}
       <SettingsDialog
         open={settings.open}
         page={settings.page}
         onPageChange={(page) => setSettings({ open: true, page })}
         onClose={() => setSettings((s) => ({ ...s, open: false }))}
+        controlPlane={controlPlane}
       />
       <Toaster position="bottom-end" />
     </ShellContext.Provider>

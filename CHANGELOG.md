@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`caravan cluster app|repo`); each enrolled agent receives those of its cluster within
   seconds, reports the version it runs, and keeps deploying the last one it received
   while the control plane is unreachable.
+- Web interface of the control plane, served by `caravan server`: clusters and their agents,
+  enrolment tokens, and the applications and repositories of every cluster, with syncs and
+  refreshes. The web UI of an enrolled agent shows its applications and repositories as read-only.
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.
 

@@ -125,6 +125,8 @@ export interface Status {
   authRequired: boolean;
   /** "ui": configured in this interface; "file": configured by a file, read-only here. */
   mode: "ui" | "file";
+  /** A control plane owns the applications and repositories: they are read-only here. */
+  managed: boolean;
   externalUrl?: string;
   setupNeeded: boolean;
   /** Whether the console is turned on in the agent settings. */
@@ -236,6 +238,8 @@ export interface ConfigDocument {
 
 export interface ConfigView {
   mode: "ui" | "file";
+  /** A control plane owns the applications and repositories: they are read-only here. */
+  managed: boolean;
   file?: string;
   tokenFixed: boolean;
   events: string[];

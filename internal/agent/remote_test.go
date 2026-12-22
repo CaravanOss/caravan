@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/CaravanOss/caravan/internal/config"
@@ -50,6 +51,15 @@ func TestRemoteConfiguration(t *testing.T) {
 	}
 	if filepath.Dir(repo.SSHKeyFile) != filepath.Join(cfg.Agent.DataDir, "controlplane", "secrets") {
 		t.Errorf("the SSH key is in %s", repo.SSHKeyFile)
+	}
+
+	// The web interface shows them, without their secrets.
+	view := a.View()
+	if !view.Managed || len(view.Document.Applications) != 1 || len(view.Document.Repositories) != 1 {
+		t.Fatalf("view: managed %v, %+v", view.Managed, view.Document)
+	}
+	if key := view.Document.Repositories[0].SSHKey; key == "" || strings.Contains(key, "abc") {
+		t.Errorf("SSH key in the view: %q", key)
 	}
 
 	// Local changes to applications are refused; other settings apply and

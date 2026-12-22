@@ -143,11 +143,15 @@ func (c *clusterService) agentsByCluster(ctx context.Context) (map[pgtype.UUID][
 }
 
 func (c *clusterService) ListApplicationStatuses(ctx context.Context, req *connect.Request[v1.ListApplicationStatusesRequest]) (*connect.Response[v1.ListApplicationStatusesResponse], error) {
-	cl, err := c.get(ctx, req.Msg.Cluster)
-	if err != nil {
-		return nil, err
+	params := dbq.ListApplicationStatusParams{OrgID: c.s.org}
+	if req.Msg.Cluster != "" {
+		cl, err := c.get(ctx, req.Msg.Cluster)
+		if err != nil {
+			return nil, err
+		}
+		params.ClusterID = cl.ID
 	}
-	rows, err := c.s.db.ListApplicationStatus(ctx, cl.ID)
+	rows, err := c.s.db.ListApplicationStatus(ctx, params)
 	if err != nil {
 		return nil, internal(c.s.log, err)
 	}
@@ -158,6 +162,7 @@ func (c *clusterService) ListApplicationStatuses(ctx context.Context, req *conne
 			HealthStatus: r.HealthStatus, HealthMessage: r.HealthMessage, TargetRevision: r.TargetRevision,
 			DeployedRevision: r.DeployedRevision, RevisionMessage: r.RevisionMessage, AutoSync: r.AutoSync,
 			OperationPhase: r.OperationPhase, OperationMessage: r.OperationMessage, ReportedAt: ts(r.ReportedAt),
+			Cluster: r.ClusterName,
 		})
 	}
 	return connect.NewResponse(out), nil

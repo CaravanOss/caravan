@@ -35,7 +35,7 @@ import { cx } from "@/utils/cx";
 import type { SettingsPage } from "./shell-context";
 import type { IconType } from "./ui";
 
-const pages: { id: SettingsPage; label: string; icon: IconType }[] = [
+const allPages: { id: SettingsPage; label: string; icon: IconType }[] = [
   { id: "appearance", label: "Appearance", icon: RiPaletteLine },
   { id: "connection", label: "Connection", icon: RiPlugLine },
   { id: "shortcuts", label: "Keyboard shortcuts", icon: RiKeyboardLine },
@@ -47,12 +47,16 @@ export function SettingsDialog({
   page,
   onPageChange,
   onClose,
+  controlPlane = false,
 }: {
   open: boolean;
   page: SettingsPage;
   onPageChange: (p: SettingsPage) => void;
   onClose: () => void;
+  /** The control plane has no Nomad connection of its own, only its token. */
+  controlPlane?: boolean;
 }) {
+  const pages = controlPlane ? allPages.map((p) => (p.id === "connection" ? { ...p, label: "Access" } : p)) : allPages;
   const current = pages.find((p) => p.id === page) ?? pages[0];
   return (
     <Modal
@@ -105,8 +109,8 @@ export function SettingsDialog({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-7">
           {page === "appearance" && <AppearancePage />}
-          {page === "connection" && <ConnectionPage onClose={onClose} />}
-          {page === "shortcuts" && <ShortcutsPage />}
+          {page === "connection" && <ConnectionPage onClose={onClose} controlPlane={controlPlane} />}
+          {page === "shortcuts" && <ShortcutsPage controlPlane={controlPlane} />}
           {page === "about" && <AboutPage />}
         </div>
       </div>
@@ -269,7 +273,7 @@ function AppearancePage() {
   );
 }
 
-function ConnectionPage({ onClose }: { onClose: () => void }) {
+function ConnectionPage({ onClose, controlPlane }: { onClose: () => void; controlPlane: boolean }) {
   const qc = useQueryClient();
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 10000 });
   const [editing, setEditing] = useState(false);
@@ -288,39 +292,41 @@ function ConnectionPage({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
-        <SettingsSectionLabel>Nomad</SettingsSectionLabel>
-        <SettingsCard>
-          <SettingsRow label="Status">
-            <span className="flex items-center gap-2 text-body-2-medium text-text-primary">
-              <span className={cx("size-2 rounded-full", !s ? "bg-muted" : s.cluster.connected ? "bg-ok" : "bg-error")} />
-              {!s ? "Checking…" : s.cluster.connected ? "Connected" : "Unreachable"}
-            </span>
-          </SettingsRow>
-          <SettingsRow label="Address">
-            <span className="font-mono text-body-2-regular text-text-secondary">{s?.cluster.address || "—"}</span>
-          </SettingsRow>
-          <SettingsRow label="Version and region">
-            <span className="text-body-2-regular text-text-secondary">
-              {s ? `${s.cluster.version || "?"} · ${s.cluster.region || "?"}` : "—"}
-            </span>
-          </SettingsRow>
-        </SettingsCard>
-        <p className="px-3 text-caption-1-regular text-text-tertiary">
-          The cluster is set in the <code className="font-mono">cluster</code> block of the agent configuration.
-        </p>
-      </section>
+      {!controlPlane && (
+        <section className="flex flex-col gap-2">
+          <SettingsSectionLabel>Nomad</SettingsSectionLabel>
+          <SettingsCard>
+            <SettingsRow label="Status">
+              <span className="flex items-center gap-2 text-body-2-medium text-text-primary">
+                <span className={cx("size-2 rounded-full", !s ? "bg-muted" : s.cluster.connected ? "bg-ok" : "bg-error")} />
+                {!s ? "Checking…" : s.cluster.connected ? "Connected" : "Unreachable"}
+              </span>
+            </SettingsRow>
+            <SettingsRow label="Address">
+              <span className="font-mono text-body-2-regular text-text-secondary">{s?.cluster.address || "—"}</span>
+            </SettingsRow>
+            <SettingsRow label="Version and region">
+              <span className="text-body-2-regular text-text-secondary">
+                {s ? `${s.cluster.version || "?"} · ${s.cluster.region || "?"}` : "—"}
+              </span>
+            </SettingsRow>
+          </SettingsCard>
+          <p className="px-3 text-caption-1-regular text-text-tertiary">
+            The cluster is set in the <code className="font-mono">cluster</code> block of the agent configuration.
+          </p>
+        </section>
+      )}
 
       <section className="flex flex-col gap-2">
         <SettingsSectionLabel>Access</SettingsSectionLabel>
         <SettingsCard>
           <SettingsRow
-            label="API token"
+            label={controlPlane ? "Administrator token" : "API token"}
             description={
-              s?.authRequired
+              controlPlane || s?.authRequired
                 ? hasToken
                   ? "A token is saved in this browser."
-                  : "This agent requires a token."
+                  : `This ${controlPlane ? "control plane" : "agent"} requires a token.`
                 : "This agent does not require a token."
             }
           >
@@ -405,10 +411,22 @@ export const shortcuts: { group: string; items: { keys: string[]; label: string 
   },
 ];
 
-function ShortcutsPage() {
+const controlPlaneShortcuts: typeof shortcuts = [
+  { group: "General", items: shortcuts[0].items.filter((s) => s.keys[0] !== "⌘") },
+  {
+    group: "Navigation",
+    items: [
+      { keys: ["G", "C"], label: "Go to the clusters" },
+      { keys: ["G", "A"], label: "Go to the applications" },
+      { keys: ["G", "R"], label: "Go to the repositories" },
+    ],
+  },
+];
+
+function ShortcutsPage({ controlPlane }: { controlPlane: boolean }) {
   return (
     <div className="flex flex-col gap-6">
-      {shortcuts.map((g) => (
+      {(controlPlane ? controlPlaneShortcuts : shortcuts).map((g) => (
         <section key={g.group} className="flex flex-col gap-2">
           <SettingsSectionLabel>{g.group}</SettingsSectionLabel>
           <SettingsCard>
@@ -426,7 +444,7 @@ function ShortcutsPage() {
           </SettingsCard>
         </section>
       ))}
-      <p className="px-3 text-caption-1-regular text-text-tertiary">On Windows and Linux, use Ctrl instead of ⌘.</p>
+      {!controlPlane && <p className="px-3 text-caption-1-regular text-text-tertiary">On Windows and Linux, use Ctrl instead of ⌘.</p>}
     </div>
   );
 }

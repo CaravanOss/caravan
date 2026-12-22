@@ -42,8 +42,10 @@ type ApplicationStatus struct {
 	OperationPhase   string                 `protobuf:"bytes,11,opt,name=operation_phase,json=operationPhase,proto3" json:"operation_phase,omitempty"`
 	OperationMessage string                 `protobuf:"bytes,12,opt,name=operation_message,json=operationMessage,proto3" json:"operation_message,omitempty"`
 	ReportedAt       *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=reported_at,json=reportedAt,proto3" json:"reported_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The cluster of the agent that reported it.
+	Cluster       string `protobuf:"bytes,14,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ApplicationStatus) Reset() {
@@ -167,12 +169,19 @@ func (x *ApplicationStatus) GetReportedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *ApplicationStatus) GetCluster() string {
+	if x != nil {
+		return x.Cluster
+	}
+	return ""
+}
+
 var File_caravan_v1_applications_proto protoreflect.FileDescriptor
 
 const file_caravan_v1_applications_proto_rawDesc = "" +
 	"\n" +
 	"\x1dcaravan/v1/applications.proto\x12\n" +
-	"caravan.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfd\x03\n" +
+	"caravan.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x97\x04\n" +
 	"\x11ApplicationStatus\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x1c\n" +
@@ -189,7 +198,8 @@ const file_caravan_v1_applications_proto_rawDesc = "" +
 	"\x0foperation_phase\x18\v \x01(\tR\x0eoperationPhase\x12+\n" +
 	"\x11operation_message\x18\f \x01(\tR\x10operationMessage\x12;\n" +
 	"\vreported_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"reportedAtB8Z6github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1b\x06proto3"
+	"reportedAt\x12\x18\n" +
+	"\acluster\x18\x0e \x01(\tR\aclusterB8Z6github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1b\x06proto3"
 
 var (
 	file_caravan_v1_applications_proto_rawDescOnce sync.Once

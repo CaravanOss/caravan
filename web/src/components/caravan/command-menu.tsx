@@ -40,6 +40,9 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
   const qc = useQueryClient();
   const apps = useQuery({ queryKey: ["applications"], queryFn: api.applications, refetchInterval: 5000 });
 
+  const status = useQuery({ queryKey: ["status"], queryFn: api.status, staleTime: 30000 });
+  const editable = status.data?.mode === "ui" && !status.data.managed;
+
   const run = (key: Key) => {
     const id = String(key);
     const [kind, arg] = id.split(":", 2) as [string, string | undefined];
@@ -144,9 +147,11 @@ export function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChang
         <CommandPaletteItem id="go:/cluster" icon={RiServerLine} shortcut="G C">
           Cluster
         </CommandPaletteItem>
-        <CommandPaletteItem id="go:/applications/new" icon={RiAddLine} shortcut="N">
-          New application
-        </CommandPaletteItem>
+        {editable && (
+          <CommandPaletteItem id="go:/applications/new" icon={RiAddLine} shortcut="N">
+            New application
+          </CommandPaletteItem>
+        )}
         <CommandPaletteItem id="go:/settings/nomad" icon={RiServerLine} shortcut="G S" textValue="Settings Nomad cluster connection">
           Settings: Nomad cluster
         </CommandPaletteItem>

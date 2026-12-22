@@ -6,9 +6,9 @@ import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/caravan/form";
+import { ManagedNotice, SecretInput, TestResult, ToggleRow, errorMessage, useConfigChange } from "@/components/caravan/form";
 import { Code, EmptyState, Notice } from "@/components/caravan/ui";
-import { configApi, type ConfigView, type RepositoryDoc } from "@/lib/api";
+import { configApi, type Commit, type ConfigView, type RepositoryDoc } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { SettingsLayout } from "./SettingsLayout";
 
@@ -25,7 +25,7 @@ function authKind(r: RepositoryDoc): "none" | "https" | "ssh" {
 }
 
 function Repositories({ view }: { view: ConfigView }) {
-  const readOnly = view.mode === "file";
+  const readOnly = view.managed || view.mode === "file";
   const [editing, setEditing] = useState<RepositoryDoc | "new" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const repos = view.document.repositories;
@@ -34,10 +34,12 @@ function Repositories({ view }: { view: ConfigView }) {
 
   return (
     <div className="mt-6">
+      {view.managed && <ManagedNotice />}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-body-2-regular text-text-secondary">
-          Public repositories work without credentials. Add a repository here to give Caravan a token or an SSH key, or to report syncs on
-          commits.
+          {view.managed
+            ? "Repositories with credentials that the control plane gave this agent."
+            : "Public repositories work without credentials. Add a repository here to give Caravan a token or an SSH key, or to report syncs on commits."}
         </p>
         {!readOnly && (
           <Button size="small" leadingIcon={RiAddLine} onClick={() => setEditing("new")}>
@@ -48,7 +50,7 @@ function Repositories({ view }: { view: ConfigView }) {
       {repos.length === 0 ? (
         <div className="rounded-xl border border-dashed border-separator-border">
           <EmptyState icon={RiGitRepositoryLine} title="No repository credentials">
-            Caravan reads public repositories directly. Private ones need a repository here.
+            Caravan reads public repositories directly. Private ones need a repository {view.managed ? "in the control plane" : "here"}.
           </EmptyState>
         </div>
       ) : (
@@ -108,6 +110,42 @@ function Repositories({ view }: { view: ConfigView }) {
 const empty: RepositoryDoc = { name: "", url: "", username: "", password: "", sshKey: "" };
 
 function RepositoryDialog({ repo, onClose }: { repo?: RepositoryDoc; onClose: () => void }) {
+  const save = useConfigChange((b: RepositoryDoc) => configApi.putRepository(repo?.name, b), repo ? "Repository saved" : "Repository added", onClose);
+  return (
+    <RepositoryEditor
+      repo={repo}
+      onClose={onClose}
+      onSave={(b) => save.mutate(b)}
+      saving={save.isPending}
+      error={save.error}
+      testRepository={(b) => configApi.testRepository(b)}
+      description="Credentials are encrypted in Caravan's data directory and never shown again."
+    />
+  );
+}
+
+/** The repository dialog, shared by the agent and the control plane. */
+export function RepositoryEditor({
+  repo,
+  onClose,
+  onSave,
+  saving,
+  error,
+  testRepository,
+  description,
+  lockName = false,
+}: {
+  repo?: RepositoryDoc;
+  onClose: () => void;
+  onSave: (r: RepositoryDoc) => void;
+  saving: boolean;
+  error: unknown;
+  /** Checks access; the check is hidden without it. */
+  testRepository?: (r: RepositoryDoc) => Promise<Commit>;
+  description: string;
+  /** The name of an existing repository cannot change. */
+  lockName?: boolean;
+}) {
   const [r, setR] = useState<RepositoryDoc>(repo ?? empty);
   const [auth, setAuth] = useState(repo ? authKind(repo) : "none");
   const [statuses, setStatuses] = useState(!!repo?.commitStatus);
@@ -123,11 +161,10 @@ function RepositoryDialog({ repo, onClose }: { repo?: RepositoryDoc; onClose: ()
     sshKey: auth === "ssh" ? r.sshKey : "",
     commitStatus: statuses ? cs : undefined,
   });
-  const save = useConfigChange((b: RepositoryDoc) => configApi.putRepository(repo?.name, b), repo ? "Repository saved" : "Repository added", onClose);
-  const test = useMutation({ mutationFn: () => configApi.testRepository(body()) });
+  const test = useMutation({ mutationFn: () => testRepository!(body()) });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(body());
+    onSave(body());
   };
   const ssh = r.url.startsWith("git@") || r.url.startsWith("ssh://");
 
@@ -137,12 +174,20 @@ function RepositoryDialog({ repo, onClose }: { repo?: RepositoryDoc; onClose: ()
         <ModalHeader
           icon={RiGitRepositoryLine}
           title={repo ? `Edit ${repo.name}` : "Add a repository"}
-          description="Credentials are encrypted in Caravan's data directory and never shown again."
+          description={description}
         />
         <ModalBody>
           <div className="space-y-4 pt-2">
             <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
-              <Input label="Name" isRequired value={r.name} onChange={(v) => set("name", v.trim())} placeholder="deploy" hint="Lowercase letters, digits and dashes." />
+              <Input
+                label="Name"
+                isRequired
+                value={r.name}
+                onChange={(v) => set("name", v.trim())}
+                placeholder="deploy"
+                hint="Lowercase letters, digits and dashes."
+                isDisabled={lockName && !!repo}
+              />
               <Input
                 label="URL"
                 isRequired
@@ -238,18 +283,22 @@ function RepositoryDialog({ repo, onClose }: { repo?: RepositoryDoc; onClose: ()
               </TestResult>
             )}
             {test.error && <TestResult ok={false}>{errorMessage(test.error)}</TestResult>}
-            {save.error && <Notice tone="error">{errorMessage(save.error)}</Notice>}
+            {error != null && <Notice tone="error">{errorMessage(error)}</Notice>}
           </div>
         </ModalBody>
         <ModalFooter>
-          <Button variant="secondary" size="small" leadingIcon={RiPlugLine} className="me-auto" disabled={!r.url || test.isPending} onClick={() => test.mutate()}>
-            {test.isPending ? "Fetching…" : "Test access"}
-          </Button>
+          {testRepository ? (
+            <Button variant="secondary" size="small" leadingIcon={RiPlugLine} className="me-auto" disabled={!r.url || test.isPending} onClick={() => test.mutate()}>
+              {test.isPending ? "Fetching…" : "Test access"}
+            </Button>
+          ) : (
+            <span className="me-auto" />
+          )}
           <Button variant="secondary" size="small" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" size="small" leadingIcon={RiCheckboxCircleLine} disabled={save.isPending || !r.name || !r.url}>
-            {save.isPending ? "Saving…" : repo ? "Save" : "Add repository"}
+          <Button type="submit" size="small" leadingIcon={RiCheckboxCircleLine} disabled={saving || !r.name || !r.url}>
+            {saving ? "Saving…" : repo ? "Save" : "Add repository"}
           </Button>
         </ModalFooter>
       </form>

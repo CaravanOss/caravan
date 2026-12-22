@@ -357,8 +357,8 @@ One agent manages one Nomad cluster. To manage several clusters from one place, 
 is getting a control plane, `caravan server`, backed by PostgreSQL. Agents connect *out*
 to it, so nothing in a cluster has to accept incoming connections. The control plane holds
 the applications and the repository credentials of every cluster; each agent receives
-those of its own cluster and reports their state back. This preview is driven from the
-command line; the web interface of the control plane comes next.
+those of its own cluster and reports their state back. It is driven from its
+web interface or from the command line.
 
 ```sh
 export CARAVAN_DATABASE_URL=postgres://caravan:secret@db:5432/caravan
@@ -366,10 +366,11 @@ export CARAVAN_SECRET_KEY=$(openssl rand -hex 32)    # keep it: it encrypts the 
 caravan server --gateway-url https://caravan.example.com:9443
 ```
 
-The server serves its API on `127.0.0.1:9080` (`--listen`) and the **agent gateway** on
+The server serves its web interface and its API on `127.0.0.1:9080` (`--listen`) and the **agent gateway** on
 `:9443` (`--gateway-listen`), over TLS with its own certificate authority. On the first
 start it prints an administrator API token, once (`caravan server token reset` makes a new
-one). Then:
+one). Open http://127.0.0.1:9080 and sign in with it to create a cluster, enrol its agent and
+add applications, or do the same from the command line:
 
 ```sh
 export CARAVAN_SERVER=http://127.0.0.1:9080 CARAVAN_TOKEN=cvna_...

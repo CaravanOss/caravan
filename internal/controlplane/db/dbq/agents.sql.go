@@ -78,18 +78,44 @@ func (q *Queries) GetAgent(ctx context.Context, arg GetAgentParams) (Agent, erro
 }
 
 const listApplicationStatus = `-- name: ListApplicationStatus :many
-SELECT org_id, cluster_id, name, project, namespace, sync_status, health_status, health_message, target_revision, deployed_revision, revision_message, auto_sync, operation_phase, operation_message, reported_at FROM application_status WHERE cluster_id = $1 ORDER BY name
+SELECT s.org_id, s.cluster_id, s.name, s.project, s.namespace, s.sync_status, s.health_status, s.health_message, s.target_revision, s.deployed_revision, s.revision_message, s.auto_sync, s.operation_phase, s.operation_message, s.reported_at, c.name AS cluster_name FROM application_status s JOIN clusters c ON c.id = s.cluster_id
+WHERE s.org_id = $1 AND ($2::uuid IS NULL OR s.cluster_id = $2)
+ORDER BY s.name, c.name
 `
 
-func (q *Queries) ListApplicationStatus(ctx context.Context, clusterID pgtype.UUID) ([]ApplicationStatus, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatus, clusterID)
+type ListApplicationStatusParams struct {
+	OrgID     pgtype.UUID
+	ClusterID pgtype.UUID
+}
+
+type ListApplicationStatusRow struct {
+	OrgID            pgtype.UUID
+	ClusterID        pgtype.UUID
+	Name             string
+	Project          string
+	Namespace        string
+	SyncStatus       string
+	HealthStatus     string
+	HealthMessage    string
+	TargetRevision   string
+	DeployedRevision string
+	RevisionMessage  string
+	AutoSync         bool
+	OperationPhase   string
+	OperationMessage string
+	ReportedAt       pgtype.Timestamptz
+	ClusterName      string
+}
+
+func (q *Queries) ListApplicationStatus(ctx context.Context, arg ListApplicationStatusParams) ([]ListApplicationStatusRow, error) {
+	rows, err := q.db.Query(ctx, listApplicationStatus, arg.OrgID, arg.ClusterID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ApplicationStatus
+	var items []ListApplicationStatusRow
 	for rows.Next() {
-		var i ApplicationStatus
+		var i ListApplicationStatusRow
 		if err := rows.Scan(
 			&i.OrgID,
 			&i.ClusterID,
@@ -106,6 +132,7 @@ func (q *Queries) ListApplicationStatus(ctx context.Context, clusterID pgtype.UU
 			&i.OperationPhase,
 			&i.OperationMessage,
 			&i.ReportedAt,
+			&i.ClusterName,
 		); err != nil {
 			return nil, err
 		}

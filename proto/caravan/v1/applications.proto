@@ -25,4 +25,6 @@ message ApplicationStatus {
   string operation_phase = 11;
   string operation_message = 12;
   google.protobuf.Timestamp reported_at = 13;
+  // The cluster of the agent that reported it.
+  string cluster = 14;
 }

@@ -20,7 +20,7 @@ export function useConfig() {
  * A configuration change. On success the new configuration replaces the
  * cached one and the application list is refreshed.
  */
-export function useConfigChange<T>(fn: (v: T) => Promise<ConfigView>, success: string | ((v: T) => string), after?: () => void) {
+export function useConfigChange<T>(fn: (v: T) => Promise<ConfigView>, success: string | ((v: T) => string), after?: (v: T) => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
@@ -29,7 +29,7 @@ export function useConfigChange<T>(fn: (v: T) => Promise<ConfigView>, success: s
       qc.invalidateQueries({ queryKey: ["applications"] });
       qc.invalidateQueries({ queryKey: ["status"] });
       toast(typeof success === "string" ? success : success(v), { status: "success" });
-      after?.();
+      after?.(v);
     },
   });
 }
@@ -279,6 +279,15 @@ export function ReadOnlyNotice({ file }: { file?: string }) {
         Settings below come from <Code>{file || "caravan.hcl"}</Code> and are read-only here. Edit the file and restart the agent, or start Caravan
         without <Code>--config</Code> to manage everything in this interface.
       </span>
+    </Notice>
+  );
+}
+
+/** Shown with applications and repositories when a control plane owns them. */
+export function ManagedNotice() {
+  return (
+    <Notice tone="info" title="Managed by the control plane" className="mb-2">
+      This agent gets its applications and repositories from its control plane. They are read-only here: change them there.
     </Notice>
   );
 }

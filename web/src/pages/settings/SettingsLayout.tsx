@@ -78,7 +78,7 @@ export function SettingsLayout({ section, children }: { section: SettingsSection
           {config.error && <ErrorPanel error={config.error} />}
           {config.data && (
             <>
-              {config.data.mode === "file" && <ReadOnlyNotice file={config.data.file} />}
+              {config.data.mode === "file" && !(config.data.managed && section === "repositories") && <ReadOnlyNotice file={config.data.file} />}
               {children(config.data)}
             </>
           )}
