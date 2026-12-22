@@ -34,6 +34,20 @@ nomad agent -dev                               # in another terminal
 ./bin/caravan agent --config examples/caravan.hcl
 ```
 
+### Control plane tests
+
+The tests of `internal/controlplane` need a PostgreSQL server; without one they are skipped.
+Each test creates and drops its own database:
+
+```sh
+make dev-db                                  # PostgreSQL 17 in Docker on 127.0.0.1:55432
+export CARAVAN_TEST_DATABASE_URL='postgres://caravan:caravan@127.0.0.1:55432/caravan?sslmode=disable'
+make test
+```
+
+After changing `proto/` or the SQL in `internal/controlplane/db`, run `make generate` and commit
+the generated code. It runs `buf` and `sqlc` with `go run`, so there is nothing to install.
+
 ### End-to-end test
 
 `test/e2e` drives a real Caravan agent through its HTTP API against a real Nomad: it
@@ -81,7 +95,13 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | `internal/diff`, `internal/health` | Plan diffs and health assessment |
 | `internal/ownership` | Records which jobs belong to which application |
 | `internal/reconcile` | The reconciliation loop and syncs |
-| `internal/server` | HTTP API and UI server |
+| `internal/server` | HTTP API and UI server of the agent |
+| `proto/caravan/v1`, `gen/` | Control plane API (Protobuf, Connect) and its generated code |
+| `internal/controlplane` | `caravan server`: clusters, enrolment, the agent gateway |
+| `internal/controlplane/db` | PostgreSQL schema (goose migrations), queries (sqlc) |
+| `internal/controlplane/pki` | Caravan's certificate authority |
+| `internal/agentlink` | The agent's side of the control plane: enrolment, the connection, certificate renewal, the configuration it receives |
+| `internal/configpb` | Conversions between the control plane API and the agent's configuration documents |
 | `web/src/pages`, `web/src/components/caravan` | Web UI pages and Caravan components (React, TypeScript, Tailwind CSS) |
 | `web/src/components/base`, `web/src/styles` | [BoardUI](https://github.com/BoardUI/boardui) components and design tokens |
 | `test/e2e` | End-to-end test against a real Nomad |

@@ -66,7 +66,8 @@ export function ApplicationPage({ name }: { name: string }) {
   }, [syncParam, app.data, setSyncParam]);
 
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, staleTime: 30000 });
-  const editable = status.data?.mode === "ui";
+  // A managed agent shows them read-only.
+  const showSettings = status.data?.mode === "ui" || status.data?.managed;
 
   const a = app.data;
   const running = a?.operation?.phase === "Running";
@@ -108,7 +109,7 @@ export function ApplicationPage({ name }: { name: string }) {
       <TopBar
         actions={
           <>
-            {editable && (
+            {showSettings && (
               <Link
                 to={`/applications/${encodeURIComponent(a.name)}/settings`}
                 title="Application settings"

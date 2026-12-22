@@ -12,6 +12,26 @@ export function GetStarted() {
   const config = useQuery({ queryKey: ["config"], queryFn: configApi.get });
   if (!status.data) return null;
 
+  if (status.data.managed) {
+    return (
+      <div className="mx-auto max-w-lg px-6 py-24 text-center">
+        <h2 className="text-headline-medium text-text-primary">No application yet</h2>
+        <p className="mt-1.5 text-body-regular text-text-secondary">
+          This agent gets its applications from its control plane. Create one there for this cluster and it shows up here.
+        </p>
+        {!status.data.cluster.connected && status.data.mode === "ui" && (
+          <p className="mt-3 text-body-regular text-text-secondary">
+            It is not connected to Nomad yet:{" "}
+            <Link to="/settings/nomad" className="text-accent-500 hover:underline">
+              set up the connection
+            </Link>
+            .
+          </p>
+        )}
+      </div>
+    );
+  }
+
   if (status.data.mode === "file") {
     return (
       <div className="mx-auto max-w-lg px-6 py-24 text-center">

@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package caravan.v1;
+
+import "caravan/v1/applications.proto";
+import "caravan/v1/config.proto";
+
+option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
+
+// AgentService is served by the agent gateway, over TLS with Caravan's own
+// certificate authority.
+service AgentService {
+  // Enroll exchanges a single-use enrollment token and a certificate
+  // signing request for a client certificate. It is the only call that
+  // does not need a client certificate.
+  rpc Enroll(EnrollRequest) returns (EnrollResponse);
+
+  // Connect is the agent's long-lived connection. The agent opens it with a
+  // hello, then sends heartbeats, the status of its applications and the
+  // results of commands; the control plane sends commands.
+  rpc Connect(stream ConnectRequest) returns (stream ConnectResponse);
+
+  // RenewCertificate gives the agent a new certificate for a new key,
+  // before the current one expires.
+  rpc RenewCertificate(RenewCertificateRequest) returns (RenewCertificateResponse);
+}
+
+message EnrollRequest {
+  // The secret part of the enrollment token.
+  string token = 1;
+  // PEM-encoded PKCS #10 request for an ECDSA P-256 key.
+  bytes csr = 2;
+  string hostname = 3;
+  string version = 4;
+}
+
+message EnrollResponse {
+  string agent_id = 1;
+  string cluster_id = 2;
+  string cluster_name = 3;
+  // PEM-encoded client certificate.
+  bytes certificate = 4;
+  // PEM-encoded certificate of Caravan's certificate authority.
+  bytes ca_certificate = 5;
+}
+
+message ConnectRequest {
+  oneof message {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+    ApplicationStatuses statuses = 3;
+    CommandResult result = 4;
+    ConfigApplied config_applied = 5;
+  }
+}
+
+// ConfigApplied tells whether the agent put a configuration snapshot to
+// work.
+message ConfigApplied {
+  int64 version = 1;
+  // Empty when it was applied.
+  string error = 2;
+}
+
+// Hello is the first message of a connection.
+message Hello {
+  string hostname = 1;
+  string version = 2;
+}
+
+message Heartbeat {}
+
+// ApplicationStatuses is the full list of the agent's applications: the
+// control plane forgets those that are not in it.
+message ApplicationStatuses {
+  repeated ApplicationStatus applications = 1;
+}
+
+message CommandResult {
+  string command_id = 1;
+  // Empty when the command was accepted.
+  string error = 2;
+  // The operation started by a sync.
+  string operation_id = 3;
+}
+
+message ConnectResponse {
+  oneof message {
+    Command command = 1;
+    Welcome welcome = 2;
+    ConfigSnapshot config = 3;
+  }
+}
+
+// Welcome tells the agent the control plane accepted its connection.
+message Welcome {
+  string cluster_name = 1;
+}
+
+message Command {
+  string id = 1;
+  oneof action {
+    RefreshCommand refresh = 2;
+    SyncCommand sync = 3;
+  }
+  // Who asked, for the operation history.
+  string initiated_by = 4;
+}
+
+message RefreshCommand {
+  string application = 1;
+}
+
+message SyncCommand {
+  string application = 1;
+  bool dry_run = 2;
+  bool prune = 3;
+  string revision = 4;
+  bool confirm_prune = 5;
+}
+
+message RenewCertificateRequest {
+  // PEM-encoded PKCS #10 request for a new ECDSA P-256 key.
+  bytes csr = 1;
+}
+
+message RenewCertificateResponse {
+  bytes certificate = 1;
+  bytes ca_certificate = 2;
+}

@@ -1,15 +1,15 @@
 import { RiApps2Line, RiDeleteBinLine, RiGitBranchLine, RiPlugLine } from "@remixicon/react";
 import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input } from "@/components/base/input/input";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/base/modal/modal";
 import { Select, SelectItem } from "@/components/base/select/select";
-import { FormFooter, FormSection, KeyValueInput, ListInput, ReadOnlyNotice, TestResult, ToggleRow, errorMessage, useConfig, useConfigChange } from "@/components/caravan/form";
+import { FormFooter, FormSection, KeyValueInput, ListInput, ManagedNotice, ReadOnlyNotice, TestResult, ToggleRow, errorMessage, useConfig, useConfigChange } from "@/components/caravan/form";
 import { PageBody, TopBar } from "@/components/caravan/layout";
 import { Code, Notice, PageLoading } from "@/components/caravan/ui";
-import { configApi, type ApplicationDoc, type ConfigView } from "@/lib/api";
+import { configApi, type ApplicationDoc, type Commit, type ConfigView } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { Link, useRouter } from "@/lib/router";
 import { ErrorPanel } from "./ErrorPanel";
@@ -73,35 +73,98 @@ export function ApplicationForm({ name }: { name?: string }) {
 function FormBody({ view, name }: { view: ConfigView; name?: string }) {
   const existing = name ? view.document.applications.find((a) => a.name === name) : undefined;
   if (name && !existing) return <ErrorPanel error={new Error(`Application ${name} does not exist.`)} />;
+  if (!name && view.managed) return <ManagedNotice />;
   return <AppForm view={view} existing={existing} />;
 }
 
 function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationDoc }) {
-  const readOnly = view.mode === "file";
-  const repos = view.document.repositories;
+  const { navigate } = useRouter();
+  const [deleting, setDeleting] = useState(false);
+  const readOnly = view.managed || view.mode === "file";
+  const save = useConfigChange(
+    (b: ApplicationDoc) => configApi.putApplication(existing?.name, b),
+    existing ? "Application saved" : (b) => `Application ${b.name} created`,
+    (b: ApplicationDoc) => navigate(`/applications/${encodeURIComponent(b.name)}`),
+  );
+  return (
+    <ApplicationEditor
+      existing={existing}
+      repos={view.document.repositories}
+      repositoriesLink="/settings/repositories"
+      readOnly={readOnly}
+      notice={view.managed ? <ManagedNotice /> : readOnly && <ReadOnlyNotice file={view.file} />}
+      onSave={(a) => save.mutate(a)}
+      saving={save.isPending}
+      error={save.error}
+      onCancel={() => navigate(existing ? `/applications/${encodeURIComponent(existing.name)}` : "/")}
+      testRepository={(a) => configApi.testRepository(view.document.repositories.find((r) => r.url === a.repo) ?? { name: "", url: a.repo, username: "" }, a.revision || undefined)}
+      danger={
+        existing &&
+        !readOnly && (
+          <FormSection title="Delete" description="Caravan stops managing the application.">
+            <div>
+              <Button variant="secondary" size="small" leadingIcon={RiDeleteBinLine} onClick={() => setDeleting(true)} className="text-error">
+                Delete this application…
+              </Button>
+            </div>
+            {deleting && <DeleteDialog name={existing.name} onClose={() => setDeleting(false)} />}
+          </FormSection>
+        )
+      }
+    />
+  );
+}
+
+export interface ApplicationEditorProps {
+  existing?: ApplicationDoc;
+  repos: { name: string; url: string }[];
+  /** Where repositories with credentials are added. */
+  repositoriesLink: string;
+  readOnly?: boolean;
+  notice?: ReactNode;
+  /** Fields shown after the name, such as the cluster. */
+  extra?: ReactNode;
+  /** Sections shown before the footer, such as deletion. */
+  danger?: ReactNode;
+  onSave: (a: ApplicationDoc) => void;
+  saving: boolean;
+  error: unknown;
+  canSave?: boolean;
+  onCancel: () => void;
+  /** Checks that the repository can be read; the check is hidden without it. */
+  testRepository?: (a: ApplicationDoc, repo?: { name: string; url: string }) => Promise<Commit>;
+}
+
+/** The fields of an application, shared by the agent and the control plane. */
+export function ApplicationEditor({
+  existing,
+  repos,
+  repositoriesLink,
+  readOnly = false,
+  notice,
+  extra,
+  danger,
+  onSave,
+  saving,
+  error,
+  canSave = true,
+  onCancel,
+  testRepository,
+}: ApplicationEditorProps) {
   const [a, setA] = useState<ApplicationDoc>(() => ({ ...blank, ...existing }));
   const set = <K extends keyof ApplicationDoc>(k: K, v: ApplicationDoc[K]) => setA((p) => ({ ...p, [k]: v }));
   const knownRepo = repos.find((r) => r.url === a.repo);
   const [otherUrl, setOtherUrl] = useState(!knownRepo && (a.repo !== "" || repos.length === 0));
-  const [deleting, setDeleting] = useState(false);
-  const { navigate } = useRouter();
 
   // Only rules for every job are edited here; rules for one job are kept as they are.
   const globalIgnore = a.ignoreDifferences.filter((r) => !r.job).flatMap((r) => r.paths);
   const jobIgnore = a.ignoreDifferences.filter((r) => r.job);
   const setGlobalIgnore = (paths: string[]) => set("ignoreDifferences", [...(paths.length ? [{ job: "", paths }] : []), ...jobIgnore]);
 
-  const save = useConfigChange(
-    (b: ApplicationDoc) => configApi.putApplication(existing?.name, b),
-    existing ? "Application saved" : (b) => `Application ${b.name} created`,
-    () => navigate(`/applications/${encodeURIComponent(a.name)}`),
-  );
-  const test = useMutation({
-    mutationFn: () => configApi.testRepository(knownRepo ?? { name: "", url: a.repo, username: "" }, a.revision || undefined),
-  });
+  const test = useMutation({ mutationFn: () => testRepository!(a, knownRepo) });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(a);
+    onSave(a);
   };
 
   return (
@@ -112,7 +175,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
           An application deploys the Nomad job files of one folder of a Git repository to one namespace, and keeps them in sync.
         </p>
       </header>
-      {readOnly && <ReadOnlyNotice file={view.file} />}
+      {notice}
 
       <FormSection title="Application">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -128,6 +191,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
           />
           <Input label="Project" value={a.project} onChange={(v) => set("project", v.trim())} placeholder="default" hint="Groups applications in the list." isDisabled={readOnly} />
         </div>
+        {extra}
       </FormSection>
 
       <FormSection
@@ -174,7 +238,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
             fieldClassName="font-mono"
             hint={
               <>
-                A private repository needs credentials: <Link to="/settings/repositories" className="text-accent-500 hover:underline">add it in Settings</Link> first.
+                A private repository needs credentials: <Link to={repositoriesLink} className="text-accent-500 hover:underline">add it with its credentials</Link> first.
               </>
             }
             isDisabled={readOnly}
@@ -221,7 +285,7 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
           </TestResult>
         )}
         {test.error && <TestResult ok={false}>{errorMessage(test.error)}</TestResult>}
-        {!readOnly && (
+        {!readOnly && testRepository && (
           <div>
             <Button variant="secondary" size="small" leadingIcon={RiPlugLine} disabled={!a.repo || test.isPending} onClick={() => test.mutate()}>
               {test.isPending ? "Fetching…" : "Check the repository"}
@@ -316,24 +380,15 @@ function AppForm({ view, existing }: { view: ConfigView; existing?: ApplicationD
         />
       </FormSection>
 
-      {existing && !readOnly && (
-        <FormSection title="Delete" description="Caravan stops managing the application.">
-          <div>
-            <Button variant="secondary" size="small" leadingIcon={RiDeleteBinLine} onClick={() => setDeleting(true)} className="text-error">
-              Delete this application…
-            </Button>
-          </div>
-          {deleting && <DeleteDialog name={existing.name} onClose={() => setDeleting(false)} />}
-        </FormSection>
-      )}
+      {danger}
 
       {!readOnly && (
         <FormFooter
-          error={save.error}
-          pending={save.isPending}
+          error={error}
+          pending={saving}
           label={existing ? "Save changes" : "Create application"}
-          isDisabled={!a.name || !a.repo}
-          onCancel={() => navigate(existing ? `/applications/${encodeURIComponent(existing.name)}` : "/")}
+          isDisabled={!a.name || !a.repo || !canSave}
+          onCancel={onCancel}
         />
       )}
     </form>

@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package caravan.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
+
+// ApplicationStatus is an application as its agent last reported it.
+message ApplicationStatus {
+  string name = 1;
+  string project = 2;
+  string namespace = 3;
+  // Synced, OutOfSync or Unknown.
+  string sync_status = 4;
+  // Healthy, Progressing, Degraded, Suspended, Missing or Unknown.
+  string health_status = 5;
+  string health_message = 6;
+  // The commit Git wants, and the one last synced.
+  string target_revision = 7;
+  string deployed_revision = 8;
+  string revision_message = 9;
+  bool auto_sync = 10;
+  // The phase of the last operation: Running, Succeeded or Failed.
+  string operation_phase = 11;
+  string operation_message = 12;
+  google.protobuf.Timestamp reported_at = 13;
+  // The cluster of the agent that reported it.
+  string cluster = 14;
+  // The last operation with its steps. The API returns it only when one
+  // application is asked for.
+  Operation operation = 15;
+}
+
+// Operation is a sync, a rollback or a dry run, and its outcome.
+message Operation {
+  string id = 1;
+  // sync or rollback.
+  string kind = 2;
+  // Running, Succeeded or Failed.
+  string phase = 3;
+  string message = 4;
+  bool dry_run = 5;
+  string initiated_by = 6;
+  google.protobuf.Timestamp started_at = 7;
+  google.protobuf.Timestamp finished_at = 8;
+  repeated OperationStep steps = 9;
+}
+
+message OperationStep {
+  string resource = 1;
+  string action = 2;
+  string phase = 3;
+  string message = 4;
+  google.protobuf.Timestamp time = 5;
+}

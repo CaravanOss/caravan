@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package caravan.v1;
+
+import "caravan/v1/applications.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/CaravanOss/caravan/gen/caravan/v1;caravanv1";
+
+// ClusterService manages the Nomad clusters of the control plane and the
+// tokens their agents use to enrol.
+service ClusterService {
+  rpc ListClusters(ListClustersRequest) returns (ListClustersResponse);
+  rpc GetCluster(GetClusterRequest) returns (GetClusterResponse);
+  rpc CreateCluster(CreateClusterRequest) returns (CreateClusterResponse);
+  rpc DeleteCluster(DeleteClusterRequest) returns (DeleteClusterResponse);
+
+  // CreateEnrollmentToken returns a single-use token for "caravan agent
+  // join". Only a hash of it is kept: it cannot be shown again.
+  rpc CreateEnrollmentToken(CreateEnrollmentTokenRequest) returns (CreateEnrollmentTokenResponse);
+
+  // ListApplicationStatuses returns the applications of a cluster, as its
+  // agent last reported them.
+  rpc ListApplicationStatuses(ListApplicationStatusesRequest) returns (ListApplicationStatusesResponse);
+
+  // RefreshApplication and SyncApplication ask the cluster's agent to
+  // compare an application with Git, or to sync it. They fail when no agent
+  // of the cluster is connected.
+  rpc RefreshApplication(RefreshApplicationRequest) returns (RefreshApplicationResponse);
+  rpc SyncApplication(SyncApplicationRequest) returns (SyncApplicationResponse);
+}
+
+message Cluster {
+  string id = 1;
+  // DNS-1123 label, unique in the organization.
+  string name = 2;
+  map<string, string> labels = 3;
+  google.protobuf.Timestamp created_at = 4;
+  // The agents enrolled for this cluster.
+  repeated Agent agents = 5;
+  // The version of the configuration its agents should run.
+  int64 config_version = 6;
+}
+
+message Agent {
+  string id = 1;
+  string hostname = 2;
+  string version = 3;
+  google.protobuf.Timestamp enrolled_at = 4;
+  // When the agent's certificate expires; it renews it before.
+  google.protobuf.Timestamp certificate_expires_at = 5;
+  // Last time the agent was connected. Unset until it connects.
+  google.protobuf.Timestamp last_seen_at = 6;
+  // Whether the agent is connected now.
+  bool connected = 7;
+  // The configuration version the agent runs, and why it refused the last
+  // one, if it did.
+  int64 config_version = 8;
+  string config_error = 9;
+}
+
+message ListClustersRequest {}
+
+message ListClustersResponse {
+  repeated Cluster clusters = 1;
+}
+
+message GetClusterRequest {
+  string name = 1;
+}
+
+message GetClusterResponse {
+  Cluster cluster = 1;
+}
+
+message CreateClusterRequest {
+  string name = 1;
+  map<string, string> labels = 2;
+}
+
+message CreateClusterResponse {
+  Cluster cluster = 1;
+}
+
+message DeleteClusterRequest {
+  string name = 1;
+}
+
+message DeleteClusterResponse {}
+
+message CreateEnrollmentTokenRequest {
+  string cluster = 1;
+  // How long the token can be used, in seconds. Default one hour, at most
+  // seven days.
+  int64 ttl_seconds = 2;
+}
+
+message CreateEnrollmentTokenResponse {
+  // Give it to "caravan agent join --token". It holds the agent gateway's
+  // address and the fingerprint of Caravan's certificate authority.
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message ListApplicationStatusesRequest {
+  // Empty: every cluster.
+  string cluster = 1;
+  // Only the application with this name, with its last operation.
+  string application = 2;
+}
+
+message ListApplicationStatusesResponse {
+  repeated ApplicationStatus applications = 1;
+}
+
+message RefreshApplicationRequest {
+  string cluster = 1;
+  string application = 2;
+}
+
+message RefreshApplicationResponse {}
+
+message SyncApplicationRequest {
+  string cluster = 1;
+  string application = 2;
+  bool dry_run = 3;
+  bool prune = 4;
+  // A commit, branch or tag to sync instead of the latest commit: a
+  // rollback.
+  string revision = 5;
+  // Allows deleting more jobs than the application's max_prune, or all of
+  // them when Git has none left. Without it, such a sync fails.
+  bool confirm_prune = 6;
+}
+
+message SyncApplicationResponse {
+  string operation_id = 1;
+}

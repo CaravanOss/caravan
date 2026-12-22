@@ -39,7 +39,7 @@ export function Logo({ className }: { className?: string }) {
 }
 
 /** Label or badge slot that blurs and shrinks away when the rail collapses (BoardUI). */
-function Collapsible({ collapsed, children, className }: { collapsed: boolean; children: ReactNode; className?: string }) {
+export function Collapsible({ collapsed, children, className }: { collapsed: boolean; children: ReactNode; className?: string }) {
   return (
     <span
       className={cx(
@@ -53,7 +53,7 @@ function Collapsible({ collapsed, children, className }: { collapsed: boolean; c
   );
 }
 
-function NavItem({
+export function NavItem({
   icon: Icon,
   label,
   to,
@@ -129,7 +129,7 @@ const themeOptions: { id: Exclude<ThemeChoice, "system">; label: string; Icon: I
 ];
 
 /** Three-way theme switch, styled like the BoardUI sidebar theme toggle. */
-function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
+export function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
   const { theme } = usePreferences();
   const resolved = theme === "system" ? (document.documentElement.classList.contains("dark") ? "dark" : "light") : theme;
   if (collapsed) {

@@ -351,6 +351,70 @@ set the server name to check instead: certificates made by `nomad tls cert creat
 are valid for `server.<region>.nomad`, so usually `server.global.nomad`. It is tested with Nomad 1.9 and 2.1 and requires
 Nomad Variables (Nomad 1.4 or later).
 
+## Control plane (preview)
+
+One agent manages one Nomad cluster. To manage several clusters from one place, Caravan
+is getting a control plane, `caravan server`, backed by PostgreSQL. Agents connect *out*
+to it, so nothing in a cluster has to accept incoming connections. The control plane holds
+the applications and the repository credentials of every cluster; each agent receives
+those of its own cluster and reports their state back. It is driven from its
+web interface or from the command line.
+
+```sh
+export CARAVAN_DATABASE_URL=postgres://caravan:secret@db:5432/caravan
+export CARAVAN_SECRET_KEY=$(openssl rand -hex 32)    # keep it: it encrypts the stored secrets
+caravan server --gateway-url https://caravan.example.com:9443
+```
+
+The server serves its web interface and its API on `127.0.0.1:9080` (`--listen`) and the **agent gateway** on
+`:9443` (`--gateway-listen`), over TLS with its own certificate authority. On the first
+start it prints an administrator API token, once (`caravan server token reset` makes a new
+one). Open http://127.0.0.1:9080 and sign in with it to create a cluster, enrol its agent and
+add applications, or do the same from the command line:
+
+```sh
+export CARAVAN_SERVER=http://127.0.0.1:9080 CARAVAN_TOKEN=cvna_...
+caravan cluster create prod-eu --label env=prod
+caravan cluster token prod-eu          # a single-use token, valid for an hour
+```
+
+Where the agent of that cluster runs:
+
+```sh
+caravan agent join --token cvnj_...
+```
+
+The token holds the gateway's address and the fingerprint of the certificate authority:
+the agent checks that it reaches the right server before sending anything. The agent
+creates its private key, which never leaves its machine, and receives a client certificate
+valid for 30 days, stored in `<data dir>/controlplane`. It renews it on its own ten days
+before it expires.
+
+From then on, `caravan agent` takes its applications and repositories from the control
+plane, and only from it: an enrolled agent whose configuration declares its own refuses to
+start. Its configuration keeps the Nomad address, the listen address and the other local
+settings. It reconnects when the connection drops, and keeps reconciling meanwhile with the
+last configuration it received, which it also deploys at start when the control plane is
+unreachable.
+
+```sh
+echo "$GITHUB_TOKEN" | caravan cluster repo add deploy \
+  --url https://github.com/acme/deploy.git --username x-access-token --password-stdin
+caravan cluster app create web --cluster prod-eu \
+  --repo https://github.com/acme/deploy.git --path apps/web --revision main \
+  --namespace web --create-namespace --auto-sync --prune
+caravan cluster get prod-eu                    # its agents, their configuration, the applications
+caravan cluster sync prod-eu web --prune       # sync an application through its agent
+caravan cluster sync prod-eu web --prune --dry-run    # only show what it would do
+caravan cluster app delete web                 # its jobs keep running, no longer managed
+```
+
+An agent receives the credentials of the repositories its applications use, and no others.
+Secrets are encrypted in the database with `CARAVAN_SECRET_KEY` and never returned by the API.
+
+Several servers can share the database: commands reach the agent through whichever server
+it is connected to (PostgreSQL `LISTEN/NOTIFY`). Deleting a cluster revokes its agents.
+
 ## Development
 
 ```sh
@@ -358,6 +422,8 @@ make test     # Go tests (with the race detector)
 make e2e      # end-to-end test against a Nomad agent (see CONTRIBUTING.md)
 make lint     # gofmt, go vet and the TypeScript type check
 make dev      # run the UI with hot reload against an agent on :9090
+make dev-db   # a disposable PostgreSQL for the control plane tests
+make generate # regenerate the API code (proto/) and the database queries (sqlc)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and

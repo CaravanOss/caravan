@@ -7,12 +7,16 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	v1 "github.com/CaravanOss/caravan/gen/caravan/v1"
 	"github.com/CaravanOss/caravan/internal/agent"
+	"github.com/CaravanOss/caravan/internal/agentlink"
 	"github.com/CaravanOss/caravan/internal/config"
+	"github.com/CaravanOss/caravan/internal/configpb"
 	"github.com/CaravanOss/caravan/internal/metrics"
 	"github.com/CaravanOss/caravan/internal/reconcile"
 	"github.com/CaravanOss/caravan/internal/server"
@@ -77,6 +81,7 @@ Environment variables:
 	cmd.Flags().StringVar(&dataDir, "data-dir", os.Getenv("CARAVAN_DATA_DIR"), "data directory (env CARAVAN_DATA_DIR, default "+config.DefaultDataDir+")")
 	cmd.Flags().StringVar(&logLevel, "log-level", envOr("CARAVAN_LOG_LEVEL", "info"), "log level: debug, info, warn or error")
 	cmd.Flags().StringVar(&logFormat, "log-format", envOr("CARAVAN_LOG_FORMAT", "text"), "log format: text or json")
+	cmd.AddCommand(newAgentJoinCmd())
 	return cmd
 }
 
@@ -168,6 +173,31 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 	}
 	metrics.Watch(a)
 
+	// An agent enrolled with "caravan agent join" connects to its control
+	// plane; the others work alone, as before.
+	if id, err := agentlink.Load(cfg.Agent.DataDir); err == nil {
+		if err := a.Manage(); err != nil {
+			return err
+		}
+		host, _ := os.Hostname()
+		link := &agentlink.Client{
+			DataDir: cfg.Agent.DataDir, Hostname: host, Version: version.Version,
+			Logger: log.With("component", "control-plane"),
+			Controller: func() agentlink.Controller {
+				if c := a.Controller(); c != nil {
+					return c
+				}
+				return nil
+			},
+			Apply: func(s *v1.ConfigSnapshot) error {
+				repos, apps := configpb.FromSnapshot(s)
+				return a.ApplyRemote(repos, apps)
+			},
+		}
+		log.Info("enrolled with a control plane", "gateway", id.Gateway, "cluster", id.ClusterName)
+		go link.Run(ctx)
+	}
+
 	srv := &http.Server{
 		Addr: cfg.Agent.Listen,
 		Handler: server.New(server.Options{
@@ -181,6 +211,7 @@ func runAgent(ctx context.Context, a *agent.Agent, log *slog.Logger) error {
 			Admin:      a,
 			Auth:       a,
 			Mode:       a.Mode(),
+			Managed:    a.Managed,
 			Configured: a.Configured,
 			UI:         cfg.Agent.UI,
 			Logger:     log,
@@ -240,4 +271,41 @@ func newLogger(level, format string) (*slog.Logger, error) {
 	default:
 		return nil, fmt.Errorf("invalid log format %q", format)
 	}
+}
+
+func newAgentJoinCmd() *cobra.Command {
+	var (
+		token, dataDir string
+		force          bool
+	)
+	cmd := &cobra.Command{
+		Use:   "join",
+		Short: "Enrol this agent with a Caravan control plane (preview)",
+		Long: `Enrol this agent with a control plane ("caravan server"), using a single-use
+token from "caravan cluster token <cluster>". The agent creates its private
+key, which never leaves this machine, and receives a certificate valid for
+30 days. Both are stored in <data dir>/controlplane.
+
+The token carries the fingerprint of the control plane's certificate
+authority: the agent checks it before sending the token.`,
+		Example: `  caravan agent join --token cvnj_...`,
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if token == "" {
+				return errors.New("give the enrollment token with --token (or CARAVAN_ENROLLMENT_TOKEN); create one with \"caravan cluster token <cluster>\"")
+			}
+			host, _ := os.Hostname()
+			id, err := agentlink.Join(cmd.Context(), dataDir, token, host, version.Version, force)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(cmd.OutOrStdout(), "Enrolled as agent %s of cluster %q, through %s.\nIdentity stored in %s.\n",
+				id.AgentID, id.ClusterName, id.Gateway, filepath.Join(dataDir, "controlplane"))
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&token, "token", os.Getenv("CARAVAN_ENROLLMENT_TOKEN"), "enrollment token (env CARAVAN_ENROLLMENT_TOKEN)")
+	cmd.Flags().StringVar(&dataDir, "data-dir", envOr("CARAVAN_DATA_DIR", config.DefaultDataDir), "data directory of the agent (env CARAVAN_DATA_DIR)")
+	cmd.Flags().BoolVar(&force, "force", false, "enrol again, replacing the current identity")
+	return cmd
 }

@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"connectrpc.com/connect"
 	"github.com/spf13/cobra"
 
 	"github.com/CaravanOss/caravan/internal/client"
@@ -25,8 +26,11 @@ func main() {
 			os.Exit(exitErr.code)
 		}
 		var apiErr *client.Error
+		var rpcErr *connect.Error
 		if errors.As(err, &apiErr) {
 			fmt.Fprintln(os.Stderr, "Error:", apiErr.Message)
+		} else if errors.As(err, &rpcErr) && rpcErr.Code() != connect.CodeUnavailable && rpcErr.Code() != connect.CodeUnknown {
+			fmt.Fprintln(os.Stderr, "Error:", rpcErr.Message())
 		} else {
 			fmt.Fprintln(os.Stderr, "Error:", err)
 		}
@@ -57,7 +61,7 @@ Run "caravan agent" to start the agent, then open its web UI or use the
 	root.PersistentFlags().StringVar(&g.addr, "addr", envOr("CARAVAN_ADDR", "http://127.0.0.1:9090"), "address of the Caravan agent (env CARAVAN_ADDR)")
 	root.PersistentFlags().StringVar(&g.token, "token", os.Getenv("CARAVAN_TOKEN"), "API token (env CARAVAN_TOKEN)")
 
-	root.AddCommand(newAgentCmd(), newValidateCmd(), newAppCmd(g), newTokenCmd(), newVersionCmd())
+	root.AddCommand(newAgentCmd(), newValidateCmd(), newAppCmd(g), newTokenCmd(), newServerCmd(), newClusterCmd(g), newVersionCmd())
 	return root
 }
 

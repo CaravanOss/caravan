@@ -31,10 +31,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
   },
   server: {
-    // During development, proxy the API to a running agent:
+    // During development, proxy the API to a running agent, or to a control
+    // plane (CARAVAN_ADDR=http://127.0.0.1:9080):
     //   CARAVAN_ADDR=http://127.0.0.1:9090 npm run dev
     proxy: {
       "/api": { target: process.env.CARAVAN_ADDR ?? "http://127.0.0.1:9090", ws: true },
+      "/caravan.v1.": { target: process.env.CARAVAN_ADDR ?? "http://127.0.0.1:9090" },
     },
   },
 });
