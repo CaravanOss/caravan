@@ -78,14 +78,16 @@ func (q *Queries) GetAgent(ctx context.Context, arg GetAgentParams) (Agent, erro
 }
 
 const listApplicationStatus = `-- name: ListApplicationStatus :many
-SELECT s.org_id, s.cluster_id, s.name, s.project, s.namespace, s.sync_status, s.health_status, s.health_message, s.target_revision, s.deployed_revision, s.revision_message, s.auto_sync, s.operation_phase, s.operation_message, s.reported_at, c.name AS cluster_name FROM application_status s JOIN clusters c ON c.id = s.cluster_id
+SELECT s.org_id, s.cluster_id, s.name, s.project, s.namespace, s.sync_status, s.health_status, s.health_message, s.target_revision, s.deployed_revision, s.revision_message, s.auto_sync, s.operation_phase, s.operation_message, s.reported_at, s.operation, c.name AS cluster_name FROM application_status s JOIN clusters c ON c.id = s.cluster_id
 WHERE s.org_id = $1 AND ($2::uuid IS NULL OR s.cluster_id = $2)
+    AND ($3::text IS NULL OR s.name = $3)
 ORDER BY s.name, c.name
 `
 
 type ListApplicationStatusParams struct {
 	OrgID     pgtype.UUID
 	ClusterID pgtype.UUID
+	Name      pgtype.Text
 }
 
 type ListApplicationStatusRow struct {
@@ -104,11 +106,12 @@ type ListApplicationStatusRow struct {
 	OperationPhase   string
 	OperationMessage string
 	ReportedAt       pgtype.Timestamptz
+	Operation        []byte
 	ClusterName      string
 }
 
 func (q *Queries) ListApplicationStatus(ctx context.Context, arg ListApplicationStatusParams) ([]ListApplicationStatusRow, error) {
-	rows, err := q.db.Query(ctx, listApplicationStatus, arg.OrgID, arg.ClusterID)
+	rows, err := q.db.Query(ctx, listApplicationStatus, arg.OrgID, arg.ClusterID, arg.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -132,6 +135,7 @@ func (q *Queries) ListApplicationStatus(ctx context.Context, arg ListApplication
 			&i.OperationPhase,
 			&i.OperationMessage,
 			&i.ReportedAt,
+			&i.Operation,
 			&i.ClusterName,
 		); err != nil {
 			return nil, err
@@ -195,15 +199,15 @@ func (q *Queries) TouchAgent(ctx context.Context, arg TouchAgentParams) error {
 const upsertApplicationStatus = `-- name: UpsertApplicationStatus :exec
 INSERT INTO application_status (
     org_id, cluster_id, name, project, namespace, sync_status, health_status, health_message,
-    target_revision, deployed_revision, revision_message, auto_sync, operation_phase, operation_message, reported_at
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now())
+    target_revision, deployed_revision, revision_message, auto_sync, operation_phase, operation_message, operation, reported_at
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, now())
 ON CONFLICT (cluster_id, name) DO UPDATE SET
     project = EXCLUDED.project, namespace = EXCLUDED.namespace,
     sync_status = EXCLUDED.sync_status, health_status = EXCLUDED.health_status,
     health_message = EXCLUDED.health_message, target_revision = EXCLUDED.target_revision,
     deployed_revision = EXCLUDED.deployed_revision, revision_message = EXCLUDED.revision_message,
     auto_sync = EXCLUDED.auto_sync, operation_phase = EXCLUDED.operation_phase,
-    operation_message = EXCLUDED.operation_message, reported_at = now()
+    operation_message = EXCLUDED.operation_message, operation = EXCLUDED.operation, reported_at = now()
 `
 
 type UpsertApplicationStatusParams struct {
@@ -221,6 +225,7 @@ type UpsertApplicationStatusParams struct {
 	AutoSync         bool
 	OperationPhase   string
 	OperationMessage string
+	Operation        []byte
 }
 
 func (q *Queries) UpsertApplicationStatus(ctx context.Context, arg UpsertApplicationStatusParams) error {
@@ -239,6 +244,7 @@ func (q *Queries) UpsertApplicationStatus(ctx context.Context, arg UpsertApplica
 		arg.AutoSync,
 		arg.OperationPhase,
 		arg.OperationMessage,
+		arg.Operation,
 	)
 	return err
 }

@@ -14,6 +14,7 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v1 "github.com/CaravanOss/caravan/gen/caravan/v1"
 	"github.com/CaravanOss/caravan/gen/caravan/v1/caravanv1connect"
@@ -247,8 +248,25 @@ func (c *Client) statuses() *v1.ApplicationStatuses {
 		}
 		if op := a.Operation; op != nil {
 			s.OperationPhase, s.OperationMessage = string(op.Phase), op.Message
+			s.Operation = operation(op)
 		}
 		out.Applications = append(out.Applications, s)
+	}
+	return out
+}
+
+func operation(op *reconcile.Operation) *v1.Operation {
+	out := &v1.Operation{
+		Id: op.ID, Kind: op.Kind, Phase: string(op.Phase), Message: op.Message, DryRun: op.DryRun,
+		InitiatedBy: op.InitiatedBy, StartedAt: timestamppb.New(op.StartedAt),
+	}
+	if op.FinishedAt != nil {
+		out.FinishedAt = timestamppb.New(*op.FinishedAt)
+	}
+	for _, s := range op.Steps {
+		out.Steps = append(out.Steps, &v1.OperationStep{
+			Resource: s.Resource, Action: s.Action, Phase: string(s.Phase), Message: s.Message, Time: timestamppb.New(s.Time),
+		})
 	}
 	return out
 }
@@ -283,7 +301,7 @@ func (c *Client) run(cmd *v1.Command) *v1.CommandResult {
 	case *v1.Command_Sync:
 		what, app = "sync", a.Sync.Application
 		res.OperationId, err = ctrl.Sync(app, reconcile.SyncRequest{
-			DryRun: a.Sync.DryRun, Prune: a.Sync.Prune, Revision: a.Sync.Revision, InitiatedBy: by,
+			DryRun: a.Sync.DryRun, Prune: a.Sync.Prune, ConfirmPrune: a.Sync.ConfirmPrune, Revision: a.Sync.Revision, InitiatedBy: by,
 		})
 	default:
 		err = errors.New("this agent does not know this command; upgrade it")

@@ -2,7 +2,7 @@
 // protocol with JSON, so no generated code is needed: field names are the
 // lowerCamelCase of proto/caravan/v1, fields at their default value are
 // omitted, and 64-bit integers are strings.
-import { ApiError, getToken, type ApplicationDoc, type RepositoryDoc, SECRET } from "./api";
+import { ApiError, getToken, type ApplicationDoc, type Phase, type RepositoryDoc, type Step, SECRET } from "./api";
 
 export interface CpAgent {
   id: string;
@@ -40,6 +40,17 @@ export interface CpApplicationStatus {
   operationPhase?: string;
   operationMessage?: string;
   reportedAt?: string;
+  /** Only when one application is asked for. */
+  operation?: CpOperation;
+}
+
+export interface CpOperation {
+  id: string;
+  phase?: Phase;
+  message?: string;
+  dryRun?: boolean;
+  finishedAt?: string;
+  steps?: Partial<Step>[];
 }
 
 export interface CpSyncPolicy {
@@ -151,16 +162,22 @@ export const cp = {
   enrollmentToken: async (cluster: string): Promise<{ token: string; expiresAt: string }> => clusters("CreateEnrollmentToken", { cluster }),
   statuses: async (cluster?: string): Promise<CpApplicationStatus[]> =>
     (await clusters("ListApplicationStatuses", { cluster: cluster ?? "" })).applications ?? [],
-  sync: async (cluster: string, application: string, o: { prune?: boolean; dryRun?: boolean; revision?: string } = {}): Promise<string> =>
+  /** The last operation of an application, with its steps. */
+  operation: async (cluster: string, application: string): Promise<CpOperation | null> =>
+    (await clusters("ListApplicationStatuses", { cluster, application })).applications?.[0]?.operation ?? null,
+  sync: async (cluster: string, application: string, o: { prune?: boolean; confirmPrune?: boolean; dryRun?: boolean; revision?: string } = {}): Promise<string> =>
     (await clusters("SyncApplication", { cluster, application, ...o })).operationId ?? "",
   refresh: (cluster: string, application: string) => clusters("RefreshApplication", { cluster, application }),
 
   applications: async (cluster?: string): Promise<CpApplication[]> => (await apps("ListApplications", { cluster: cluster ?? "" })).applications ?? [],
-  putApplication: async (a: CpApplication): Promise<CpApplication> => (await apps("PutApplication", { application: a })).application,
+  /** With createOnly, fails if the name is taken instead of replacing it. */
+  putApplication: async (a: CpApplication, createOnly: boolean): Promise<CpApplication> =>
+    (await apps("PutApplication", { application: a, createOnly })).application,
   deleteApplication: (name: string) => apps("DeleteApplication", { name }),
 
   repositories: async (): Promise<CpRepository[]> => (await repos("ListRepositories")).repositories ?? [],
-  putRepository: async (r: CpRepository): Promise<CpRepository> => (await repos("PutRepository", { repository: r })).repository,
+  putRepository: async (r: CpRepository, createOnly: boolean): Promise<CpRepository> =>
+    (await repos("PutRepository", { repository: r, createOnly })).repository,
   deleteRepository: (name: string) => repos("DeleteRepository", { name }),
 };
 

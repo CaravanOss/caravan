@@ -27,4 +27,30 @@ message ApplicationStatus {
   google.protobuf.Timestamp reported_at = 13;
   // The cluster of the agent that reported it.
   string cluster = 14;
+  // The last operation with its steps. The API returns it only when one
+  // application is asked for.
+  Operation operation = 15;
+}
+
+// Operation is a sync, a rollback or a dry run, and its outcome.
+message Operation {
+  string id = 1;
+  // sync or rollback.
+  string kind = 2;
+  // Running, Succeeded or Failed.
+  string phase = 3;
+  string message = 4;
+  bool dry_run = 5;
+  string initiated_by = 6;
+  google.protobuf.Timestamp started_at = 7;
+  google.protobuf.Timestamp finished_at = 8;
+  repeated OperationStep steps = 9;
+}
+
+message OperationStep {
+  string resource = 1;
+  string action = 2;
+  string phase = 3;
+  string message = 4;
+  google.protobuf.Timestamp time = 5;
 }

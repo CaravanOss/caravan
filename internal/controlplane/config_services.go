@@ -66,6 +66,9 @@ func (s *Server) openRepository(raw []byte) (config.RepositoryDoc, error) {
 
 func invalid(err error) error { return connect.NewError(connect.CodeInvalidArgument, err) }
 
+// errNameTaken rolls back a creation whose name is already used.
+var errNameTaken = errors.New("the name is taken")
+
 type repositoryService struct{ s *Server }
 
 func (r *repositoryService) ListRepositories(ctx context.Context, _ *connect.Request[v1.ListRepositoriesRequest]) (*connect.Response[v1.ListRepositoriesResponse], error) {
@@ -94,7 +97,9 @@ func (r *repositoryService) PutRepository(ctx context.Context, req *connect.Requ
 	}
 	// Unset secrets keep their current value.
 	doc := configpb.RepositoryToDoc(in)
-	if prev, err := r.s.db.GetRepository(ctx, dbq.GetRepositoryParams{OrgID: r.s.org, Name: in.Name}); err == nil {
+	if req.Msg.CreateOnly {
+		// Nothing to keep: an existing repository is refused below.
+	} else if prev, err := r.s.db.GetRepository(ctx, dbq.GetRepositoryParams{OrgID: r.s.org, Name: in.Name}); err == nil {
 		old, err := r.s.openRepository(prev.Spec)
 		if err != nil {
 			return nil, internal(r.s.log, err)
@@ -116,11 +121,22 @@ func (r *repositoryService) PutRepository(ctx context.Context, req *connect.Requ
 	}
 	raw, _ := json.Marshal(r.s.sealRepository(doc))
 	err := r.s.db.Tx(ctx, func(q *dbq.Queries) error {
-		if _, err := q.UpsertRepository(ctx, dbq.UpsertRepositoryParams{OrgID: r.s.org, Name: doc.Name, Url: doc.URL, Spec: raw}); err != nil {
+		if req.Msg.CreateOnly {
+			n, err := q.InsertRepository(ctx, dbq.InsertRepositoryParams{OrgID: r.s.org, Name: doc.Name, Url: doc.URL, Spec: raw})
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return errNameTaken
+			}
+		} else if _, err := q.UpsertRepository(ctx, dbq.UpsertRepositoryParams{OrgID: r.s.org, Name: doc.Name, Url: doc.URL, Spec: raw}); err != nil {
 			return err
 		}
 		return r.s.configChangedForOrg(ctx, q)
 	})
+	if errors.Is(err, errNameTaken) {
+		return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("there is already a repository named %q", doc.Name))
+	}
 	if db.IsUniqueViolation(err) {
 		return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("another repository already has the URL %s", doc.URL))
 	}
@@ -213,7 +229,15 @@ func (a *applicationService) PutApplication(ctx context.Context, req *connect.Re
 		if err != nil && !db.IsNotFound(err) {
 			return err
 		}
-		if _, err := q.UpsertApplication(ctx, dbq.UpsertApplicationParams{OrgID: a.s.org, ClusterID: cl.ID, Name: doc.Name, Spec: raw}); err != nil {
+		if req.Msg.CreateOnly {
+			n, err := q.InsertApplication(ctx, dbq.InsertApplicationParams{OrgID: a.s.org, ClusterID: cl.ID, Name: doc.Name, Spec: raw})
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return errNameTaken
+			}
+		} else if _, err := q.UpsertApplication(ctx, dbq.UpsertApplicationParams{OrgID: a.s.org, ClusterID: cl.ID, Name: doc.Name, Spec: raw}); err != nil {
 			return err
 		}
 		changed := []pgtype.UUID{cl.ID}
@@ -222,6 +246,10 @@ func (a *applicationService) PutApplication(ctx context.Context, req *connect.Re
 		}
 		return a.s.configChanged(ctx, q, changed...)
 	})
+	if errors.Is(err, errNameTaken) {
+		return nil, connect.NewError(connect.CodeAlreadyExists,
+			fmt.Errorf("there is already an application named %q; names are unique across clusters", doc.Name))
+	}
 	if err != nil {
 		return nil, internal(a.s.log, err)
 	}

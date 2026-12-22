@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -14,6 +15,7 @@ import (
 
 	v1 "github.com/CaravanOss/caravan/gen/caravan/v1"
 	"github.com/CaravanOss/caravan/gen/caravan/v1/caravanv1connect"
+	"github.com/CaravanOss/caravan/internal/reconcile"
 )
 
 func newClusterCmd(g *globalFlags) *cobra.Command {
@@ -165,23 +167,27 @@ certificate authority, so the agent can check it reaches the right server.`,
 		},
 	}
 
-	var dryRun, prune bool
+	var dryRun, prune, confirmPrune bool
 	var revision string
 	syncCmd := &cobra.Command{
 		Use: "sync <cluster> <application>", Short: "Ask the cluster's agent to sync an application", Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			resp, err := c().SyncApplication(cmd.Context(), connect.NewRequest(&v1.SyncApplicationRequest{
-				Cluster: args[0], Application: args[1], DryRun: dryRun, Prune: prune, Revision: revision,
+				Cluster: args[0], Application: args[1], DryRun: dryRun, Prune: prune, ConfirmPrune: confirmPrune, Revision: revision,
 			}))
 			if err != nil {
 				return err
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Sync of %q started on cluster %q (operation %s).\n", args[1], args[0], resp.Msg.OperationId)
-			return nil
+			if !dryRun {
+				return nil
+			}
+			return printDryRun(cmd, c(), args[0], args[1], resp.Msg.OperationId)
 		},
 	}
 	syncCmd.Flags().BoolVar(&dryRun, "dry-run", false, "show what would change without changing anything")
 	syncCmd.Flags().BoolVar(&prune, "prune", false, "also stop the jobs removed from Git")
+	syncCmd.Flags().BoolVar(&confirmPrune, "confirm-prune", false, "allow deleting more jobs than the safety limits")
 	syncCmd.Flags().StringVar(&revision, "revision", "", "sync this commit, branch or tag instead of the latest commit (a rollback)")
 
 	refresh := &cobra.Command{
@@ -197,6 +203,41 @@ certificate authority, so the agent can check it reaches the right server.`,
 
 	cmd.AddCommand(list, get, create, del, token, syncCmd, refresh, newClusterAppCmd(&server, g), newClusterRepoCmd(&server, g))
 	return cmd
+}
+
+// dryRunTimeout is how long to wait for the result of a dry run.
+const dryRunTimeout = 2 * time.Minute
+
+// printDryRun waits for a dry run to end and prints what a sync would do.
+func printDryRun(cmd *cobra.Command, c caravanv1connect.ClusterServiceClient, cluster, app, id string) error {
+	ctx, cancel := context.WithTimeout(cmd.Context(), dryRunTimeout)
+	defer cancel()
+	for {
+		resp, err := c.ListApplicationStatuses(ctx, connect.NewRequest(&v1.ListApplicationStatusesRequest{Cluster: cluster, Application: app}))
+		if err != nil && ctx.Err() == nil {
+			return err
+		}
+		if err == nil && len(resp.Msg.Applications) == 1 {
+			if op := resp.Msg.Applications[0].Operation; op != nil && op.Id == id && op.FinishedAt != nil {
+				for _, s := range op.Steps {
+					fmt.Fprintf(cmd.OutOrStdout(), "  %-10s %-9s %s  %s\n", s.Action, s.Phase, s.Resource, s.Message)
+				}
+				if op.Phase == string(reconcile.Failed) {
+					return errors.New(op.Message)
+				}
+				fmt.Fprintln(cmd.OutOrStdout(), op.Message)
+				return nil
+			}
+		}
+		select {
+		case <-ctx.Done():
+			if cmd.Context().Err() != nil {
+				return cmd.Context().Err()
+			}
+			return fmt.Errorf("the agent did not report the result within %s; it may be busy, or older than this version: see the application's history on the agent", dryRunTimeout)
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 func withToken(token string) connect.UnaryInterceptorFunc {

@@ -9,6 +9,11 @@ INSERT INTO repositories (org_id, name, url, spec) VALUES ($1, $2, $3, $4)
 ON CONFLICT (org_id, name) DO UPDATE SET url = EXCLUDED.url, spec = EXCLUDED.spec, updated_at = now()
 RETURNING *;
 
+-- name: InsertRepository :execrows
+-- Inserts nothing when the name is taken.
+INSERT INTO repositories (org_id, name, url, spec) VALUES ($1, $2, $3, $4)
+ON CONFLICT (org_id, name) DO NOTHING;
+
 -- name: DeleteRepository :execrows
 DELETE FROM repositories WHERE org_id = $1 AND name = $2;
 
@@ -30,6 +35,11 @@ ON CONFLICT (org_id, name) DO UPDATE SET
     cluster_id = EXCLUDED.cluster_id, spec = EXCLUDED.spec, updated_at = now(),
     resource_version = applications.resource_version + 1
 RETURNING *;
+
+-- name: InsertApplication :execrows
+-- Inserts nothing when the name is taken.
+INSERT INTO applications (org_id, cluster_id, name, spec) VALUES ($1, $2, $3, $4)
+ON CONFLICT (org_id, name) DO NOTHING;
 
 -- name: DeleteApplication :one
 DELETE FROM applications WHERE org_id = $1 AND name = $2 RETURNING cluster_id;

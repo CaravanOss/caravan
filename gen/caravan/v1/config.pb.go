@@ -583,8 +583,10 @@ func (x *ListRepositoriesResponse) GetRepositories() []*Repository {
 }
 
 type PutRepositoryRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Repository    *Repository            `protobuf:"bytes,1,opt,name=repository,proto3" json:"repository,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Repository *Repository            `protobuf:"bytes,1,opt,name=repository,proto3" json:"repository,omitempty"`
+	// Fail with ALREADY_EXISTS instead of replacing one with the same name.
+	CreateOnly    bool `protobuf:"varint,2,opt,name=create_only,json=createOnly,proto3" json:"create_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -624,6 +626,13 @@ func (x *PutRepositoryRequest) GetRepository() *Repository {
 		return x.Repository
 	}
 	return nil
+}
+
+func (x *PutRepositoryRequest) GetCreateOnly() bool {
+	if x != nil {
+		return x.CreateOnly
+	}
+	return false
 }
 
 type PutRepositoryResponse struct {
@@ -840,8 +849,10 @@ func (x *ListApplicationsResponse) GetApplications() []*Application {
 }
 
 type PutApplicationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Application   *Application           `protobuf:"bytes,1,opt,name=application,proto3" json:"application,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Application *Application           `protobuf:"bytes,1,opt,name=application,proto3" json:"application,omitempty"`
+	// Fail with ALREADY_EXISTS instead of replacing one with the same name.
+	CreateOnly    bool `protobuf:"varint,2,opt,name=create_only,json=createOnly,proto3" json:"create_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -881,6 +892,13 @@ func (x *PutApplicationRequest) GetApplication() *Application {
 		return x.Application
 	}
 	return nil
+}
+
+func (x *PutApplicationRequest) GetCreateOnly() bool {
+	if x != nil {
+		return x.CreateOnly
+	}
+	return false
 }
 
 type PutApplicationResponse struct {
@@ -1134,11 +1152,13 @@ const file_caravan_v1_config_proto_rawDesc = "" +
 	"\x05paths\x18\x02 \x03(\tR\x05paths\"\x19\n" +
 	"\x17ListRepositoriesRequest\"V\n" +
 	"\x18ListRepositoriesResponse\x12:\n" +
-	"\frepositories\x18\x01 \x03(\v2\x16.caravan.v1.RepositoryR\frepositories\"N\n" +
+	"\frepositories\x18\x01 \x03(\v2\x16.caravan.v1.RepositoryR\frepositories\"o\n" +
 	"\x14PutRepositoryRequest\x126\n" +
 	"\n" +
 	"repository\x18\x01 \x01(\v2\x16.caravan.v1.RepositoryR\n" +
-	"repository\"O\n" +
+	"repository\x12\x1f\n" +
+	"\vcreate_only\x18\x02 \x01(\bR\n" +
+	"createOnly\"O\n" +
 	"\x15PutRepositoryResponse\x126\n" +
 	"\n" +
 	"repository\x18\x01 \x01(\v2\x16.caravan.v1.RepositoryR\n" +
@@ -1149,9 +1169,11 @@ const file_caravan_v1_config_proto_rawDesc = "" +
 	"\x17ListApplicationsRequest\x12\x18\n" +
 	"\acluster\x18\x01 \x01(\tR\acluster\"W\n" +
 	"\x18ListApplicationsResponse\x12;\n" +
-	"\fapplications\x18\x01 \x03(\v2\x17.caravan.v1.ApplicationR\fapplications\"R\n" +
+	"\fapplications\x18\x01 \x03(\v2\x17.caravan.v1.ApplicationR\fapplications\"s\n" +
 	"\x15PutApplicationRequest\x129\n" +
-	"\vapplication\x18\x01 \x01(\v2\x17.caravan.v1.ApplicationR\vapplication\"S\n" +
+	"\vapplication\x18\x01 \x01(\v2\x17.caravan.v1.ApplicationR\vapplication\x12\x1f\n" +
+	"\vcreate_only\x18\x02 \x01(\bR\n" +
+	"createOnly\"S\n" +
 	"\x16PutApplicationResponse\x129\n" +
 	"\vapplication\x18\x01 \x01(\v2\x17.caravan.v1.ApplicationR\vapplication\".\n" +
 	"\x18DeleteApplicationRequest\x12\x12\n" +

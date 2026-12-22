@@ -154,6 +154,58 @@ func (q *Queries) GetRepository(ctx context.Context, arg GetRepositoryParams) (R
 	return i, err
 }
 
+const insertApplication = `-- name: InsertApplication :execrows
+INSERT INTO applications (org_id, cluster_id, name, spec) VALUES ($1, $2, $3, $4)
+ON CONFLICT (org_id, name) DO NOTHING
+`
+
+type InsertApplicationParams struct {
+	OrgID     pgtype.UUID
+	ClusterID pgtype.UUID
+	Name      string
+	Spec      []byte
+}
+
+// Inserts nothing when the name is taken.
+func (q *Queries) InsertApplication(ctx context.Context, arg InsertApplicationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertApplication,
+		arg.OrgID,
+		arg.ClusterID,
+		arg.Name,
+		arg.Spec,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const insertRepository = `-- name: InsertRepository :execrows
+INSERT INTO repositories (org_id, name, url, spec) VALUES ($1, $2, $3, $4)
+ON CONFLICT (org_id, name) DO NOTHING
+`
+
+type InsertRepositoryParams struct {
+	OrgID pgtype.UUID
+	Name  string
+	Url   string
+	Spec  []byte
+}
+
+// Inserts nothing when the name is taken.
+func (q *Queries) InsertRepository(ctx context.Context, arg InsertRepositoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertRepository,
+		arg.OrgID,
+		arg.Name,
+		arg.Url,
+		arg.Spec,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listAllApplications = `-- name: ListAllApplications :many
 SELECT a.id, a.org_id, a.cluster_id, a.name, a.spec, a.created_at, a.updated_at, a.resource_version, c.name AS cluster_name FROM applications a JOIN clusters c ON c.id = a.cluster_id
 WHERE a.org_id = $1 ORDER BY a.name

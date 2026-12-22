@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Preview of the control plane: `caravan server` on PostgreSQL with its own certificate
+  authority, `caravan cluster create|list|delete|token`, and `caravan agent join` to enrol
+  an agent with a single-use token that pins the server's CA.
+- Enrolled agents stay connected to the control plane: they report their applications,
+  take syncs and refreshes from it (`caravan cluster get|sync|refresh`), renew their
+  certificate on their own, and keep reconciling while it is unreachable. Several servers
+  can share one database.
+- The control plane holds the applications and repository credentials of every cluster
+  (`caravan cluster app|repo`); each enrolled agent receives those of its cluster within
+  seconds, reports the version it runs, and keeps deploying the last one it received
+  while the control plane is unreachable.
+- Web interface of the control plane, served by `caravan server`: clusters and their agents,
+  enrolment tokens, and the applications and repositories of every cluster, with syncs and
+  refreshes. The web UI of an enrolled agent shows its applications and repositories as read-only.
+- Syncs started from the control plane show the result of a dry run (in its web interface and with
+  `caravan cluster sync --dry-run`) and can confirm deletions over the safety limits (`--confirm-prune`).
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
@@ -44,20 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Prometheus metrics on `/metrics`, optionally protected by a token.
 - Container image (`ghcr.io/caravanoss/caravan`) and Docker Compose file; `CARAVAN_*` environment variables.
 - The agent listens on port 9090 by default (was 8080).
-- Preview of the control plane: `caravan server` on PostgreSQL with its own certificate
-  authority, `caravan cluster create|list|delete|token`, and `caravan agent join` to enrol
-  an agent with a single-use token that pins the server's CA.
-- Enrolled agents stay connected to the control plane: they report their applications,
-  take syncs and refreshes from it (`caravan cluster get|sync|refresh`), renew their
-  certificate on their own, and keep reconciling while it is unreachable. Several servers
-  can share one database.
-- The control plane holds the applications and repository credentials of every cluster
-  (`caravan cluster app|repo`); each enrolled agent receives those of its cluster within
-  seconds, reports the version it runs, and keeps deploying the last one it received
-  while the control plane is unreachable.
-- Web interface of the control plane, served by `caravan server`: clusters and their agents,
-  enrolment tokens, and the applications and repositories of every cluster, with syncs and
-  refreshes. The web UI of an enrolled agent shows its applications and repositories as read-only.
 - CI with an end-to-end test against Nomad 1.9 and 2.1, and a release workflow publishing
   binaries and multi-arch images.
 

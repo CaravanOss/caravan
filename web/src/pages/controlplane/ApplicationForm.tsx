@@ -59,12 +59,7 @@ function FormBody({ name, apps, clusters, repos }: { name?: string; apps: CpAppl
   const [deleting, setDeleting] = useState(false);
 
   const save = useMutation({
-    mutationFn: async (d: ApplicationDoc) => {
-      // Saving replaces the application with that name, in any cluster.
-      const taken = existing ? undefined : (await cp.applications()).find((a) => a.name === d.name);
-      if (taken) throw new Error(`There is already an application named ${d.name}, in ${taken.cluster}. Choose another name.`);
-      return cp.putApplication(fromApplicationDoc(d, cluster));
-    },
+    mutationFn: (d: ApplicationDoc) => cp.putApplication(fromApplicationDoc(d, cluster), !existing),
     onSuccess: (_, d) => {
       qc.invalidateQueries({ queryKey: ["cp"] });
       toast(existing ? "Application saved" : `Application ${d.name} created`, { status: "success" });

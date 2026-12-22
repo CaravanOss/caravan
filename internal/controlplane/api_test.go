@@ -3,11 +3,13 @@ package controlplane_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -143,5 +145,115 @@ func TestPublicRoutes(t *testing.T) {
 		if resp.StatusCode != http.StatusUnauthorized {
 			t.Errorf("%s without a token: %d", method, resp.StatusCode)
 		}
+	}
+}
+
+// The last operation comes with its steps, such as the result of a dry
+// run, when one application is asked for.
+func TestLastOperation(t *testing.T) {
+	ctx := context.Background()
+	e := start(t, testDatabase(t), "")
+	finished := time.Now()
+	web := app("web", health.Healthy)
+	web.Operation = &reconcile.Operation{
+		ID: "op-7", Kind: "sync", Phase: reconcile.Succeeded, Message: "Dry run completed: no change was made.",
+		DryRun: true, StartedAt: finished.Add(-time.Second), FinishedAt: &finished,
+		Steps: []reconcile.Step{{Resource: "web/old", Action: "delete", Phase: reconcile.Succeeded, Message: "Would stop the job.", Time: finished}},
+	}
+	startReportingAgent(t, e, "prod", web, app("api", health.Healthy))
+
+	list := func(application string) []*v1.ApplicationStatus {
+		t.Helper()
+		resp, err := e.clusters.ListApplicationStatuses(ctx, connect.NewRequest(&v1.ListApplicationStatusesRequest{Cluster: "prod", Application: application}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.Msg.Applications
+	}
+	eventually(t, "the statuses", func() bool { return len(list("")) == 2 })
+	for _, s := range list("") {
+		if s.Operation != nil {
+			t.Errorf("the list carries the operation of %s", s.Name)
+		}
+	}
+	got := list("web")
+	if len(got) != 1 {
+		t.Fatalf("web: %d statuses", len(got))
+	}
+	op := got[0].Operation
+	if op == nil || op.Id != "op-7" || !op.DryRun || op.FinishedAt == nil || len(op.Steps) != 1 ||
+		op.Steps[0].Resource != "web/old" || op.Steps[0].Action != "delete" {
+		t.Errorf("operation = %v", op)
+	}
+	if got := list("api"); len(got) != 1 || got[0].Operation != nil {
+		t.Errorf("api = %v", got)
+	}
+}
+
+// Of several creations with the same name at once, one wins and the others
+// fail without changing it.
+func TestCreateOnly(t *testing.T) {
+	ctx := context.Background()
+	e := start(t, testDatabase(t), "")
+	if _, err := e.clusters.CreateCluster(ctx, connect.NewRequest(&v1.CreateClusterRequest{Name: "prod"})); err != nil {
+		t.Fatal(err)
+	}
+	const n = 8
+	race := func(create func(i int) error) (winner int) {
+		t.Helper()
+		errs := make([]error, n)
+		var wg sync.WaitGroup
+		for i := range n {
+			wg.Add(1)
+			go func() { defer wg.Done(); errs[i] = create(i) }()
+		}
+		wg.Wait()
+		winner = -1
+		for i, err := range errs {
+			switch {
+			case err == nil && winner < 0:
+				winner = i
+			case err == nil:
+				t.Errorf("creations %d and %d both succeeded", winner, i)
+			case code(err) != connect.CodeAlreadyExists:
+				t.Errorf("creation %d: %v", i, err)
+			}
+		}
+		if winner < 0 {
+			t.Fatal("no creation succeeded")
+		}
+		return winner
+	}
+
+	putApp := func(path string, createOnly bool) error {
+		_, err := e.apps.PutApplication(ctx, connect.NewRequest(&v1.PutApplicationRequest{CreateOnly: createOnly, Application: &v1.Application{
+			Name: "web", Cluster: "prod", Repo: "https://git.example.com/deploy.git", Path: path,
+		}}))
+		return err
+	}
+	won := race(func(i int) error { return putApp(fmt.Sprintf("apps/%d", i), true) })
+	apps, err := e.apps.ListApplications(ctx, connect.NewRequest(&v1.ListApplicationsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := apps.Msg.Applications; len(got) != 1 || got[0].Path != fmt.Sprintf("apps/%d", won) {
+		t.Errorf("applications = %v, want the one of creation %d", got, won)
+	}
+	if err := putApp("apps/new", false); err != nil {
+		t.Errorf("replacing: %v", err)
+	}
+
+	won = race(func(i int) error {
+		_, err := e.repos.PutRepository(ctx, connect.NewRequest(&v1.PutRepositoryRequest{CreateOnly: true, Repository: &v1.Repository{
+			Name: "deploy", Url: fmt.Sprintf("https://git.example.com/%d.git", i),
+		}}))
+		return err
+	})
+	repos, err := e.repos.ListRepositories(ctx, connect.NewRequest(&v1.ListRepositoriesRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := repos.Msg.Repositories; len(got) != 1 || got[0].Url != fmt.Sprintf("https://git.example.com/%d.git", won) {
+		t.Errorf("repositories = %v, want the one of creation %d", got, won)
 	}
 }

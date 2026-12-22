@@ -116,6 +116,7 @@ message SyncCommand {
   bool dry_run = 2;
   bool prune = 3;
   string revision = 4;
+  bool confirm_prune = 5;
 }
 
 message RenewCertificateRequest {

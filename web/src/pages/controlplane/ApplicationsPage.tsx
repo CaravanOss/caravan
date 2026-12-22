@@ -1,7 +1,7 @@
 // The applications of every cluster, with what their agents last reported.
 import { RiAddLine, RiApps2Line, RiFlashlightFill, RiFolder3Line, RiGitCommitLine, RiRefreshLine, RiSearchLine, RiServerLine, RiUploadCloud2Line } from "@remixicon/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Kbd } from "@/components/base/kbd/kbd";
@@ -12,9 +12,11 @@ import { errorMessage } from "@/components/caravan/form";
 import { PageBody, TopBar } from "@/components/caravan/layout";
 import { EmptyState, Notice, PageLoading, Time } from "@/components/caravan/ui";
 import { cp, type CpApplication, type CpApplicationStatus, type CpCluster } from "@/lib/controlplane";
+import type { Step } from "@/lib/api";
 import { shortSha } from "@/lib/format";
 import { useHotkeys } from "@/lib/hotkeys";
 import { Link, useSearchParam } from "@/lib/router";
+import { OperationSteps } from "../application/OperationSteps";
 import { ErrorPanel } from "../ErrorPanel";
 import { StatusBadges } from "./shared";
 
@@ -261,15 +263,34 @@ function CpSyncDialog({ app, onClose }: { app: CpApplication; onClose: () => voi
   const qc = useQueryClient();
   const cluster = app.cluster ?? "";
   const [prune, setPrune] = useState(false);
+  const [confirmPrune, setConfirmPrune] = useState(false);
   const [dryRun, setDryRun] = useState(false);
+  const [preview, setPreview] = useState<string>();
   const sync = useMutation({
-    mutationFn: () => cp.sync(cluster, app.name, { prune, dryRun }),
-    onSuccess: () => {
-      toast(dryRun ? "Dry run started" : "Sync started", { status: "success", description: `${app.name} · ${cluster}` });
+    mutationFn: () => cp.sync(cluster, app.name, { prune, confirmPrune: prune && confirmPrune, dryRun }),
+    onSuccess: (id) => {
       qc.invalidateQueries({ queryKey: ["cp"] });
+      if (dryRun) {
+        setPreview(id);
+        return;
+      }
+      toast("Sync started", { status: "success", description: `${app.name} · ${cluster}` });
       onClose();
     },
   });
+  if (preview) {
+    return (
+      <PreviewDialog
+        app={app}
+        operation={preview}
+        onBack={() => {
+          setPreview(undefined);
+          setDryRun(false);
+        }}
+        onClose={onClose}
+      />
+    );
+  }
   const destructive = prune && !dryRun;
   return (
     <Modal isOpen onOpenChange={(o) => !o && onClose()} size="md" aria-label={`Sync ${app.name}`}>
@@ -286,11 +307,21 @@ function CpSyncDialog({ app, onClose }: { app: CpApplication; onClose: () => voi
       <ModalBody>
         <div className="space-y-3 pt-2">
           <Option checked={prune} onChange={setPrune} label="Delete jobs removed from Git" hint="Stops them in Nomad, with their allocations." />
-          <Option checked={dryRun} onChange={setDryRun} label="Preview only (dry run)" hint="Changes nothing in Nomad. The result is in the application's history, on its agent." />
+          {prune && (
+            <div className="ps-6">
+              <Option
+                checked={confirmPrune}
+                onChange={setConfirmPrune}
+                label="Allow deletions over the safety limit"
+                hint="Otherwise the sync fails if it would delete more jobs than the application's limit, or all of them because Git has none left."
+              />
+            </div>
+          )}
+          <Option checked={dryRun} onChange={setDryRun} label="Preview only (dry run)" hint="Shows what would happen without changing anything in Nomad." />
         </div>
         {destructive && (
           <Notice tone="error" className="mt-4">
-            This sync will stop the jobs of {app.name} that are no longer in Git.
+            This sync will stop the jobs of {app.name} that are no longer in Git{confirmPrune ? ", however many there are" : ""}. Preview it first if unsure.
           </Notice>
         )}
         {sync.error && (
@@ -305,6 +336,69 @@ function CpSyncDialog({ app, onClose }: { app: CpApplication; onClose: () => voi
         </Button>
         <Button variant={destructive ? "danger" : "primary"} size="small" leadingIcon={RiUploadCloud2Line} disabled={sync.isPending} onClick={() => sync.mutate()}>
           {sync.isPending ? "Starting…" : dryRun ? "Preview the sync" : "Sync now"}
+        </Button>
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+/** Waits for a dry run to end on the agent, and shows what a sync would do. */
+function PreviewDialog({ app, operation, onBack, onClose }: { app: CpApplication; operation: string; onBack: () => void; onClose: () => void }) {
+  const cluster = app.cluster ?? "";
+  const [late, setLate] = useState(false);
+  const op = useQuery({
+    queryKey: ["cp", "operation", cluster, app.name, operation],
+    // The agent reports its last operation: an earlier one at first.
+    queryFn: async () => {
+      const last = await cp.operation(cluster, app.name);
+      return last?.id === operation && last.finishedAt ? last : null;
+    },
+    refetchInterval: (q) => (q.state.data ? false : 1000),
+    refetchOnWindowFocus: false,
+  });
+  const done = op.data;
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 30000);
+    return () => clearTimeout(timer);
+  }, []);
+  const steps: Step[] = (done?.steps ?? []).map((s) => ({ resource: "", action: "", phase: "Succeeded", time: "", ...s }));
+  return (
+    <Modal isOpen onOpenChange={(o) => !o && onClose()} size="md" aria-label={`Preview of ${app.name}`}>
+      <ModalHeader
+        icon={RiUploadCloud2Line}
+        title={`Preview of ${app.name}`}
+        description={
+          <>
+            What a sync would do on <strong className="text-text-primary">{cluster}</strong>. Nothing was changed.
+          </>
+        }
+      />
+      <ModalBody>
+        <div className="space-y-4 pt-2" aria-live="polite">
+          {!done && !op.error && <p className="text-body-2-regular text-text-secondary">Waiting for the agent…</p>}
+          {!done && op.error && <Notice tone="error">{errorMessage(op.error)}</Notice>}
+          {!done && late && (
+            <Notice tone="warning" title="The agent has not reported the result yet">
+              It may be busy with another sync, or older than this control plane. The result is also in the application's history on the agent.
+            </Notice>
+          )}
+          {done?.phase === "Failed" && (
+            <Notice tone="error" title="The sync would fail">
+              {done.message}
+            </Notice>
+          )}
+          {done?.phase === "Succeeded" && steps.length === 0 && (
+            <p className="text-body-2-regular text-text-secondary">Everything already matches Git: a sync would change nothing.</p>
+          )}
+          <OperationSteps steps={steps} />
+        </div>
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="secondary" size="small" onClick={onClose}>
+          Close
+        </Button>
+        <Button size="small" onClick={onBack}>
+          Back to the sync
         </Button>
       </ModalFooter>
     </Modal>

@@ -843,6 +843,7 @@ type SyncCommand struct {
 	DryRun        bool                   `protobuf:"varint,2,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
 	Prune         bool                   `protobuf:"varint,3,opt,name=prune,proto3" json:"prune,omitempty"`
 	Revision      string                 `protobuf:"bytes,4,opt,name=revision,proto3" json:"revision,omitempty"`
+	ConfirmPrune  bool                   `protobuf:"varint,5,opt,name=confirm_prune,json=confirmPrune,proto3" json:"confirm_prune,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -903,6 +904,13 @@ func (x *SyncCommand) GetRevision() string {
 		return x.Revision
 	}
 	return ""
+}
+
+func (x *SyncCommand) GetConfirmPrune() bool {
+	if x != nil {
+		return x.ConfirmPrune
+	}
+	return false
 }
 
 type RenewCertificateRequest struct {
@@ -1055,12 +1063,13 @@ const file_caravan_v1_agent_proto_rawDesc = "" +
 	"\finitiated_by\x18\x04 \x01(\tR\vinitiatedByB\b\n" +
 	"\x06action\"2\n" +
 	"\x0eRefreshCommand\x12 \n" +
-	"\vapplication\x18\x01 \x01(\tR\vapplication\"z\n" +
+	"\vapplication\x18\x01 \x01(\tR\vapplication\"\x9f\x01\n" +
 	"\vSyncCommand\x12 \n" +
 	"\vapplication\x18\x01 \x01(\tR\vapplication\x12\x17\n" +
 	"\adry_run\x18\x02 \x01(\bR\x06dryRun\x12\x14\n" +
 	"\x05prune\x18\x03 \x01(\bR\x05prune\x12\x1a\n" +
-	"\brevision\x18\x04 \x01(\tR\brevision\"+\n" +
+	"\brevision\x18\x04 \x01(\tR\brevision\x12#\n" +
+	"\rconfirm_prune\x18\x05 \x01(\bR\fconfirmPrune\"+\n" +
 	"\x17RenewCertificateRequest\x12\x10\n" +
 	"\x03csr\x18\x01 \x01(\fR\x03csr\"c\n" +
 	"\x18RenewCertificateResponse\x12 \n" +

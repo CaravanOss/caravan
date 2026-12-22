@@ -7,6 +7,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	v1 "github.com/CaravanOss/caravan/gen/caravan/v1"
 	"github.com/CaravanOss/caravan/internal/controlplane/db"
@@ -176,11 +177,18 @@ func (s *Server) saveStatuses(ctx context.Context, ag dbq.Agent, apps []*v1.Appl
 		names := make([]string, 0, len(apps))
 		for _, a := range apps {
 			names = append(names, a.Name)
+			var op []byte // Agents from before operations were reported send none.
+			if a.Operation != nil {
+				var err error
+				if op, err = protojson.Marshal(a.Operation); err != nil {
+					return err
+				}
+			}
 			if err := q.UpsertApplicationStatus(ctx, dbq.UpsertApplicationStatusParams{
 				OrgID: ag.OrgID, ClusterID: ag.ClusterID, Name: a.Name, Project: a.Project, Namespace: a.Namespace,
 				SyncStatus: a.SyncStatus, HealthStatus: a.HealthStatus, HealthMessage: a.HealthMessage,
 				TargetRevision: a.TargetRevision, DeployedRevision: a.DeployedRevision, RevisionMessage: a.RevisionMessage,
-				AutoSync: a.AutoSync, OperationPhase: a.OperationPhase, OperationMessage: a.OperationMessage,
+				AutoSync: a.AutoSync, OperationPhase: a.OperationPhase, OperationMessage: a.OperationMessage, Operation: op,
 			}); err != nil {
 				return err
 			}

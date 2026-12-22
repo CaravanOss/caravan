@@ -405,6 +405,7 @@ caravan cluster app create web --cluster prod-eu \
   --namespace web --create-namespace --auto-sync --prune
 caravan cluster get prod-eu                    # its agents, their configuration, the applications
 caravan cluster sync prod-eu web --prune       # sync an application through its agent
+caravan cluster sync prod-eu web --prune --dry-run    # only show what it would do
 caravan cluster app delete web                 # its jobs keep running, no longer managed
 ```
 

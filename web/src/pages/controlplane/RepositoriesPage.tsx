@@ -90,13 +90,7 @@ export function CpRepositoriesPage() {
 function EditDialog({ repo, onClose }: { repo?: CpRepository; onClose: () => void }) {
   const qc = useQueryClient();
   const save = useMutation({
-    mutationFn: async (d: RepositoryDoc) => {
-      // Saving replaces the repository with that name.
-      if (!repo && (await cp.repositories()).some((r) => r.name === d.name)) {
-        throw new Error(`There is already a repository named ${d.name}. Choose another name.`);
-      }
-      return cp.putRepository(fromRepositoryDoc(d));
-    },
+    mutationFn: (d: RepositoryDoc) => cp.putRepository(fromRepositoryDoc(d), !repo),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cp"] });
       toast(repo ? "Repository saved" : "Repository added", { status: "success" });

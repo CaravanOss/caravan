@@ -147,11 +147,11 @@ func TestAgentStream(t *testing.T) {
 	}
 
 	// Commands go from replica B to the agent on replica A, and back.
-	resp, err := b.clusters.SyncApplication(ctx, connect.NewRequest(&v1.SyncApplicationRequest{Cluster: "prod", Application: "web", Prune: true}))
+	resp, err := b.clusters.SyncApplication(ctx, connect.NewRequest(&v1.SyncApplicationRequest{Cluster: "prod", Application: "web", Prune: true, ConfirmPrune: true}))
 	if err != nil {
 		t.Fatalf("sync: %v", err)
 	}
-	if resp.Msg.OperationId != "op-1" || len(ctrl.syncs) != 1 || !ctrl.syncs[0].Prune || ctrl.syncs[0].InitiatedBy != "control plane" {
+	if resp.Msg.OperationId != "op-1" || len(ctrl.syncs) != 1 || !ctrl.syncs[0].Prune || !ctrl.syncs[0].ConfirmPrune || ctrl.syncs[0].InitiatedBy != "control plane" {
 		t.Fatalf("sync = %+v, agent got %+v", resp.Msg, ctrl.syncs)
 	}
 	if _, err := b.clusters.SyncApplication(ctx, connect.NewRequest(&v1.SyncApplicationRequest{Cluster: "prod", Application: "nope"})); code(err) != connect.CodeFailedPrecondition ||

@@ -97,6 +97,8 @@ message ListRepositoriesResponse {
 
 message PutRepositoryRequest {
   Repository repository = 1;
+  // Fail with ALREADY_EXISTS instead of replacing one with the same name.
+  bool create_only = 2;
 }
 
 message PutRepositoryResponse {
@@ -120,6 +122,8 @@ message ListApplicationsResponse {
 
 message PutApplicationRequest {
   Application application = 1;
+  // Fail with ALREADY_EXISTS instead of replacing one with the same name.
+  bool create_only = 2;
 }
 
 message PutApplicationResponse {

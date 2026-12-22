@@ -677,7 +677,9 @@ func (x *CreateEnrollmentTokenResponse) GetExpiresAt() *timestamppb.Timestamp {
 type ListApplicationStatusesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty: every cluster.
-	Cluster       string `protobuf:"bytes,1,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	Cluster string `protobuf:"bytes,1,opt,name=cluster,proto3" json:"cluster,omitempty"`
+	// Only the application with this name, with its last operation.
+	Application   string `protobuf:"bytes,2,opt,name=application,proto3" json:"application,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -715,6 +717,13 @@ func (*ListApplicationStatusesRequest) Descriptor() ([]byte, []int) {
 func (x *ListApplicationStatusesRequest) GetCluster() string {
 	if x != nil {
 		return x.Cluster
+	}
+	return ""
+}
+
+func (x *ListApplicationStatusesRequest) GetApplication() string {
+	if x != nil {
+		return x.Application
 	}
 	return ""
 }
@@ -859,7 +868,10 @@ type SyncApplicationRequest struct {
 	Prune       bool                   `protobuf:"varint,4,opt,name=prune,proto3" json:"prune,omitempty"`
 	// A commit, branch or tag to sync instead of the latest commit: a
 	// rollback.
-	Revision      string `protobuf:"bytes,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	Revision string `protobuf:"bytes,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Allows deleting more jobs than the application's max_prune, or all of
+	// them when Git has none left. Without it, such a sync fails.
+	ConfirmPrune  bool `protobuf:"varint,6,opt,name=confirm_prune,json=confirmPrune,proto3" json:"confirm_prune,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -927,6 +939,13 @@ func (x *SyncApplicationRequest) GetRevision() string {
 		return x.Revision
 	}
 	return ""
+}
+
+func (x *SyncApplicationRequest) GetConfirmPrune() bool {
+	if x != nil {
+		return x.ConfirmPrune
+	}
+	return false
 }
 
 type SyncApplicationResponse struct {
@@ -1027,21 +1046,23 @@ const file_caravan_v1_clusters_proto_rawDesc = "" +
 	"\x1dCreateEnrollmentTokenResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x129\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\":\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\\\n" +
 	"\x1eListApplicationStatusesRequest\x12\x18\n" +
-	"\acluster\x18\x01 \x01(\tR\acluster\"d\n" +
+	"\acluster\x18\x01 \x01(\tR\acluster\x12 \n" +
+	"\vapplication\x18\x02 \x01(\tR\vapplication\"d\n" +
 	"\x1fListApplicationStatusesResponse\x12A\n" +
 	"\fapplications\x18\x01 \x03(\v2\x1d.caravan.v1.ApplicationStatusR\fapplications\"W\n" +
 	"\x19RefreshApplicationRequest\x12\x18\n" +
 	"\acluster\x18\x01 \x01(\tR\acluster\x12 \n" +
 	"\vapplication\x18\x02 \x01(\tR\vapplication\"\x1c\n" +
-	"\x1aRefreshApplicationResponse\"\x9f\x01\n" +
+	"\x1aRefreshApplicationResponse\"\xc4\x01\n" +
 	"\x16SyncApplicationRequest\x12\x18\n" +
 	"\acluster\x18\x01 \x01(\tR\acluster\x12 \n" +
 	"\vapplication\x18\x02 \x01(\tR\vapplication\x12\x17\n" +
 	"\adry_run\x18\x03 \x01(\bR\x06dryRun\x12\x14\n" +
 	"\x05prune\x18\x04 \x01(\bR\x05prune\x12\x1a\n" +
-	"\brevision\x18\x05 \x01(\tR\brevision\"<\n" +
+	"\brevision\x18\x05 \x01(\tR\brevision\x12#\n" +
+	"\rconfirm_prune\x18\x06 \x01(\bR\fconfirmPrune\"<\n" +
 	"\x17SyncApplicationResponse\x12!\n" +
 	"\foperation_id\x18\x01 \x01(\tR\voperationId2\xff\x05\n" +
 	"\x0eClusterService\x12Q\n" +

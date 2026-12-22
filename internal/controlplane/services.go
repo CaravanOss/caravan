@@ -10,6 +10,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v1 "github.com/CaravanOss/caravan/gen/caravan/v1"
@@ -151,19 +152,29 @@ func (c *clusterService) ListApplicationStatuses(ctx context.Context, req *conne
 		}
 		params.ClusterID = cl.ID
 	}
+	one := req.Msg.Application != ""
+	params.Name = pgtype.Text{String: req.Msg.Application, Valid: one}
 	rows, err := c.s.db.ListApplicationStatus(ctx, params)
 	if err != nil {
 		return nil, internal(c.s.log, err)
 	}
 	out := &v1.ListApplicationStatusesResponse{Applications: make([]*v1.ApplicationStatus, 0, len(rows))}
 	for _, r := range rows {
-		out.Applications = append(out.Applications, &v1.ApplicationStatus{
+		s := &v1.ApplicationStatus{
 			Name: r.Name, Project: r.Project, Namespace: r.Namespace, SyncStatus: r.SyncStatus,
 			HealthStatus: r.HealthStatus, HealthMessage: r.HealthMessage, TargetRevision: r.TargetRevision,
 			DeployedRevision: r.DeployedRevision, RevisionMessage: r.RevisionMessage, AutoSync: r.AutoSync,
 			OperationPhase: r.OperationPhase, OperationMessage: r.OperationMessage, ReportedAt: ts(r.ReportedAt),
 			Cluster: r.ClusterName,
-		})
+		}
+		if one && len(r.Operation) > 0 {
+			op := &v1.Operation{}
+			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(r.Operation, op); err != nil {
+				return nil, internal(c.s.log, err)
+			}
+			s.Operation = op
+		}
+		out.Applications = append(out.Applications, s)
 	}
 	return connect.NewResponse(out), nil
 }
@@ -186,7 +197,7 @@ func (c *clusterService) SyncApplication(ctx context.Context, req *connect.Reque
 		return nil, err
 	}
 	cmd := &v1.Command{InitiatedBy: "control plane", Action: &v1.Command_Sync{Sync: &v1.SyncCommand{
-		Application: req.Msg.Application, DryRun: req.Msg.DryRun, Prune: req.Msg.Prune, Revision: req.Msg.Revision,
+		Application: req.Msg.Application, DryRun: req.Msg.DryRun, Prune: req.Msg.Prune, ConfirmPrune: req.Msg.ConfirmPrune, Revision: req.Msg.Revision,
 	}}}
 	r, err := c.s.hub.dispatch(ctx, cl.ID, cl.Name, cmd)
 	if err != nil {

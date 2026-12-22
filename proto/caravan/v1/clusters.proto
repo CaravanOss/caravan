@@ -105,6 +105,8 @@ message CreateEnrollmentTokenResponse {
 message ListApplicationStatusesRequest {
   // Empty: every cluster.
   string cluster = 1;
+  // Only the application with this name, with its last operation.
+  string application = 2;
 }
 
 message ListApplicationStatusesResponse {
@@ -126,6 +128,9 @@ message SyncApplicationRequest {
   // A commit, branch or tag to sync instead of the latest commit: a
   // rollback.
   string revision = 5;
+  // Allows deleting more jobs than the application's max_prune, or all of
+  // them when Git has none left. Without it, such a sync fails.
+  bool confirm_prune = 6;
 }
 
 message SyncApplicationResponse {

@@ -59,6 +59,7 @@ type ApplicationStatus struct {
 	OperationPhase   string
 	OperationMessage string
 	ReportedAt       pgtype.Timestamptz
+	Operation        []byte
 }
 
 type CertificateAuthority struct {
