@@ -94,7 +94,7 @@ func TestChatNotifications(t *testing.T) {
 	n.Handle(reconcile.Event{Type: config.EventSyncSucceeded, App: "web", Namespace: "prod", Message: "Sync completed.", Commit: commit})
 	n.Handle(reconcile.Event{Type: config.EventSyncFailed, App: "web", Message: "boom"})
 
-	reqs := rec.wait(t, 5) // 4 deliveries + 1 retry
+	reqs := rec.wait(t, 6) // 5 deliveries + 1 retry
 	byPath := map[string][]request{}
 	for _, r := range reqs {
 		byPath[r.path] = append(byPath[r.path], r)
