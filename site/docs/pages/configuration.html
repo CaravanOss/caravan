@@ -1,0 +1,47 @@
+        <h1>Configuration file</h1>
+        <p class="intro">Everything can be set in the web interface. To keep Caravan's configuration in Git instead — GitOps for the GitOps tool — write a <code>caravan.hcl</code> and start the agent with <code>--config</code>. Secrets are read with <code>env("NAME")</code> so they never need to be written in the file.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan agent --config caravan.hcl
+<span class="p">$</span> caravan validate --config caravan.hcl         <span class="c"># check a file without starting</span></code></pre>
+
+        <h2>agent</h2>
+        <pre data-title="caravan.hcl"><code><span class="k">agent</span> {
+  <span class="a">listen</span>          = <span class="s">"127.0.0.1:9090"</span>
+  <span class="a">data_dir</span>        = <span class="s">"/var/lib/caravan"</span>
+  <span class="a">poll_interval</span>   = <span class="s">"3m"</span>
+  <span class="a">api_token</span>       = <span class="f">env</span>(<span class="s">"CARAVAN_API_TOKEN"</span>)      <span class="c"># required by the UI, CLI and API when set</span>
+  <span class="a">webhook_secret</span>  = <span class="f">env</span>(<span class="s">"CARAVAN_WEBHOOK_SECRET"</span>) <span class="c"># verifies Git webhooks</span>
+  <span class="a">state_namespace</span> = <span class="s">"default"</span>                  <span class="c"># where Caravan stores its Nomad Variables</span>
+  <span class="a">external_url</span>    = <span class="s">"https://caravan.example.com"</span> <span class="c"># links in notifications and commit statuses</span>
+  <span class="a">metrics_token</span>   = <span class="f">env</span>(<span class="s">"CARAVAN_METRICS_TOKEN"</span>)  <span class="c"># optional bearer token for /metrics</span>
+  <span class="a">console</span>         = <span class="n">false</span>                      <span class="c"># a shell in the running tasks</span>
+}</code></pre>
+        <table>
+          <thead><tr><th>Field</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>listen</code></td><td><code>127.0.0.1:9090</code></td></tr>
+            <tr><td><code>data_dir</code></td><td><code>.caravan</code></td></tr>
+            <tr><td><code>poll_interval</code></td><td><code>3m</code></td></tr>
+            <tr><td><code>state_namespace</code></td><td><code>default</code></td></tr>
+            <tr><td><code>console</code></td><td><code>false</code></td></tr>
+          </tbody>
+        </table>
+
+        <h2>cluster</h2>
+        <p>The Nomad cluster managed by this agent. Unset values fall back to the standard <code>NOMAD_ADDR</code>, <code>NOMAD_TOKEN</code>, <code>NOMAD_REGION</code>… environment variables.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">cluster</span> <span class="s">"local"</span> {
+  <span class="a">address</span>         = <span class="s">"http://127.0.0.1:4646"</span>
+  <span class="a">token</span>           = <span class="f">env</span>(<span class="s">"NOMAD_TOKEN"</span>)
+  <span class="a">ca_cert</span>         = <span class="s">"/etc/caravan/nomad-ca.pem"</span>  <span class="c"># with TLS</span>
+  <span class="a">tls_server_name</span> = <span class="s">"server.global.nomad"</span>       <span class="c"># when the address is not in the certificate</span>
+}</code></pre>
+
+        <h2>repository</h2>
+        <p>Credentials and <a href="/docs/commit-statuses/">commit statuses</a> for a repository URL. See <a href="/docs/private-repositories/">Private repositories</a>.</p>
+
+        <h2>application</h2>
+        <p>See <a href="/docs/applications/">Applications</a> for <code>source</code> and <code>destination</code>, and <a href="/docs/sync-policy/">Sync, prune and self-heal</a> for <code>sync_policy</code> and <code>ignore_differences</code>.</p>
+
+        <h2>notification</h2>
+        <p>See <a href="/docs/notifications/">Notifications</a>.</p>
+
+        <div class="callout">A complete, commented example lives in <a href="https://github.com/CaravanOss/caravan/blob/main/examples/caravan.hcl"><code>examples/caravan.hcl</code></a>.</div>

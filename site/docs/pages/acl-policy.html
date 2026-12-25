@@ -1,0 +1,24 @@
+        <h1>Nomad permissions</h1>
+        <p class="intro">Caravan needs a Nomad token allowed to read and write jobs in the managed namespaces, and to read and write variables under <code>caravan/</code> in the state namespace.</p>
+        <pre data-title="deploy/nomad/caravan.policy.hcl"><code><span class="k">namespace</span> <span class="s">"*"</span> {
+  <span class="c"># Read, plan, register and stop jobs; follow their allocations and</span>
+  <span class="c"># deployments; read their logs on the job pages.</span>
+  <span class="c"># Add "alloc-exec" to use the console.</span>
+  <span class="a">capabilities</span> = [<span class="s">"list-jobs"</span>, <span class="s">"parse-job"</span>, <span class="s">"read-job"</span>, <span class="s">"submit-job"</span>, <span class="s">"read-logs"</span>]
+
+  <span class="k">variables</span> {
+    <span class="k">path</span> <span class="s">"caravan/*"</span> {
+      <span class="a">capabilities</span> = [<span class="s">"list"</span>, <span class="s">"read"</span>, <span class="s">"write"</span>, <span class="s">"destroy"</span>]
+    }
+  }
+}
+
+<span class="k">node</span>  { <span class="a">policy</span> = <span class="s">"read"</span> }
+<span class="k">agent</span> { <span class="a">policy</span> = <span class="s">"read"</span> }</code></pre>
+        <pre data-title="Terminal"><code><span class="p">$</span> nomad acl policy apply -description "Caravan GitOps agent" caravan deploy/nomad/caravan.policy.hcl
+<span class="p">$</span> nomad acl token create -name caravan -policy caravan    <span class="c"># give Caravan the Secret ID</span></code></pre>
+        <p>Replace <code>"*"</code> with the namespaces Caravan deploys to, to limit it to them. The variables rule must cover the state namespace (<code>default</code> unless <code>state_namespace</code> is set).</p>
+        <div class="callout warn">Creating namespaces (<code>create_namespace</code>) needs a management token. Create them yourself instead to keep the token minimal.</div>
+
+        <h2>TLS</h2>
+        <p>Give Caravan the CA certificate that signed Nomad's certificate (<code>ca_cert</code>). If the address is not listed in that certificate — a container reaching the host, an IP that changed — set <code>tls_server_name</code>: certificates made by <code>nomad tls cert create</code> are valid for <code>server.&lt;region&gt;.nomad</code>, so usually <code>server.global.nomad</code>.</p>

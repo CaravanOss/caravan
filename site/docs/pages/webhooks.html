@@ -1,0 +1,7 @@
+        <h1>Git webhooks</h1>
+        <p class="intro">Without a webhook, Caravan sees a new commit at the next poll. With one, it refreshes right away.</p>
+        <ol class="steps">
+          <li>Set a <code>webhook_secret</code> in the <a href="/docs/configuration/">agent block</a>, or in <b>Settings › Agent &amp; security</b>.</li>
+          <li>In GitHub, GitLab, Gitea or Forgejo, add a push webhook to <code>https://&lt;caravan&gt;/api/v1/webhooks/git</code> with that secret. <b>Settings › Agent &amp; security</b> shows the URL.</li>
+        </ol>
+        <div class="callout">When <code>webhook_secret</code> is not set and API authentication is enabled, the endpoint requires the API bearer token instead.</div>

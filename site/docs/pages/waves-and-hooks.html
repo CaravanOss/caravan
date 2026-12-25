@@ -1,0 +1,24 @@
+        <h1>Sync waves and hooks</h1>
+        <p class="intro">Comments at the top of a job file control how Caravan handles it: in which order it is deployed, whether it is a hook, and whether it may be pruned.</p>
+        <pre data-title="migrate.nomad.hcl"><code><span class="c"># caravan:sync-wave = -1                    # deploy before wave 0 (default), after wave -2</span>
+<span class="c"># caravan:hook = PreSync                    # PreSync, PostSync or SyncFail (batch jobs only)</span>
+<span class="c"># caravan:hook-delete-policy = HookSucceeded</span>
+<span class="c"># caravan:prune = false                     # never delete this job automatically</span>
+<span class="k">job</span> <span class="s">"migrate"</span> {
+  <span class="a">type</span> = <span class="s">"batch"</span>
+  <span class="c"># ...</span>
+}</code></pre>
+
+        <h2>Sync waves</h2>
+        <p>Jobs are deployed wave by wave, lowest first. The default wave is <code>0</code>. Put a database or a cache in wave <code>-1</code> to have it running before the services that need it.</p>
+
+        <h2>Hooks</h2>
+        <table>
+          <thead><tr><th>Hook</th><th>Runs</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td><code>PreSync</code></td><td>Before the first wave</td><td>Database migrations</td></tr>
+            <tr><td><code>PostSync</code></td><td>After the last wave is healthy</td><td>Smoke tests</td></tr>
+            <tr><td><code>SyncFail</code></td><td>When the sync fails</td><td>Clean-up, alerts</td></tr>
+          </tbody>
+        </table>
+        <p>Hooks must be batch jobs. <code>hook-delete-policy = HookSucceeded</code> removes the hook job once it has succeeded.</p>

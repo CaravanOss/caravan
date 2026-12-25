@@ -1,0 +1,40 @@
+        <h1>Applications</h1>
+        <p class="intro">An application is a folder of job files in a Git repository, deployed to a namespace of your Nomad cluster.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">application</span> <span class="s">"payments-api"</span> {
+  <span class="a">project</span> = <span class="s">"backend"</span>
+
+  <span class="k">source</span> {
+    <span class="a">repo</span>      = <span class="s">"git@github.com:acme/deploy.git"</span>
+    <span class="a">revision</span>  = <span class="s">"main"</span>                    <span class="c"># branch, tag, commit SHA or HEAD</span>
+    <span class="a">path</span>      = <span class="s">"apps/payments-api"</span>
+    <span class="a">include</span>   = [<span class="s">"*.nomad.hcl"</span>]           <span class="c"># default: *.nomad.hcl, *.nomad, *.nomad.json</span>
+    <span class="a">var_files</span> = [<span class="s">"envs/prod.vars.hcl"</span>]    <span class="c"># relative to path</span>
+    <span class="a">vars</span>      = { <span class="a">image_tag</span> = <span class="s">"1.42.0"</span> }  <span class="c"># override the variable files</span>
+  }
+
+  <span class="k">destination</span> {
+    <span class="a">namespace</span> = <span class="s">"payments"</span>
+  }
+}</code></pre>
+
+        <h2>Source</h2>
+        <table>
+          <thead><tr><th>Field</th><th>Default</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>repo</code></td><td>—</td><td>URL of the Git repository, over HTTPS or SSH.</td></tr>
+            <tr><td><code>revision</code></td><td><code>HEAD</code></td><td>Branch, tag or commit SHA to follow.</td></tr>
+            <tr><td><code>path</code></td><td><code>.</code></td><td>Folder holding the job files.</td></tr>
+            <tr><td><code>include</code></td><td><code>*.nomad.hcl</code>, <code>*.nomad</code>, <code>*.nomad.json</code></td><td>Which files in <code>path</code> are jobs.</td></tr>
+            <tr><td><code>var_files</code></td><td>—</td><td>HCL2 variable files, relative to <code>path</code>.</td></tr>
+            <tr><td><code>vars</code></td><td>—</td><td>Variables set inline. They override the variable files.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Destination</h2>
+        <p><code>namespace</code> is where the jobs are deployed; it defaults to <code>default</code>. The cluster is the one the agent is connected to. Set <code>create_namespace</code> in the <a href="/docs/sync-policy/">sync policy</a> to create the namespace if it does not exist.</p>
+
+        <h2>Projects</h2>
+        <p><code>project</code> groups applications in the interface. It has no effect on how they are deployed.</p>
+
+        <h2>Ownership</h2>
+        <p>Caravan only manages jobs it created. A job with the same name that already exists in Nomad is left alone, unless you set <code>adopt_existing = true</code>. Caravan records which jobs belong to which application in Nomad Variables, not in the jobs, so your job definitions stay exactly as written.</p>

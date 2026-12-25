@@ -4,7 +4,7 @@ LDFLAGS := -s -w \
 	-X github.com/CaravanOss/caravan/internal/version.Version=$(VERSION) \
 	-X github.com/CaravanOss/caravan/internal/version.Commit=$(COMMIT)
 
-.PHONY: all build web go test e2e lint fmt dev clean generate proto proto-lint sqlc dev-db
+.PHONY: all build web go site test e2e lint fmt dev clean generate proto proto-lint sqlc dev-db
 
 all: build
 
@@ -19,6 +19,10 @@ web:
 ## go: build bin/caravan (embeds the last web build)
 go:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/caravan ./cmd/caravan
+
+## site: build the website into dist/site
+site:
+	node site/build.mjs
 
 ## test: run the Go tests with the race detector (control plane tests need CARAVAN_TEST_DATABASE_URL, see dev-db)
 test:
@@ -70,7 +74,7 @@ dev:
 
 ## clean: remove build output
 clean:
-	rm -rf bin
+	rm -rf bin dist/site
 	find internal/ui/dist -mindepth 1 ! -name .gitkeep -delete
 
 help:

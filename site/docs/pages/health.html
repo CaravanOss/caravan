@@ -1,0 +1,10 @@
+        <h1>Health</h1>
+        <p class="intro">Caravan reads health the way Nomad defines it, per job type, and explains failures in a sentence.</p>
+        <ul>
+          <li><b>Service and system jobs</b> are healthy when their allocations run and their latest deployment succeeded. A running deployment is <code>Progressing</code>.</li>
+          <li><b>Batch and periodic jobs</b> are judged on their runs.</li>
+          <li><b>Canaries</b>: when a deployment's canaries are healthy and wait for promotion, the application is <code>Suspended</code>. Promote them in the interface, or with <code>caravan app promote &lt;application&gt; &lt;job&gt;</code>.</li>
+        </ul>
+        <p>When a job fails, Caravan shows why — for example <i>“Deployment in progress: 0/1 allocations healthy. Last error: task "server": Exit Code: 1”</i> — on the application and on the job's own page, next to its allocations, events and live logs.</p>
+        <p>To wait for health in a pipeline:</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan app wait storefront --synced --healthy --timeout 10m</code></pre>

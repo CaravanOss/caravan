@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{seoTitle}} — Caravan</title>
+  <meta name="description" content="{{description}}" />
+  <meta property="og:title" content="{{seoTitle}}" />
+  <meta property="og:description" content="{{description}}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="{{url}}" />
+  <meta property="og:site_name" content="Caravan" />
+  <meta property="og:image" content="https://caravan.nemiche.com/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Caravan: keep every Nomad job in step with Git" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="{{url}}" />
+  <script type="application/ld+json">{{jsonld}}</script>
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="96x96" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    // Apply the saved theme before paint.
+    try { const t = localStorage.getItem("caravan-docs-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="/base.css" />
+  <link rel="stylesheet" href="/docs/docs.css" />
+</head>
+<body>
+  <header class="dnav">
+    <div class="dnav-inner">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open the navigation">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <a class="brand" href="/"><img class="logo-dark" src="/assets/logo-dark.webp" alt="" width="36" height="25" /><img class="logo-light" src="/assets/logo.webp" alt="" width="36" height="25" />Caravan<span class="tag">Docs</span></a>
+      <button class="search-trigger" id="search-open" aria-label="Search the docs">
+        <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></svg>
+        <span>Search the docs…</span><kbd>⌘</kbd><kbd>K</kbd>
+      </button>
+      <div class="dnav-right">
+        <a class="dlink" href="https://github.com/CaravanOss/caravan/blob/main/CHANGELOG.md">Changelog</a>
+        <a class="dlink" href="https://github.com/CaravanOss/caravan">GitHub</a>
+        <button class="icon-btn" id="theme-btn" aria-label="Switch between light and dark">
+          <svg class="sun-ic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+          <svg class="moon-ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
+        <a class="btn btn-sand" href="/#install">Install Caravan</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Documentation">{{sidebar}}</aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="content" id="content">
+      <nav class="crumbs" id="crumbs" aria-label="Breadcrumb">{{crumbs}}</nav>
+
+      <article>
+{{content}}
+      </article>
+
+      <footer class="page-foot">
+        <div class="pager" id="pager">{{pager}}</div>
+        <div class="foot-meta">
+          <a href="https://github.com/CaravanOss/caravan/issues/new/choose">Something wrong on this page? Open an issue</a>
+          <span>Apache-2.0 · Caravan contributors</span>
+        </div>
+      </footer>
+    </main>
+
+    <aside class="toc" id="toc" aria-label="On this page"{{tocHidden}}>
+      <p class="toc-h">On this page</p>
+      <ul id="toc-list">{{toc}}</ul>
+      <div class="toc-actions">
+        <button id="copy-page"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></g></svg><span>Copy page</span></button>
+        <a href="https://github.com/CaravanOss/caravan/edit/main/site/docs/pages/{{slug}}.html"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Edit on GitHub</a>
+      </div>
+      <a class="toc-cta" href="https://github.com/CaravanOss/caravan">
+        <img src="/assets/logo-dark.webp" alt="" width="64" height="44" loading="lazy" />
+        <b>Star Caravan on GitHub</b>
+        <span>Help the project grow.</span>
+      </a>
+    </aside>
+  </div>
+
+  <!-- search -->
+  <div class="search" id="search" hidden>
+    <div class="search-box" role="dialog" aria-label="Search the docs">
+      <div class="search-in">
+        <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></g></svg>
+        <input id="search-input" type="text" placeholder="Search the docs…" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="results" id="results"></ul>
+      <div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span></div>
+    </div>
+  </div>
+
+  <script src="/docs/docs.js" defer></script>
+</body>
+</html>

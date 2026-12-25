@@ -104,6 +104,7 @@ make dev     # opens Vite on http://localhost:5173, proxying /api to the agent
 | `internal/configpb` | Conversions between the control plane API and the agent's configuration documents |
 | `web/src/pages`, `web/src/components/caravan` | Web UI pages and Caravan components (React, TypeScript, Tailwind CSS) |
 | `web/src/components/base`, `web/src/styles` | [BoardUI](https://github.com/BoardUI/boardui) components and design tokens |
+| `site` | The website and its documentation. `make site` builds it into `dist/site`; each page of the docs is a file in `site/docs/pages`, listed in `site/docs/nav.json` |
 | `test/e2e` | End-to-end test against a real Nomad |
 | `docs/design` | Design documents |
 

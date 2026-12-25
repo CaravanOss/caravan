@@ -1,0 +1,34 @@
+        <h1>How it works</h1>
+        <p class="intro">Caravan is one agent next to one Nomad cluster. For each application, it compares what Git says with what Nomad runs, and closes the gap when you ask it to.</p>
+        <ol class="steps">
+          <li><b>Render.</b> Caravan fetches the repository and renders each job file with the <b>Nomad cluster's own parser</b> (<code>/v1/jobs/parse</code>), so the result is exactly what <code>nomad job run</code> would submit.</li>
+          <li><b>Plan.</b> It asks Nomad to <b>plan</b> each job: the plan's diff decides whether the job is in sync, and says what Nomad would do to the allocations.</li>
+          <li><b>Sync.</b> A sync registers changed jobs wave by wave, with a check-and-set on the job version that was planned, runs hooks, and stops jobs removed from Git if pruning is enabled.</li>
+          <li><b>Track.</b> Which jobs belong to which application is recorded in Nomad Variables (<code>caravan/apps/&lt;application&gt;</code>), never inside the jobs.</li>
+        </ol>
+
+        <h2>When Caravan looks</h2>
+        <p>Caravan polls each repository every <code>poll_interval</code> (3 minutes by default). A <a href="/docs/webhooks/">Git webhook</a> makes it refresh right away instead. It compares Nomad with Git every few seconds, which is how drift is detected quickly.</p>
+
+        <h2>Statuses</h2>
+        <h3>Sync</h3>
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>Synced</code></td><td>Nomad runs exactly what Git describes.</td></tr>
+            <tr><td><code>OutOfSync</code></td><td>At least one job differs from Git, is missing, or was removed from Git.</td></tr>
+            <tr><td><code>Unknown</code></td><td>Caravan could not compare, for example because the repository or Nomad cannot be reached.</td></tr>
+          </tbody>
+        </table>
+        <h3>Health</h3>
+        <table>
+          <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>Healthy</code></td><td>Every job runs as expected.</td></tr>
+            <tr><td><code>Progressing</code></td><td>A deployment is in progress.</td></tr>
+            <tr><td><code>Suspended</code></td><td>A deployment is paused, or its canaries are healthy and waiting to be promoted.</td></tr>
+            <tr><td><code>Missing</code></td><td>A job does not exist in Nomad, or is stopped.</td></tr>
+            <tr><td><code>Degraded</code></td><td>Something failed. Caravan says what, in a sentence.</td></tr>
+            <tr><td><code>Unknown</code></td><td>Health could not be read.</td></tr>
+          </tbody>
+        </table>

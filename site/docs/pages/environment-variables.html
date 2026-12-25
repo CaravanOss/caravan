@@ -1,0 +1,15 @@
+        <h1>Environment variables</h1>
+        <table>
+          <thead><tr><th>Variable</th><th>Default</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>CARAVAN_LISTEN</code></td><td><code>127.0.0.1:9090</code> (<code>0.0.0.0:9090</code> in the image)</td><td>Address of the UI and API.</td></tr>
+            <tr><td><code>CARAVAN_DATA_DIR</code></td><td><code>.caravan</code> (<code>/data</code> in the image)</td><td>Git cache and, without a file, the configuration.</td></tr>
+            <tr><td><code>CARAVAN_CONFIG</code></td><td>—</td><td>Configuration file; <code>./caravan.hcl</code> is used when present.</td></tr>
+            <tr><td><code>CARAVAN_API_TOKEN</code></td><td>generated</td><td>Fixes the API token instead of generating one.</td></tr>
+            <tr><td><code>CARAVAN_SECRET_KEY</code></td><td>generated in the data directory</td><td>Passphrase hashed with SHA-256 to encrypt stored secrets. Use a long random string.</td></tr>
+            <tr><td><code>CARAVAN_LOG_LEVEL</code></td><td><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td></tr>
+            <tr><td><code>CARAVAN_LOG_FORMAT</code></td><td><code>text</code></td><td><code>text</code> or <code>json</code>.</td></tr>
+            <tr><td><code>CARAVAN_ADDR</code></td><td><code>http://127.0.0.1:9090</code></td><td>Agent address used by the CLI.</td></tr>
+            <tr><td><code>CARAVAN_TOKEN</code></td><td>—</td><td>API token used by the CLI.</td></tr>
+          </tbody>
+        </table>

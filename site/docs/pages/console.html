@@ -1,0 +1,6 @@
+        <h1>Console</h1>
+        <p class="intro">An optional shell in the running tasks, from the job pages. It works like <code>nomad alloc exec</code>.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">agent</span> {
+  <span class="a">console</span> = <span class="n">true</span>
+}</code></pre>
+        <div class="callout warn">Anyone with the API token can then run commands in the applications' containers, so the console is off by default. Nomad's token also needs the <code>alloc-exec</code> capability. Caravan logs every session.</div>

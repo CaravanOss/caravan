@@ -1,0 +1,5 @@
+        <h1>Rollback</h1>
+        <p class="intro"><b>History</b> lists every sync. <b>Roll back to this commit</b> deploys an earlier commit again.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan app history storefront
+<span class="p">$</span> caravan app rollback storefront 3f2a9c1</code></pre>
+        <p>The application then stays on that commit: auto-sync does not deploy newer commits and self-heal keeps the old one in place, until someone syncs the latest commit again (<b>Deploy the latest commit</b>).</p>

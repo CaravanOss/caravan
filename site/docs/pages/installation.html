@@ -1,0 +1,29 @@
+        <h1>Installation</h1>
+        <p class="intro">Caravan is a single binary, shipped as a container image: <code>ghcr.io/caravanoss/caravan</code>. It needs Nomad 1.4 or later (it uses Nomad Variables) and is tested with Nomad 1.9 and 2.1.</p>
+
+        <h2>Docker</h2>
+        <pre data-title="Terminal"><code><span class="p">$</span> docker run -d --name caravan -p 9090:9090 \
+    -v caravan-data:/data ghcr.io/caravanoss/caravan:latest</code></pre>
+        <p>In the image, Caravan listens on <code>0.0.0.0:9090</code> and keeps its data in <code>/data</code>.</p>
+
+        <h2>Docker Compose</h2>
+        <p>The repository has a <code>docker-compose.yml</code> that does the same:</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> docker compose up -d
+<span class="p">$</span> docker compose logs caravan</code></pre>
+
+        <h2>On Nomad</h2>
+        <p><code>deploy/nomad/caravan.nomad.hcl</code> runs Caravan on Nomad itself, configured by a file stored in the Nomad Variable <code>nomad/jobs/caravan</code> (key <code>config</code>). The Nomad token Caravan uses is read from the key <code>nomad_token</code>.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> nomad acl policy apply -description "Caravan GitOps agent" caravan deploy/nomad/caravan.policy.hcl
+<span class="p">$</span> nomad acl token create -name caravan -policy caravan
+<span class="p">$</span> nomad var put nomad/jobs/caravan config=@caravan.hcl nomad_token=&lt;secret-id&gt;
+<span class="p">$</span> nomad job run deploy/nomad/caravan.nomad.hcl</code></pre>
+        <p>Inside <code>caravan.hcl</code>, listen on all interfaces and read the token from the environment:</p>
+        <pre data-title="caravan.hcl"><code><span class="k">agent</span>   { <span class="a">listen</span> = <span class="s">"0.0.0.0:9090"</span> }
+<span class="k">cluster</span> <span class="s">"nomad"</span> { <span class="a">token</span> = <span class="f">env</span>(<span class="s">"NOMAD_TOKEN"</span>) }</code></pre>
+        <div class="callout">To configure Caravan in the web interface instead, drop the two templates and the <code>--config</code> argument from the job, and give the task a persistent volume mounted on <code>/data</code> (host volume or CSI): the configuration and its encryption key live there.</div>
+
+        <h2>From source</h2>
+        <p>You need Go 1.26+, Node.js 22+ and <code>git</code>.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> git clone https://github.com/CaravanOss/caravan.git && cd caravan
+<span class="p">$</span> make build                 <span class="c"># produces bin/caravan</span>
+<span class="p">$</span> ./bin/caravan agent --config examples/caravan.hcl</code></pre>

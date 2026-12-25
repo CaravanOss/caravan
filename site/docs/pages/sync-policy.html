@@ -1,0 +1,46 @@
+        <h1>Sync, prune and self-heal</h1>
+        <p class="intro">By default every sync is manual. The <code>sync_policy</code> block turns on automation, one application at a time.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">application</span> <span class="s">"payments-api"</span> {
+  <span class="c"># source and destination…</span>
+
+  <span class="k">sync_policy</span> {
+    <span class="k">automated</span> {            <span class="c"># remove this block for manual syncs only</span>
+      <span class="a">prune</span>     = <span class="n">true</span>     <span class="c"># stop jobs removed from Git</span>
+      <span class="a">self_heal</span> = <span class="n">true</span>     <span class="c"># revert changes made directly in Nomad</span>
+    }
+    <span class="a">create_namespace</span> = <span class="n">true</span>
+    <span class="a">adopt_existing</span>   = <span class="n">false</span>   <span class="c"># take over jobs that already exist in Nomad</span>
+    <span class="a">max_prune</span>        = <span class="n">3</span>       <span class="c"># never prune more jobs at once without confirmation</span>
+    <span class="a">health_timeout</span>   = <span class="s">"10m"</span>
+    <span class="k">retry</span> {
+      <span class="a">limit</span>   = <span class="n">5</span>
+      <span class="a">backoff</span> = <span class="s">"10s"</span>
+      <span class="a">factor</span>  = <span class="n">2</span>
+      <span class="a">max</span>     = <span class="s">"5m"</span>
+    }
+  }
+
+  <span class="c"># Changes Caravan must not report or revert, here counts managed by the autoscaler.</span>
+  <span class="k">ignore_differences</span> {
+    <span class="a">paths</span> = [<span class="s">"TaskGroups[*].Count"</span>]
+  }
+}</code></pre>
+
+        <h2>Automated sync</h2>
+        <p>With an <code>automated</code> block, Caravan syncs every new commit on its own. Without it, it shows the difference and waits for you.</p>
+
+        <h2>Prune</h2>
+        <p>With <code>prune = true</code>, jobs removed from Git are stopped. Caravan never deletes every job of an application without confirmation, and <code>max_prune</code> caps how many jobs one sync may stop. From the CLI, <code>--prune</code> prunes for one sync and <code>--confirm-prune</code> allows going past the limits.</p>
+        <p>To protect one job, add <code># caravan:prune = false</code> at the top of its file. See <a href="/docs/waves-and-hooks/">annotations</a>.</p>
+
+        <h2>Self-heal</h2>
+        <p>With <code>self_heal = true</code>, a change made directly in Nomad — <code>nomad job scale</code>, an edit in the Nomad UI — is reverted to the version in Git. Without it, Caravan marks the application <code>OutOfSync</code> and, if you subscribed to it, sends a <code>drift.detected</code> notification.</p>
+
+        <h2>Ignoring differences</h2>
+        <p><code>ignore_differences</code> lists fields Caravan must neither report nor revert — typically <code>TaskGroups[*].Count</code> when the Nomad Autoscaler owns the counts.</p>
+
+        <h2>Health timeout and retries</h2>
+        <p>After a sync, Caravan follows the deployment until it is healthy or <code>health_timeout</code> passes (10 minutes by default). A failed sync is retried up to <code>limit</code> times, waiting <code>backoff</code>, multiplied by <code>factor</code> each time, up to <code>max</code>.</p>
+
+        <h2>Safe writes</h2>
+        <p>Every job is registered with a check-and-set on the job version that was planned. If someone changed the job between the plan and the sync, the write fails instead of silently overwriting their change.</p>

@@ -10,30 +10,56 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://caravan.nemiche.com/" />
   <meta property="og:site_name" content="Caravan" />
-  <meta property="og:image" content="https://caravan.nemiche.com/assets/logo.png" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://caravan.nemiche.com/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Caravan: keep every Nomad job in step with Git" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="canonical" href="https://caravan.nemiche.com/" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Caravan",
-    "description": "Open-source GitOps continuous delivery for HashiCorp Nomad.",
-    "url": "https://caravan.nemiche.com/",
-    "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Linux",
-    "license": "https://www.apache.org/licenses/LICENSE-2.0",
-    "codeRepository": "https://github.com/CaravanOss/caravan",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://caravan.nemiche.com/#website",
+        "name": "Caravan",
+        "url": "https://caravan.nemiche.com/"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://caravan.nemiche.com/#software",
+        "name": "Caravan",
+        "description": "Open-source GitOps continuous delivery for HashiCorp Nomad.",
+        "url": "https://caravan.nemiche.com/",
+        "image": "https://caravan.nemiche.com/assets/logo.png",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "sameAs": "https://github.com/CaravanOss/caravan",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Caravan",
+        "codeRepository": "https://github.com/CaravanOss/caravan",
+        "programmingLanguage": "Go",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "targetProduct": { "@id": "https://caravan.nemiche.com/#software" }
+      }
+    ]
   }
   </script>
   <meta name="theme-color" content="#0b0a12" />
-  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="96x96" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="base.css" />
   <link rel="stylesheet" href="landing.css" />
+  <noscript><style>.reveal, .reveal .impact, .reveal .review-body p { opacity: 1; transform: none; filter: none; }</style></noscript>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -58,7 +84,7 @@
 
   <header class="nav" id="nav">
     <div class="wrap nav-inner">
-      <a class="brand" href="./"><img src="assets/logo-dark.png" alt="" width="38" height="26" />Caravan</a>
+      <a class="brand" href="./"><img src="assets/logo-dark.webp" alt="" width="38" height="26" />Caravan</a>
       <nav class="nav-links" aria-label="Main">
         <a href="#product">Product</a>
         <a href="#drift">Self-heal</a>
@@ -68,7 +94,7 @@
       </nav>
       <div class="nav-right">
         <a class="gh-btn" href="https://github.com/CaravanOss/caravan"><svg><use href="#i-github" /></svg><span>GitHub</span></a>
-        <a class="btn btn-light" href="docs/#/quick-start">Get started</a>
+        <a class="btn btn-light" href="docs/quick-start/">Get started</a>
       </div>
     </div>
   </header>
@@ -82,7 +108,7 @@
           <canvas class="stars" id="stars"></canvas>
           <div class="moon"></div>
           <svg class="dune d4" data-depth="6" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 250 C 220 170 380 210 560 190 S 900 120 1100 170 S 1350 210 1440 180 V400 H0z"/></svg>
-          <div class="walkers" data-depth="10"><img src="assets/camels.png" alt="" /></div>
+          <div class="walkers" data-depth="10"><img src="assets/camels.webp" alt="" width="143" height="30" /></div>
           <svg class="dune d3" data-depth="14" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 290 C 260 230 480 300 720 260 S 1150 200 1440 250 V400 H0z"/></svg>
           <svg class="dune d2" data-depth="22" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 320 C 300 280 520 340 820 300 S 1260 280 1440 300 V400 H0z"/></svg>
           <svg class="dune d1" data-depth="32" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 350 C 360 320 700 380 1000 345 S 1320 330 1440 340 V400 H0z"/></svg>
@@ -99,7 +125,7 @@
             on a click or on its own. GitOps, built for Nomad.
           </p>
           <div class="hero-cta fade" style="--d: 0.7s">
-            <a class="btn btn-sand btn-lg" href="docs/#/quick-start">Get started <span class="arrow">→</span></a>
+            <a class="btn btn-sand btn-lg" href="docs/quick-start/">Get started <span class="arrow">→</span></a>
             <a class="btn btn-dark btn-lg" href="docs/">Read the docs</a>
           </div>
         </div>
@@ -108,7 +134,7 @@
           <div class="appwin" id="appwin">
             <div class="appbar">
               <div class="appbar-l">
-                <img src="assets/logo-dark.png" alt="" width="26" />
+                <img src="assets/logo-dark.webp" alt="" width="26" height="18" />
                 <span class="sep">/</span><b>acme</b><span class="sep">/</span><span>production</span>
               </div>
               <div class="appbar-tabs"><span class="on">Applications</span><span>Cluster</span><span>History</span><span>Settings</span></div>
@@ -136,7 +162,7 @@
 
                 <div class="node n-hub" style="left:392px;top:222px">
                   <div class="hub-glow"></div>
-                  <div class="node-h"><img src="assets/logo-dark.png" alt="" width="30" /><b>Caravan</b></div>
+                  <div class="node-h"><img src="assets/logo-dark.webp" alt="" width="30" height="21" /><b>Caravan</b></div>
                   <div class="node-row"><span class="spin"></span><span id="hub-status">Watching 3 applications</span></div>
                 </div>
 
@@ -447,7 +473,7 @@
             <li><span><b>Connect to Nomad</b> with an address and an ACL token.</span></li>
             <li><span><b>Add an application</b>: a repository, a folder, a namespace. Review the diff, then sync.</span></li>
           </ol>
-          <a class="btn btn-quiet" href="docs/#/quick-start">Read the quick start <span class="arrow">→</span></a>
+          <a class="btn btn-quiet" href="docs/quick-start/">Read the quick start <span class="arrow">→</span></a>
         </div>
         <div class="install-r">
           <div class="itabs" role="tablist">
@@ -484,16 +510,16 @@
           <div class="sky"></div>
           <div class="sun"></div>
           <svg class="dune d3" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 260 C 260 200 480 280 720 240 S 1150 190 1440 230 V400 H0z"/></svg>
-          <div class="walkers slow"><img src="assets/camels.png" alt="" /></div>
+          <div class="walkers slow"><img src="assets/camels.webp" alt="" width="143" height="30" /></div>
           <svg class="dune d2" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 320 C 300 280 520 340 820 300 S 1260 280 1440 300 V400 H0z"/></svg>
           <svg class="dune d1" viewBox="0 0 1440 400" preserveAspectRatio="none"><path d="M0 360 C 360 330 700 390 1000 355 S 1320 340 1440 350 V400 H0z"/></svg>
         </div>
         <div class="cta-copy">
-          <img class="cta-logo reveal" src="assets/logo-dark.png" alt="Caravan" width="132" />
+          <img class="cta-logo reveal" src="assets/logo-dark.webp" alt="Caravan" width="132" height="91" />
           <h2 class="reveal">Your jobs know the way.</h2>
           <p class="reveal">Open source, self-hosted, one container.</p>
           <div class="hero-cta reveal">
-            <a class="btn btn-sand btn-lg" href="docs/#/quick-start">Get started <span class="arrow">→</span></a>
+            <a class="btn btn-sand btn-lg" href="docs/quick-start/">Get started <span class="arrow">→</span></a>
             <a class="btn btn-dark btn-lg" href="https://github.com/CaravanOss/caravan"><svg><use href="#i-github" /></svg>Star on GitHub</a>
           </div>
         </div>
@@ -505,11 +531,11 @@
     <div class="wrap">
       <div class="footer-top">
         <div>
-          <a class="brand" href="./"><img src="assets/logo-dark.png" alt="" width="38" />Caravan</a>
+          <a class="brand" href="./"><img src="assets/logo-dark.webp" alt="" width="38" height="26" />Caravan</a>
           <p>GitOps continuous delivery for HashiCorp Nomad.</p>
         </div>
         <div><h4>Product</h4><ul><li><a href="#product">Overview</a></li><li><a href="#drift">Self-heal</a></li><li><a href="#code">Configuration</a></li><li><a href="#install">Install</a></li></ul></div>
-        <div><h4>Docs</h4><ul><li><a href="docs/#/quick-start">Quick start</a></li><li><a href="docs/#/configuration">Configuration</a></li><li><a href="docs/#/cli">CLI</a></li><li><a href="docs/#/metrics">Metrics</a></li></ul></div>
+        <div><h4>Docs</h4><ul><li><a href="docs/quick-start/">Quick start</a></li><li><a href="docs/configuration/">Configuration</a></li><li><a href="docs/cli/">CLI</a></li><li><a href="docs/metrics/">Metrics</a></li></ul></div>
         <div><h4>Project</h4><ul><li><a href="https://github.com/CaravanOss/caravan">GitHub</a></li><li><a href="https://github.com/CaravanOss/caravan/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/CaravanOss/caravan/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/CaravanOss/caravan/security/advisories/new">Security</a></li></ul></div>
       </div>
       <div class="footer-legal"><span>Apache-2.0 · © 2026 Caravan contributors</span><span>Nomad is a trademark of HashiCorp. Caravan is not affiliated with HashiCorp.</span></div>
