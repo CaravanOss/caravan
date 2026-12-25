@@ -1,0 +1,49 @@
+        <h1>CLI</h1>
+        <p class="intro">The <code>caravan</code> binary is both the agent and a client for it.</p>
+        <pre data-title="Terminal"><code><span class="p">$</span> export CARAVAN_ADDR=http://127.0.0.1:9090 CARAVAN_TOKEN=&lt;token&gt;
+<span class="p">$</span> caravan app list
+<span class="p">$</span> caravan app diff hello
+<span class="p">$</span> caravan app sync hello --wait</code></pre>
+        <p>Every client command accepts <code>--addr</code> (env <code>CARAVAN_ADDR</code>, default <code>http://127.0.0.1:9090</code>) and <code>--token</code> (env <code>CARAVAN_TOKEN</code>).</p>
+
+        <h2>Applications</h2>
+        <table>
+          <thead><tr><th>Command</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>caravan app list</code></td><td>List applications. <code>--json</code> prints JSON.</td></tr>
+            <tr><td><code>caravan app get &lt;app&gt;</code></td><td>Show the status of an application. <code>--json</code> prints JSON.</td></tr>
+            <tr><td><code>caravan app diff &lt;app&gt;</code></td><td>Show what differs between Git and Nomad.</td></tr>
+            <tr><td><code>caravan app sync &lt;app&gt;</code></td><td>Apply the Git state of an application to Nomad.</td></tr>
+            <tr><td><code>caravan app refresh &lt;app&gt;</code></td><td>Compare Git and Nomad now.</td></tr>
+            <tr><td><code>caravan app wait &lt;app&gt;</code></td><td>Wait until an application is synced and/or healthy.</td></tr>
+            <tr><td><code>caravan app history &lt;app&gt;</code></td><td>Show past syncs.</td></tr>
+            <tr><td><code>caravan app rollback &lt;app&gt; &lt;commit&gt;</code></td><td>Deploy an older commit and stay on it.</td></tr>
+            <tr><td><code>caravan app promote &lt;app&gt; &lt;job&gt;</code></td><td>Promote the canaries of a job.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>sync</h3>
+        <table>
+          <thead><tr><th>Flag</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>--prune</code></td><td>Delete jobs that were removed from Git.</td></tr>
+            <tr><td><code>--dry-run</code></td><td>Show what would be done without changing anything.</td></tr>
+            <tr><td><code>--confirm-prune</code></td><td>Allow deleting more jobs than the safety limits.</td></tr>
+            <tr><td><code>--revision</code></td><td>Sync this commit, branch or tag instead of the latest commit (an older commit is a rollback).</td></tr>
+            <tr><td><code>--wait</code></td><td>Wait for the sync to finish.</td></tr>
+            <tr><td><code>--timeout</code></td><td>Maximum time to wait. Default <code>15m</code>.</td></tr>
+          </tbody>
+        </table>
+        <h3>wait</h3>
+        <p><code>--synced</code>, <code>--healthy</code>, and <code>--timeout</code> (default <code>10m</code>).</p>
+
+        <h2>Agent</h2>
+        <table>
+          <thead><tr><th>Command</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>caravan agent</code></td><td>Run the Caravan agent. Flags: <code>--config</code>, <code>--listen</code>, <code>--data-dir</code>, <code>--log-level</code>, <code>--log-format</code>.</td></tr>
+            <tr><td><code>caravan validate</code></td><td>Check a configuration file.</td></tr>
+            <tr><td><code>caravan token reset</code></td><td>Create a new API token, replacing the current one.</td></tr>
+            <tr><td><code>caravan version</code></td><td>Print the version.</td></tr>
+          </tbody>
+        </table>

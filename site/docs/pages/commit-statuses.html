@@ -1,0 +1,13 @@
+        <h1>Commit statuses</h1>
+        <p class="intro">Caravan can mark each commit as deploying, deployed or failed in GitHub, GitLab, Gitea or Forgejo, under the context <code>caravan/&lt;application&gt;</code>.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">repository</span> <span class="s">"deploy"</span> {
+  <span class="a">url</span>      = <span class="s">"https://github.com/acme/deploy.git"</span>
+  <span class="a">password</span> = <span class="f">env</span>(<span class="s">"GITHUB_TOKEN"</span>)
+
+  <span class="k">commit_status</span> {
+    <span class="a">token</span> = <span class="f">env</span>(<span class="s">"GITHUB_STATUS_TOKEN"</span>)   <span class="c"># GitHub: "Commit statuses: write"</span>
+    <span class="c"># provider   = "gitea"               # detected for github.com, gitlab.com and codeberg.org</span>
+    <span class="c"># api_url    = "https://git.example.com/api/v1"</span>
+    <span class="c"># repository = "acme/deploy"         # read from the URL by default</span>
+  }
+}</code></pre>

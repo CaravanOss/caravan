@@ -1,0 +1,136 @@
+[
+  {
+    "group": "Getting started",
+    "pages": [
+      {
+        "slug": "introduction",
+        "title": "Introduction",
+        "seoTitle": "Caravan documentation: GitOps for HashiCorp Nomad",
+        "description": "Learn what Caravan does: GitOps continuous delivery for HashiCorp Nomad that watches your Git repositories, shows what differs, and syncs your jobs."
+      },
+      {
+        "slug": "quick-start",
+        "title": "Quick start",
+        "seoTitle": "Quick start: deploy Nomad jobs from Git",
+        "description": "Run Caravan in a container, connect it to your Nomad cluster and deploy a first application from a Git repository, all from the browser."
+      },
+      {
+        "slug": "installation",
+        "title": "Installation",
+        "seoTitle": "Install Caravan with Docker, Compose or Nomad",
+        "description": "Install Caravan with Docker or Docker Compose, run it as a job on Nomad, or build it from source. Requires Nomad 1.4 or later."
+      }
+    ]
+  },
+  {
+    "group": "Concepts",
+    "pages": [
+      {
+        "slug": "how-it-works",
+        "title": "How it works",
+        "seoTitle": "How GitOps works on Nomad with Caravan",
+        "description": "How Caravan renders job files, plans them with Nomad and syncs the changes, when it polls Git, and what each sync and health status means."
+      },
+      {
+        "slug": "applications",
+        "title": "Applications",
+        "seoTitle": "Applications: Nomad jobs from a Git folder",
+        "description": "Define a Caravan application: a folder of Nomad job files in a Git repository, deployed to a namespace, with its projects and job ownership."
+      },
+      {
+        "slug": "sync-policy",
+        "title": "Sync, prune and self-heal",
+        "seoTitle": "Nomad auto-sync, prune and self-heal",
+        "description": "Turn on automated sync, prune and self-heal for your Nomad jobs, ignore chosen differences, and set the health timeout and retries."
+      },
+      {
+        "slug": "health",
+        "title": "Health",
+        "seoTitle": "Nomad job health by job type",
+        "description": "How Caravan works out the health of Nomad service, batch, system and periodic jobs, and how it explains failures in a sentence."
+      }
+    ]
+  },
+  {
+    "group": "Guides",
+    "pages": [
+      {
+        "slug": "waves-and-hooks",
+        "title": "Sync waves and hooks",
+        "seoTitle": "Nomad sync waves and deployment hooks",
+        "description": "Deploy Nomad jobs in order with sync waves, and run migrations or smoke tests as hooks, using comments at the top of a job file."
+      },
+      {
+        "slug": "webhooks",
+        "title": "Git webhooks",
+        "seoTitle": "Git webhooks for Nomad deployments",
+        "description": "Set up a Git webhook so that Caravan refreshes your Nomad applications as soon as you push, instead of waiting for the next poll."
+      },
+      {
+        "slug": "notifications",
+        "title": "Notifications",
+        "seoTitle": "Slack, Discord and webhook notifications",
+        "description": "Send Nomad sync results, health changes and drift alerts from Caravan to Slack, Discord or any HTTP endpoint."
+      },
+      {
+        "slug": "commit-statuses",
+        "title": "Commit statuses",
+        "seoTitle": "Commit statuses in GitHub, GitLab and Gitea",
+        "description": "Show on each commit whether it is deploying, deployed or failed on Nomad, in GitHub, GitLab, Gitea or Forgejo."
+      },
+      {
+        "slug": "rollback",
+        "title": "Rollback",
+        "seoTitle": "Roll back a Nomad deployment to a commit",
+        "description": "Deploy an earlier Git commit again on Nomad from the sync history, in the web interface or with the caravan CLI."
+      },
+      {
+        "slug": "private-repositories",
+        "title": "Private repositories",
+        "seoTitle": "Deploy Nomad jobs from private Git repositories",
+        "description": "Give Caravan HTTPS or SSH credentials for the private Git repositories that hold your Nomad job files."
+      },
+      {
+        "slug": "console",
+        "title": "Console",
+        "seoTitle": "Open a shell in a running Nomad task",
+        "description": "Turn on the optional console to open a shell in running Nomad tasks from the browser, like nomad alloc exec, with every session logged."
+      }
+    ]
+  },
+  {
+    "group": "Reference",
+    "pages": [
+      {
+        "slug": "configuration",
+        "title": "Configuration file",
+        "seoTitle": "caravan.hcl configuration reference",
+        "description": "Every block of caravan.hcl with its defaults: agent, cluster, repository, application and notification. Keep the configuration of Caravan in Git."
+      },
+      {
+        "slug": "cli",
+        "title": "CLI",
+        "seoTitle": "Caravan CLI reference",
+        "description": "Commands of the caravan CLI: list, diff, sync, roll back and promote Nomad applications from a terminal or a CI pipeline."
+      },
+      {
+        "slug": "environment-variables",
+        "title": "Environment variables",
+        "seoTitle": "Environment variables reference",
+        "description": "Every environment variable of the Caravan agent and CLI, with its default: listen address, data directory, API token, secret key and logs."
+      },
+      {
+        "slug": "metrics",
+        "title": "Metrics",
+        "seoTitle": "Prometheus metrics for Nomad deployments",
+        "description": "Prometheus metrics served by Caravan: syncs, refreshes, errors, application status and Nomad reachability, with a scrape configuration."
+      },
+      {
+        "slug": "acl-policy",
+        "title": "Nomad permissions",
+        "seoTitle": "Nomad ACL policy and TLS for Caravan",
+        "description": "A ready-made Nomad ACL policy with the least privileges Caravan needs, and how to connect to a Nomad cluster over TLS."
+      }
+    ]
+  }
+]

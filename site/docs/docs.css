@@ -29,6 +29,7 @@ body { background: var(--bg); transition: background 0.25s, color 0.25s; }
 /* ── Top bar ─────────────────────────────────────── */
 .dnav { position: sticky; top: 0; z-index: 40; height: 60px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(14px); }
 .dnav-inner { display: flex; align-items: center; gap: 20px; height: 100%; padding: 0 20px; }
+.dnav .brand { flex: none; }
 .dnav .brand img { width: 36px; }
 .search-trigger {
   display: flex; align-items: center; gap: 10px; width: 340px; max-width: 40vw; height: 36px; margin-left: auto; margin-right: auto; padding: 0 8px 0 12px;
@@ -76,9 +77,7 @@ body { background: var(--bg); transition: background 0.25s, color 0.25s; }
 .crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 22px; }
 .crumbs a:hover { color: var(--text); }
 .crumbs span.sep { opacity: 0.6; }
-article { display: none; max-width: 760px; }
-article.on { display: block; animation: pageIn 0.45s var(--ease); }
-@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+article { max-width: 760px; }
 article h1 { margin: 0 0 14px; font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
 article .intro { font-size: 18px; color: var(--text-2); margin: 0 0 30px; }
 article h2 { margin: 48px 0 12px; font-size: 24px; font-weight: 600; letter-spacing: -0.03em; scroll-margin-top: 84px; }
@@ -208,7 +207,7 @@ ol.steps li::before { content: counter(st); position: absolute; left: 0; top: 0;
   .scrim.on { opacity: 1; pointer-events: auto; }
   .content { padding: 24px 20px 60px; }
   .dlink, .dnav-right .btn, .dnav .brand .tag { display: none; }
-  .search-trigger { width: auto; max-width: none; flex: 1; }
+  .search-trigger { width: auto; min-width: 0; max-width: none; flex: 1; }
   .search-trigger kbd { display: none; }
   .cards { grid-template-columns: 1fr; }
   article h1 { font-size: 32px; }

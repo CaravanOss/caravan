@@ -1,0 +1,26 @@
+        <h1>Quick start</h1>
+        <p class="intro">Run Caravan in a container, connect it to Nomad and deploy a first application — all from the browser.</p>
+
+        <h2>1. Run Caravan</h2>
+        <pre data-title="Terminal"><code><span class="p">$</span> docker run -d --name caravan -p 9090:9090 \
+    -v caravan-data:/data ghcr.io/caravanoss/caravan:latest
+<span class="p">$</span> docker logs caravan        <span class="c"># shows the API token, once</span></code></pre>
+        <p>Open <a href="http://localhost:9090">http://localhost:9090</a> and paste the token.</p>
+        <div class="callout"><b>Nomad on the same machine?</b> From inside the container, use <code>http://host.docker.internal:4646</code> as Nomad's address. The Compose file maps that name to the host.</div>
+
+        <h2>2. Connect to Nomad</h2>
+        <p>Give the address of your cluster and an ACL token. <b>Test connection</b> checks that the token can read jobs and Caravan's Nomad Variables before saving. See <a href="/docs/acl-policy/">Nomad permissions</a> for a ready-made policy.</p>
+
+        <h2>3. Add a private repository</h2>
+        <p>Optional. Give an HTTPS token or an SSH key for the repository that holds your job files. Public repositories need nothing.</p>
+
+        <h2>4. Create an application</h2>
+        <p>An application is a repository, a branch, the folder holding your <code>*.nomad.hcl</code> files, a namespace and a sync policy. Caravan renders the jobs, plans them with Nomad and shows the difference. Review it, then click <b>Sync</b>.</p>
+
+        <h2>Where the configuration lives</h2>
+        <p>Caravan keeps this configuration in its data volume. Secrets — the Nomad token, Git credentials, webhook URLs — are encrypted there and never sent back to the browser.</p>
+        <p>To keep it in Git instead, write a <a href="/docs/configuration/"><code>caravan.hcl</code></a> and pass it with <code>--config</code>. The interface then shows the configuration read-only.</p>
+
+        <h2>Lost the token?</h2>
+        <pre data-title="Terminal"><code><span class="p">$</span> caravan token reset --data-dir &lt;dir&gt;</code></pre>
+        <p>prints a new one. You can also create one in <b>Settings › Agent &amp; security</b>.</p>

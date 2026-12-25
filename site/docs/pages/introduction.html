@@ -1,0 +1,34 @@
+        <h1>Introduction</h1>
+        <p class="intro">Caravan is GitOps continuous delivery for <a href="https://www.nomadproject.io/">HashiCorp Nomad</a>. It keeps your Nomad jobs exactly as they are described in Git: it watches your repositories, shows what differs from what is running, and applies the changes — when you click <b>Sync</b>, or automatically.</p>
+        <div class="cards">
+          <a class="dcard" href="/docs/quick-start/"><span class="dcard-ic">→</span><b>Quick start</b><span>Run Caravan and deploy your first application in a few minutes.</span></a>
+          <a class="dcard" href="/docs/how-it-works/"><span class="dcard-ic">◎</span><b>How it works</b><span>Render, plan, sync: what Caravan does with your job files.</span></a>
+          <a class="dcard" href="/docs/configuration/"><span class="dcard-ic">{}</span><b>Configuration</b><span>Every block of <code>caravan.hcl</code>, with its defaults.</span></a>
+          <a class="dcard" href="/docs/cli/"><span class="dcard-ic">$</span><b>CLI</b><span>List, diff, sync, roll back and promote from your terminal.</span></a>
+        </div>
+
+        <h2>Why Caravan?</h2>
+        <p>With Nomad, teams usually run <code>nomad job run</code> from a CI pipeline: nothing notices when someone changes a job by hand, there is no single place to see what is deployed, and the CI needs a privileged Nomad token.</p>
+        <p>Caravan brings the GitOps model to Nomad:</p>
+        <ul>
+          <li><b>Git is the source of truth.</b> Every change goes through a commit.</li>
+          <li><b>See before you apply.</b> Caravan uses Nomad's own <code>plan</code> to show exactly what will change and what Nomad will do to your allocations.</li>
+          <li><b>Drift detection and self-heal.</b> Changes made directly in Nomad are detected within seconds and, if you want, reverted.</li>
+          <li><b>Safe by default.</b> Auto-sync, pruning and self-heal are opt-in. Caravan never deletes every job of an application without confirmation, never takes over a job it did not create without being asked, and uses check-and-set writes so it never silently overwrites a concurrent change.</li>
+          <li><b>Nomad-native.</b> Hooks, sync waves, canary promotion, deployments and health are built on Nomad concepts. Caravan never modifies your jobs to track them.</li>
+        </ul>
+
+        <h2>What you get</h2>
+        <table>
+          <tbody>
+            <tr><th>Sources</th><td>Git (HTTPS, SSH, tokens), branches, tags or commits; HCL2 jobs with variable files and inline variables; JSON jobs</td></tr>
+            <tr><th>Sync</th><td>Manual or automatic, dry run, prune, self-heal, retries with backoff, <code>ignore_differences</code></td></tr>
+            <tr><th>Ordering</th><td>Sync waves and <code>PreSync</code> / <code>PostSync</code> / <code>SyncFail</code> hook jobs</td></tr>
+            <tr><th>Health</th><td>Per job type (service, batch, system, periodic), deployments, canaries, readable failure reasons</td></tr>
+            <tr><th>Interfaces</th><td>Web UI, <code>caravan</code> CLI, HTTP API, Git webhooks (GitHub, GitLab, Gitea/Forgejo)</td></tr>
+            <tr><th>Feedback</th><td>Slack, Discord and webhook notifications, commit statuses, Prometheus metrics</td></tr>
+            <tr><th>Recovery</th><td>Roll back to any earlier commit from the history</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout warn"><b>Early development.</b> Caravan is usable for testing, but its configuration format and API may still change before 1.0.</div>

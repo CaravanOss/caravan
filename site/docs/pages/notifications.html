@@ -1,0 +1,26 @@
+        <h1>Notifications</h1>
+        <p class="intro">Send sync results, health changes and drift to Slack, Discord, or any HTTP endpoint.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">notification</span> <span class="s">"team"</span> {
+  <span class="a">type</span>         = <span class="s">"slack"</span>                  <span class="c"># slack, discord or webhook</span>
+  <span class="a">url</span>          = <span class="f">env</span>(<span class="s">"SLACK_WEBHOOK_URL"</span>)
+  <span class="a">events</span>       = [<span class="s">"sync.failed"</span>, <span class="s">"health.degraded"</span>, <span class="s">"health.recovered"</span>]
+  <span class="a">applications</span> = [<span class="s">"payments"</span>]             <span class="c"># all applications when omitted</span>
+}</code></pre>
+
+        <h2>Events</h2>
+        <table>
+          <thead><tr><th>Event</th><th>When</th></tr></thead>
+          <tbody>
+            <tr><td><code>sync.started</code></td><td>A sync begins.</td></tr>
+            <tr><td><code>sync.succeeded</code></td><td>A sync finished.</td></tr>
+            <tr><td><code>sync.failed</code></td><td>A sync failed.</td></tr>
+            <tr><td><code>health.degraded</code></td><td>An application became unhealthy.</td></tr>
+            <tr><td><code>health.recovered</code></td><td>It is healthy again.</td></tr>
+            <tr><td><code>drift.detected</code></td><td>A job was changed in Nomad by hand.</td></tr>
+          </tbody>
+        </table>
+        <p>By default Caravan sends the sync results and health changes.</p>
+
+        <h2>Webhook payloads</h2>
+        <p>A <code>webhook</code> notification receives each event as JSON. With a <code>secret</code>, Caravan signs the body with HMAC-SHA256 in the <code>X-Caravan-Signature: sha256=&lt;hex&gt;</code> header.</p>
+        <p>Set <code>external_url</code> in the agent block so messages link back to your Caravan.</p>

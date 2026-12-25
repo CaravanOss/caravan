@@ -1,0 +1,13 @@
+        <h1>Private repositories</h1>
+        <p class="intro">Credentials are attached to a repository URL and used by every application that reads from it.</p>
+        <pre data-title="caravan.hcl"><code><span class="k">repository</span> <span class="s">"deploy"</span> {
+  <span class="a">url</span>      = <span class="s">"https://github.com/acme/deploy.git"</span>
+  <span class="a">username</span> = <span class="s">"caravan"</span>
+  <span class="a">password</span> = <span class="f">env</span>(<span class="s">"GITHUB_TOKEN"</span>)
+}
+
+<span class="k">repository</span> <span class="s">"infra"</span> {
+  <span class="a">url</span>          = <span class="s">"git@gitlab.example.com:ops/infra.git"</span>
+  <span class="a">ssh_key_file</span> = <span class="s">"/etc/caravan/ssh/id_ed25519"</span>
+}</code></pre>
+        <p>In the web interface, credentials are encrypted in the data volume and never sent back to the browser.</p>

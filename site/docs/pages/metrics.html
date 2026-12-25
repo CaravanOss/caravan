@@ -1,0 +1,20 @@
+        <h1>Metrics</h1>
+        <p class="intro"><code>/metrics</code> serves Prometheus metrics. Set <code>metrics_token</code> in the agent block to require a bearer token.</p>
+        <table>
+          <thead><tr><th>Metric</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>caravan_sync_total</code></td><td>Number of syncs.</td></tr>
+            <tr><td><code>caravan_sync_duration_seconds</code></td><td>How long syncs take.</td></tr>
+            <tr><td><code>caravan_refresh_duration_seconds</code></td><td>How long comparing Git and Nomad takes.</td></tr>
+            <tr><td><code>caravan_refresh_errors_total</code></td><td>Failed refreshes.</td></tr>
+            <tr><td><code>caravan_notifications_total</code></td><td>Notifications sent.</td></tr>
+            <tr><td><code>caravan_app_info</code></td><td>Sync and health status of each application.</td></tr>
+            <tr><td><code>caravan_app_out_of_sync_resources</code></td><td>Jobs that differ from Git, per application.</td></tr>
+            <tr><td><code>caravan_nomad_up</code></td><td>Whether Nomad can be reached.</td></tr>
+            <tr><td><code>caravan_build_info</code></td><td>Version and commit of the agent.</td></tr>
+          </tbody>
+        </table>
+        <pre data-title="prometheus.yml"><code><span class="a">scrape_configs</span>:
+  - <span class="a">job_name</span>: <span class="s">caravan</span>
+    <span class="a">static_configs</span>: [{ <span class="a">targets</span>: [<span class="s">"caravan:9090"</span>] }]
+    <span class="c"># authorization: { credentials: &lt;metrics_token&gt; }</span></code></pre>
